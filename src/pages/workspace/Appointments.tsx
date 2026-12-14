@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { JsonRecord, createRecord, deleteRecord, getDoctorScheduleAvailability, getNextAppointmentNumber, listRecords, updateRecord, type DoctorScheduleAvailability } from '../../api'
 import { Combobox } from '../../components/Combobox'
@@ -66,6 +66,31 @@ function sameDay(value: unknown, day: Date) {
 function dateFromKey(value: string) {
   const [year, month, day] = value.slice(0, 10).split('-').map(Number)
   return new Date(year, month - 1, day)
+}
+
+type AppointmentRange = 'all' | 'today' | 'tomorrow' | 'custom'
+
+function addDays(base: Date, amount: number) {
+  const next = new Date(base)
+  next.setDate(base.getDate() + amount)
+  return next
+}
+
+function appointmentRangeOptions() {
+  const configured = lookupRows('appointment.range')
+  if (configured.length > 0) return configured
+  return [
+    { itemCode: 'all', itemValue: 'all', label: 'All', isDefault: true },
+    { itemCode: 'today', itemValue: 'today', label: 'Today', isDefault: false },
+    { itemCode: 'tomorrow', itemValue: 'tomorrow', label: 'Tomorrow', isDefault: false },
+    { itemCode: 'custom', itemValue: 'custom', label: 'Custom', isDefault: false },
+  ]
+}
+
+function asAppointmentRange(code: unknown): AppointmentRange | null {
+  return code === 'all' || code === 'today' || code === 'tomorrow' || code === 'custom'
+    ? code
+    : null
 }
 
 function findNextAvailableSlot(
@@ -165,6 +190,12 @@ export function AppointmentsScreen() {
   const slotRequestId = useRef(0)
   const [generatingNumber, setGeneratingNumber] = useState(false)
   const numberRequestId = useRef(0)
+  const rangeOptions = useMemo(() => appointmentRangeOptions(), [])
+  const defaultRange = rangeOptions.find((item) => item.isDefault)?.itemCode
+  const [appointmentRange, setAppointmentRange] = useState<AppointmentRange>(
+    asAppointmentRange(defaultRange) ?? 'all',
+  )
+  const [customAppointmentDay, setCustomAppointmentDay] = useState(() => dayKey(new Date()))
 
   function showToast(message: string, tone: ToastTone = 'ok') {
     setToast({ id: ++toastId.current, message, tone })
@@ -472,6 +503,17 @@ export function AppointmentsScreen() {
   const needsPatient = Boolean(draft) && patients.length === 0
   const needsBranch = Boolean(draft) && !draft?.branchId
   const todayRows = rows.filter((row) => sameDay(row.startAt, new Date()))
+  const filteredAppointmentRows = useMemo(() => {
+    const today = dayKey(new Date())
+    const tomorrow = dayKey(addDays(new Date(), 1))
+    return rows.filter((row) => {
+      if (appointmentRange === 'all') return true
+      const key = dayKey(row.startAt)
+      if (appointmentRange === 'today') return key === today
+      if (appointmentRange === 'tomorrow') return key === tomorrow
+      return key === customAppointmentDay
+    })
+  }, [appointmentRange, customAppointmentDay, rows])
   const completedToday = todayRows.filter((row) => lookupKind('appointment.status', row.status) === 'done').length
   const cancelledToday = todayRows.filter((row) => lookupKind('appointment.status', row.status) === 'cancelled').length
   const remainingToday = todayRows.length - completedToday - cancelledToday
@@ -590,12 +632,41 @@ export function AppointmentsScreen() {
               <h2>Appointments</h2>
             </div>
             <div className="panel-tools">
-              {!loading && <span className="count-pill">{rows.length} {rows.length === 1 ? 'record' : 'records'}</span>}
+              {!loading && <span className="count-pill">{filteredAppointmentRows.length} {filteredAppointmentRows.length === 1 ? 'record' : 'records'}</span>}
               <button className="primary-button" type="button" onClick={openDraft} disabled={loading}>Add appointment</button>
             </div>
           </div>
+          <div className="doctor-toolbar-card doctor-appts-toolbar">
+            <div className="doctor-range-pills" role="tablist" aria-label="Appointment range">
+              {rangeOptions.map((option) => {
+                const value = asAppointmentRange(option.itemCode)
+                if (!value) return null
+                return (
+                  <button
+                    type="button"
+                    role="tab"
+                    key={String(option.itemValue)}
+                    aria-selected={appointmentRange === value}
+                    className={appointmentRange === value ? 'on' : ''}
+                    onClick={() => setAppointmentRange(value)}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+            {appointmentRange === 'custom' && (
+              <input
+                type="date"
+                className="doctor-appts-custom"
+                value={customAppointmentDay}
+                onChange={(event) => setCustomAppointmentDay(event.target.value || dayKey(new Date()))}
+                aria-label="Custom appointment date"
+              />
+            )}
+          </div>
           <DataTable
-            rows={rows}
+            rows={filteredAppointmentRows}
             columns={columns}
             rowKey={(row) => text(row.appointmentId)}
             loading={loading}
