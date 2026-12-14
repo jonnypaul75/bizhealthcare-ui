@@ -13,6 +13,21 @@ export type RouteScope = {
   roleSpecificPaths: string[]
 }
 
+export function getAppPathname(pathname = window.location.pathname) {
+  const base = import.meta.env.BASE_URL
+  if (base !== '/' && pathname.startsWith(base)) {
+    const unbased = pathname.slice(base.length - 1)
+    return unbased || '/'
+  }
+  return pathname
+}
+
+export function appUrl(path: string, search = '') {
+  const base = import.meta.env.BASE_URL
+  const baseUrl = base === '/' ? '' : base.replace(/\/$/, '')
+  return `${baseUrl}${path}${search}`
+}
+
 const RouteContext = createContext<RouteValue>({ path: '/', navigate: () => undefined, setRoleScope: () => undefined })
 
 export function normalizePath(path: string) {
@@ -33,15 +48,15 @@ export function useRoute() {
 }
 
 export function RouteProvider({ children }: { children: React.ReactNode }) {
-  const [rawPath, setRawPath] = useState(() => normalizePath(window.location.pathname))
+  const [rawPath, setRawPath] = useState(() => normalizePath(getAppPathname()))
   const [scope, setScope] = useState<RouteScope | null>(null)
 
   useEffect(() => {
     const onPop = () => {
-      const current = normalizePath(window.location.pathname)
+      const current = normalizePath(getAppPathname())
       const canonical = canonicalWorkspacePath(scope ? unscopedPath(current, scope) : current)
       const next = scope ? scopedPath(canonical, scope) : canonical
-      if (next !== current) window.history.replaceState(null, '', `${next}${window.location.search}`)
+      if (next !== current) window.history.replaceState(null, '', appUrl(next, window.location.search))
       setRawPath(next)
     }
     window.addEventListener('popstate', onPop)
@@ -54,19 +69,19 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
     const canonical = canonicalWorkspacePath(scope ? unscopedPath(normalizePath(to), scope) : normalizePath(to))
     const next = scope ? scopedPath(canonical, scope) : canonical
     const search = to.includes('?') ? `?${to.split('?')[1]}` : ''
-    if (`${next}${search}` !== `${window.location.pathname}${window.location.search}`) {
-      window.history.pushState(null, '', `${next}${search}`)
+    if (`${next}${search}` !== `${getAppPathname()}${window.location.search}`) {
+      window.history.pushState(null, '', appUrl(next, search))
     }
     setRawPath(next)
   }
 
   function setRoleScope(nextScope: RouteScope) {
-    const current = normalizePath(window.location.pathname)
+    const current = normalizePath(getAppPathname())
     const canonical = canonicalWorkspacePath(unscopedPath(current, nextScope))
     const next = scopedPath(canonical, nextScope)
     const search = window.location.search
     if (`${next}${search}` !== `${window.location.pathname}${search}`) {
-      window.history.replaceState(null, '', `${next}${search}`)
+      window.history.replaceState(null, '', appUrl(next, search))
     }
     setScope(nextScope)
     setRawPath(next)

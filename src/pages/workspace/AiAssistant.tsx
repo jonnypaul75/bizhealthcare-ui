@@ -131,7 +131,7 @@ export function AiAssistantScreen({ platformAdmin = false }: { platformAdmin?: b
             labBookingTabLabel: saved.config.labBookingTabLabel || 'Book Lab Test',
             enableLabBooking: saved.config.enableLabBooking ?? saved.config.enableBooking,
             poweredByName: saved.config.poweredByName || 'BizSuite',
-            widgetApiBaseUrl: saved.config.widgetApiBaseUrl || API_URL,
+            widgetApiBaseUrl: getAssistantWidgetApiBaseUrl(saved.config),
             widgetWidth: Number.isInteger(saved.config.widgetWidth) ? saved.config.widgetWidth : 450,
             widgetHeight: Number.isInteger(saved.config.widgetHeight) ? saved.config.widgetHeight : 720,
             dailyMessageLimit: Number.isInteger(saved.config.dailyMessageLimit) ? saved.config.dailyMessageLimit : 0,

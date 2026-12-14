@@ -1,7 +1,7 @@
 import { lookupKind, setTenantCurrencyCode } from './lookups'
 import type { WebBuilderProject } from './web-builder/project'
 
-export const API_URL = (import.meta.env.VITE_API_URL ?? 'https://localhost:7284').replace(/\/$/, '')
+export const API_URL = (import.meta.env.VITE_API_URL ?? 'https://bizhealthcare.runasp.net/').replace(/\/$/, '')
 const TOKEN_KEY = 'bizsuite_access_token'
 const REFRESH_KEY = 'bizsuite_refresh_token'
 const SESSION_KIND_KEY = 'bizsuite_session_kind'

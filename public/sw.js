@@ -1,8 +1,16 @@
-const CACHE = 'bizsuite-healthcare-v1'
+const CACHE = 'bizsuite-healthcare-v2'
+const scopeUrl = new URL(self.registration.scope)
+const basePath = scopeUrl.pathname
+const appUrl = `${basePath}`.replace(/\/+$/, '/') || '/'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'])).then(() => self.skipWaiting()),
+    caches.open(CACHE).then((cache) => cache.addAll([
+      appUrl,
+      `${basePath}manifest.webmanifest`,
+      `${basePath}icons/icon-192.png`,
+      `${basePath}icons/icon-512.png`,
+    ])).then(() => self.skipWaiting()),
   )
 })
 
@@ -18,17 +26,17 @@ self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
   const url = new URL(request.url)
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api')) return
+  if (url.origin !== self.location.origin || url.pathname.startsWith(`${basePath}api`)) return
 
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
           const copy = response.clone()
-          caches.open(CACHE).then((cache) => cache.put('/', copy))
+          caches.open(CACHE).then((cache) => cache.put(appUrl, copy))
           return response
         })
-        .catch(async () => (await caches.match('/')) || Response.error()),
+        .catch(async () => (await caches.match(appUrl)) || Response.error()),
     )
     return
   }

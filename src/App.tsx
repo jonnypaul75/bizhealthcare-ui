@@ -6,6 +6,7 @@ import { PlatformConsole } from './PlatformConsole'
 import { applyTheme, setThemePersist } from './theme'
 import { Workspace } from './Workspace'
 import { PatientPortal } from './pages/PatientPortal'
+import { appUrl, getAppPathname } from './routing'
 
 type AuthMode = 'login' | 'register' | 'platform'
 
@@ -27,7 +28,7 @@ const authLines = [
 ]
 
 export default function App() {
-  const isPatientPortalRoute = window.location.pathname.replace(/\/+$/, '') === '/patient-portal'
+  const isPatientPortalRoute = getAppPathname().replace(/\/+$/, '') === '/patient-portal'
   const [authenticated, setAuthenticated] = useState(() => !isPatientPortalRoute && hasLiveAccessToken())
   const [restoring, setRestoring] = useState(() => !isPatientPortalRoute && hasStoredSession() && !hasLiveAccessToken())
   const [authMode, setAuthMode] = useState<AuthMode>('login')
@@ -63,7 +64,7 @@ export default function App() {
         setNotice(result.message)
         return
       }
-      window.history.replaceState(null, '', authMode === 'platform' ? '/platform' : '/')
+      window.history.replaceState(null, '', appUrl(authMode === 'platform' ? '/platform' : '/'))
       setAuthenticated(true)
     } catch (authError) {
       setError(errorMessage(authError))

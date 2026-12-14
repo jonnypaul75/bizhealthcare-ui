@@ -44,7 +44,22 @@ function escapeHtmlAttribute(value: string) {
 
 export function getAssistantWidgetApiBaseUrl(config?: Pick<AiAssistantWidgetConfig, 'widgetApiBaseUrl'>) {
   const configuredUrl = config?.widgetApiBaseUrl?.trim()
-  return new URL(configuredUrl || API_URL || window.location.origin, window.location.origin)
+  let apiBaseUrl = configuredUrl || API_URL || window.location.origin
+
+  try {
+    const deployedUrl = new URL(API_URL, window.location.origin)
+    const configured = new URL(apiBaseUrl, window.location.origin)
+    const deployedIsRemote = deployedUrl.protocol === 'https:' &&
+      !['localhost', '127.0.0.1', '::1'].includes(deployedUrl.hostname)
+    const configuredIsLocal = ['localhost', '127.0.0.1', '::1'].includes(configured.hostname)
+    if (deployedIsRemote && configuredIsLocal) {
+      apiBaseUrl = deployedUrl.toString()
+    }
+  } catch {
+    apiBaseUrl = API_URL || window.location.origin
+  }
+
+  return new URL(apiBaseUrl, window.location.origin)
     .toString()
     .replace(/\/+$/, '')
 }
