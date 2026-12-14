@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   getAccessProfile,
+  getAccessMe,
   getAppointmentPrescription,
   getDoctorPrescriptionLetterhead,
   getDoctorPrescriptionSignature,
@@ -14,6 +15,7 @@ import {
   type PrescriptionTemplate,
   type TenantFeatureAccess,
 } from '../../api'
+import { isDoctorRole } from '../../doctorNav'
 import { buildAppointmentPrescriptionDocumentData } from '../../components/appointmentPrescriptionDocumentData'
 import { PrescriptionDocument, PrescriptionPdfDownloadButton, type PrescriptionDocumentData } from '../../components/PrescriptionPdf'
 import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
@@ -58,13 +60,28 @@ export function PatientAppointmentPrescription({ appointment, patient, doctor, d
         if (!active) return
         setPrescription(saved)
         if (saved) {
-          const [clinic, savedSignature, savedTemplate, accessProfile, testRows] = await Promise.all([
-            getDoctorPrescriptionLetterhead(),
-            getDoctorPrescriptionSignature(),
-            getDoctorPrescriptionTemplate(),
-            getAccessProfile(),
+          const [me, testRows] = await Promise.all([
+            getAccessMe(),
             listRecords('/api/Tests'),
           ])
+          if (!active) return
+          setTests(testRows.filter((row) => row.isDeleted !== true))
+
+          if (isDoctorRole(me.primaryRole) && me.doctorId != null) {
+            const [clinic, savedSignature, savedTemplate, accessProfile] = await Promise.all([
+              getDoctorPrescriptionLetterhead(),
+              getDoctorPrescriptionSignature(),
+              getDoctorPrescriptionTemplate(),
+              getAccessProfile(),
+            ])
+            if (!active) return
+            setLetterhead(clinic)
+            setSignature(savedSignature.dataUrl)
+            setTemplate(savedTemplate.template)
+            setAccentColor(savedTemplate.accentColor ?? null)
+            setProfile(accessProfile)
+          }
+
           let currentFeatureAccess: TenantFeatureAccess | null = null
           let currentFeatureAccessError = ''
           try {
@@ -73,12 +90,6 @@ export function PatientAppointmentPrescription({ appointment, patient, doctor, d
             currentFeatureAccessError = `Language access could not be loaded: ${errorMessage(cause)}`
           }
           if (!active) return
-          setLetterhead(clinic)
-          setSignature(savedSignature.dataUrl)
-          setTemplate(savedTemplate.template)
-          setAccentColor(savedTemplate.accentColor ?? null)
-          setProfile(accessProfile)
-          setTests(testRows.filter((row) => row.isDeleted !== true))
           setFeatureAccess(currentFeatureAccess)
           setFeatureAccessError(currentFeatureAccessError)
         }
