@@ -80,6 +80,35 @@ export function PatientAppointmentPrescription({ appointment, patient, doctor, d
             setTemplate(savedTemplate.template)
             setAccentColor(savedTemplate.accentColor ?? null)
             setProfile(accessProfile)
+          } else {
+            const [tenantRows, branchRows] = await Promise.all([
+              listRecords('/api/Tenants'),
+              listRecords('/api/Branches'),
+            ])
+            if (!active) return
+            const tenant = tenantRows.find((row) => row.isDeleted !== true)
+            const activeBranches = branchRows.filter((row) => row.isDeleted !== true && row.isActive !== false)
+            const branch = activeBranches.find((row) => row.isMainBranch === true) ?? activeBranches[0]
+            if (tenant) {
+              setLetterhead({
+                clinicName: text(tenant.name, ''),
+                logoUrl: text(tenant.logoUrl, '') || null,
+                contactEmail: text(tenant.contactEmail, ''),
+                contactPhone: text(tenant.contactPhone, '') || null,
+                country: text(tenant.country, '') || null,
+                registrationNumber: text(tenant.registrationNumber, '') || null,
+                accreditationNumber: text(tenant.accreditationNumber, '') || null,
+                branchName: text(branch?.name, '') || null,
+                addressLine1: text(branch?.addressLine1, '') || null,
+                addressLine2: text(branch?.addressLine2, '') || null,
+                city: text(branch?.city, '') || null,
+                state: text(branch?.state, '') || null,
+                postalCode: text(branch?.postalCode, '') || null,
+                branchCountry: text(branch?.country, '') || null,
+                branchPhone: text(branch?.phone, '') || null,
+                branchEmail: text(branch?.email, '') || null,
+              })
+            }
           }
 
           let currentFeatureAccess: TenantFeatureAccess | null = null
