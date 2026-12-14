@@ -216,6 +216,11 @@
   break-inside: avoid;
 }
 
+.doctor-rx-document-test {
+  display: grid;
+  gap: 4px;
+}
+
 .doctor-rx-document-medication-name {
   display: grid;
   gap: 3px;
