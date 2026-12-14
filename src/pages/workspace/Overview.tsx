@@ -127,7 +127,7 @@ export function OverviewScreen() {
 
       {(isAdmin || isReceptionist) && <AdminStatusRow dashboard={dashboard} loading={loading && !updated} onNavigate={navigate} />}
 
-      {home.roleKey !== 'Doctor' && <div className={`clinic-board${isReceptionist ? ' receptionist-clinic-board' : ''}`}>
+      {home.roleKey !== 'Doctor' && <div className="clinic-board">
         <section className="panel">
           <div className="panel-heading">
             <div>
@@ -152,7 +152,6 @@ export function OverviewScreen() {
                   <button type="button" onClick={() => navigate('/invoices')}><span>Open bills</span><strong>{dashboard.pendingBills}</strong></button>
                 </div>
               </section>
-              <MonthCalendar />
             </>
           ) : (
             <div className="role-queue">
@@ -187,7 +186,7 @@ export function OverviewScreen() {
           )}
         </section>
 
-        {!isReceptionist && <aside className="clinic-rail">
+        <aside className="clinic-rail">
           {isAdmin ? (
             <>
               <section className="panel">
@@ -212,16 +211,15 @@ export function OverviewScreen() {
                 </div>
               </section>
             </>
+          ) : isReceptionist ? (
+            <MonthCalendar />
           ) : (
-            <>
-              <MonthCalendar />
-              <section className="panel">
-                <div className="panel-heading"><div><h2>How this lane works</h2></div></div>
-                <p className="role-guide">{roleGuide(home.roleKey)}</p>
-              </section>
-            </>
+            <section className="panel">
+              <div className="panel-heading"><div><h2>How this lane works</h2></div></div>
+              <p className="role-guide">{roleGuide(home.roleKey)}</p>
+            </section>
           )}
-        </aside>}
+        </aside>
       </div>}
     </>
   )
