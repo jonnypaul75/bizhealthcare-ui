@@ -73,6 +73,8 @@ export function OverviewScreen() {
     )
   }
   const isAdmin = home.roleKey === 'Admin'
+  const isReceptionist = home.roleKey === 'Receptionist'
+  const isDetailedRole = isAdmin || isReceptionist
   const topActions = home.roleKey === 'Doctor'
     ? home.actions.map((action) => action.route === '/consultations'
       ? { ...action, label: 'Appointments', route: '/appointments' }
@@ -105,16 +107,16 @@ export function OverviewScreen() {
       {home.roleKey !== 'Doctor' && (
         <section className="metrics dash-metrics role-metrics">
           {(home.metrics.length > 0 ? home.metrics : fallbackMetrics(dashboard)).map((item) => (
-            <button className={`metric metric-link tone-${item.key}${isAdmin ? ' admin-metric' : ''}`} type="button" key={item.key} onClick={() => navigate(financeRoute(item.route))}>
-              <div className={isAdmin ? 'admin-metric-content' : undefined}>
-                {isAdmin ? (
+            <button className={`metric metric-link tone-${item.key}${isDetailedRole ? ' admin-metric' : ''}`} type="button" key={item.key} onClick={() => navigate(financeRoute(item.route))}>
+              <div className={isDetailedRole ? 'admin-metric-content' : undefined}>
+                {isDetailedRole ? (
                   <div className="admin-metric-heading">
                     <span className="admin-metric-label">{item.label}</span>
                     <span className="admin-metric-icon" aria-hidden="true"><MetricIcon metricKey={item.key} /></span>
                   </div>
                 ) : <span>{item.label}</span>}
                 <strong>{loading && !updated ? '…' : formatMetric(item.value, item.key)}</strong>
-                <small className={isAdmin ? 'admin-metric-hint' : undefined}>{item.hint}</small>
+                <small className={isDetailedRole ? 'admin-metric-hint' : undefined}>{item.hint}</small>
               </div>
             </button>
           ))}
@@ -123,7 +125,7 @@ export function OverviewScreen() {
 
       {home.roleKey === 'Doctor' && <DoctorDashboardInsights calendar={<MonthCalendar />} />}
 
-      {isAdmin && <AdminStatusRow dashboard={dashboard} loading={loading && !updated} onNavigate={navigate} />}
+      {(isAdmin || isReceptionist) && <AdminStatusRow dashboard={dashboard} loading={loading && !updated} onNavigate={navigate} />}
 
       {home.roleKey !== 'Doctor' && <div className="clinic-board">
         <section className="panel">
@@ -138,12 +140,36 @@ export function OverviewScreen() {
             <div className="empty-state">Loading work queue…</div>
           ) : home.queue.length === 0 ? (
             <div className="empty-state"><h3>Queue is clear</h3><p>Nothing waiting in your lane right now.</p></div>
+          ) : isReceptionist ? (
+            <>
+              <section className="panel receptionist-today-panel">
+                <div className="panel-heading">
+                  <div><h2>Today at a glance</h2><p>Front-desk follow-up summary.</p></div>
+                </div>
+                <div className="summary-list receptionist-summary-list">
+                  <button type="button" onClick={() => navigate('/patients')}><span>New patients</span><strong>{dashboard.newPatientsToday}</strong></button>
+                  <button type="button" onClick={() => navigate('/appointments')}><span>Appointments today</span><strong>{dashboard.todayAppointments}</strong></button>
+                  <button type="button" onClick={() => navigate('/invoices')}><span>Open bills</span><strong>{dashboard.pendingBills}</strong></button>
+                </div>
+              </section>
+              <MonthCalendar />
+              <section className="panel">
+                <div className="panel-heading"><div><h2>How this lane works</h2></div></div>
+                <p className="role-guide">{roleGuide(home.roleKey)}</p>
+              </section>
+            </>
           ) : (
             <div className="role-queue">
               {home.queue.map((item) => (
-                <button type="button" className="role-queue-row" key={item.id} onClick={() => navigate(financeRoute(item.route))}>
-                  <strong>{item.title}</strong>
-                  <span>{item.startAtUtc ? `${item.subtitle} · ${formatTimeRange(item.startAtUtc, item.endAtUtc)}` : item.subtitle}</span>
+                <button type="button" className={`role-queue-row${isReceptionist ? ' receptionist-queue-row' : ''}`} key={item.id} onClick={() => navigate(financeRoute(item.route))}>
+                  {isReceptionist && item.startAtUtc ? (
+                    <time className="role-queue-time" dateTime={item.startAtUtc}>{formatTimeRange(item.startAtUtc, item.endAtUtc)}</time>
+                  ) : null}
+                  <span className="role-queue-main">
+                    <strong>{item.title}</strong>
+                    <small>{item.subtitle}</small>
+                  </span>
+                  <span className="role-queue-arrow" aria-hidden="true">›</span>
                 </button>
               ))}
             </div>

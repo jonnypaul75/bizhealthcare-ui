@@ -340,6 +340,35 @@ textarea { min-height: 90px; resize: vertical; }
   display: grid; gap: 2px; width: 100%; padding: 12px; border: 0; border-bottom: 1px solid var(--line);
   background: transparent; color: inherit; text-align: left; cursor: pointer;
 }
+.role-queue-row.receptionist-queue-row {
+  grid-template-columns: 82px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 8px;
+  width: calc(100% - 16px);
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 5%, var(--surface)), var(--surface));
+}
+.role-queue-row.receptionist-queue-row:hover {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  transform: translateX(2px);
+}
+.role-queue-time {
+  display: grid;
+  min-height: 42px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+.role-queue-main { min-width: 0; display: grid; gap: 3px; }
+.role-queue-main small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.role-queue-arrow { color: var(--faint); font-size: 22px; text-align: center; }
 .role-queue-row:last-child { border-bottom: 0; }
 .role-queue-row:hover { background: var(--surface-2); }
 .role-queue-row strong { font-size: 13px; font-weight: 800; }
