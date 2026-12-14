@@ -152,6 +152,7 @@ export function OverviewScreen() {
                   <button type="button" onClick={() => navigate('/invoices')}><span>Open bills</span><strong>{dashboard.pendingBills}</strong></button>
                 </div>
               </section>
+              <MonthCalendar />
             </>
           ) : (
             <div className="role-queue">
