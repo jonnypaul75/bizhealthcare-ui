@@ -59,7 +59,14 @@ function userStatusPill(row: JsonRecord) {
 
 type Screen = { path: string; title: string; copy: string; panel: RecordConfig }
 
-const hiddenTenantSettingKeys = new Set(['autoreleasenormalreports', 'criticalvaluenotifyrolename', 'paymentupiid'])
+const hiddenTenantSettingKeys = new Set([
+  'autoreleasenormalreports',
+  'criticalvaluenotifyrolename',
+  'paymentupiid',
+  'webbuilderproject',
+  'platformrolepageaccess',
+  'aiassistantwidgetconfig',
+])
 
 function showTenantSetting(row: JsonRecord) {
   return !hiddenTenantSettingKeys.has(String(row.key ?? '').trim().toLowerCase())
