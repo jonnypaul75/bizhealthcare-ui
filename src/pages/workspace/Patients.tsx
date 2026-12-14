@@ -196,8 +196,6 @@ export function PatientsScreen() {
     { key: 'dob', header: 'Date of birth', value: (row) => row.dateOfBirth ? formatDay(row.dateOfBirth) : '' },
     { key: 'phone', header: 'Phone', value: (row) => text(row.phone, '') },
     { key: 'email', header: 'Email', value: (row) => text(row.email, '') },
-    { key: 'city', header: 'City', value: (row) => text(row.city, '') },
-    { key: 'blood', header: 'Blood', value: (row) => text(row.bloodGroup, '') },
     {
       key: 'status',
       header: 'Status',
