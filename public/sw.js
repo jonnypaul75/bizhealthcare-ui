@@ -1,4 +1,4 @@
-const CACHE = 'bizsuite-healthcare-v3'
+const CACHE = 'bizsuite-healthcare-v4'
 const scopeUrl = new URL(self.registration.scope)
 const basePath = scopeUrl.pathname
 const appUrl = `${basePath}`.replace(/\/+$/, '/') || '/'
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(new Request(request, { cache: 'no-store' }))
         .then((response) => {
           const copy = response.clone()
           caches.open(CACHE).then((cache) => cache.put(appUrl, copy))
