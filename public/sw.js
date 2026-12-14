@@ -1,4 +1,4 @@
-const CACHE = 'bizsuite-healthcare-v2'
+const CACHE = 'bizsuite-healthcare-v3'
 const scopeUrl = new URL(self.registration.scope)
 const basePath = scopeUrl.pathname
 const appUrl = `${basePath}`.replace(/\/+$/, '/') || '/'
