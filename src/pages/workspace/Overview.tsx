@@ -153,10 +153,12 @@ export function OverviewScreen() {
                 </div>
               </section>
               <MonthCalendar />
-              <section className="panel">
-                <div className="panel-heading"><div><h2>How this lane works</h2></div></div>
-                <p className="role-guide">{roleGuide(home.roleKey)}</p>
-              </section>
+              {home.roleKey !== 'Receptionist' && (
+                <section className="panel">
+                  <div className="panel-heading"><div><h2>How this lane works</h2></div></div>
+                  <p className="role-guide">{roleGuide(home.roleKey)}</p>
+                </section>
+              )}
             </>
           ) : (
             <div className="role-queue">
