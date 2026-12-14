@@ -1,0 +1,360 @@
+.doctor-dashboard-clock {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  width: fit-content;
+  margin-top: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: 10px;
+  padding: 6px 10px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.doctor-dashboard-toolbar {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.doctor-dashboard-clock span {
+  font-size: 10px;
+}
+
+.doctor-dashboard-clock strong {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.doctor-dashboard-insights {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.doctor-insights-error {
+  grid-column: 1 / -1;
+}
+
+.doctor-insight-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.doctor-insight-card.recent-patients {
+  grid-column: 1 / -1;
+}
+
+.doctor-insight-charts {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1.3fr) minmax(220px, .75fr) minmax(220px, .75fr);
+  gap: 14px;
+}
+
+.doctor-insight-charts > .month-card {
+  margin-top: 0;
+}
+
+.doctor-appointment-trend {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.doctor-insight-pie-layout {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 16px;
+}
+
+.doctor-appointment-pie {
+  position: relative;
+  display: grid;
+  width: 150px;
+  aspect-ratio: 1;
+  place-content: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--ink) 8%, transparent);
+  text-align: center;
+}
+
+.doctor-appointment-pie::before {
+  position: absolute;
+  inset: 23%;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  content: '';
+}
+
+.doctor-appointment-pie strong,
+.doctor-appointment-pie span {
+  z-index: 1;
+}
+
+.doctor-appointment-pie strong {
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.doctor-appointment-pie span {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.doctor-appointment-legend {
+  display: grid;
+  width: min(100%, 300px);
+  gap: 9px;
+  min-width: 0;
+}
+
+.doctor-appointment-legend-item,
+.doctor-appointment-legend-item > span {
+  display: flex;
+  align-items: center;
+}
+
+.doctor-appointment-legend-item {
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.doctor-appointment-legend-item > span {
+  gap: 7px;
+  min-width: 0;
+}
+
+.doctor-appointment-legend-item i {
+  flex: 0 0 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.doctor-appointment-legend-item strong {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.doctor-appointment-legend-item small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.doctor-insight-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.doctor-insight-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.doctor-insight-heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.doctor-insight-count {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 9px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.doctor-insight-list,
+.doctor-recent-patients {
+  display: grid;
+}
+
+.doctor-insight-row {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+
+.doctor-insight-date {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.doctor-insight-row-copy,
+.doctor-recent-patient > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.doctor-insight-row-copy strong,
+.doctor-recent-patient strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doctor-insight-row-copy span,
+.doctor-recent-patient > div span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doctor-insight-status {
+  justify-self: start;
+}
+
+.doctor-status-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.doctor-status-breakdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+
+.doctor-status-breakdown-item span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.doctor-status-breakdown-item strong {
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.doctor-recent-patients {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.doctor-recent-patient {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px;
+  background: var(--surface-2);
+}
+
+.doctor-patient-initial {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent-gradient);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.doctor-recent-patient > div {
+  flex: 1;
+}
+
+.doctor-recent-patient time {
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.doctor-insight-empty {
+  border-top: 1px solid var(--line);
+  padding: 18px 4px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .doctor-dashboard-insights {
+    grid-template-columns: 1fr;
+  }
+
+  .doctor-insight-charts {
+    grid-column: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .doctor-insight-card.recent-patients {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .doctor-insight-card {
+    padding: 13px;
+  }
+
+  .doctor-insight-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .doctor-insight-date {
+    grid-column: 1 / -1;
+  }
+
+  .doctor-insight-status {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}

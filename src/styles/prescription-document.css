@@ -1,0 +1,397 @@
+.doctor-rx-document {
+  --accent-gradient: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 570px;
+  margin: 18px;
+  border: 1px solid #e6e9ef;
+  padding: 24px;
+  color: #1d2939;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(16 24 40 / 8%);
+}
+
+.doctor-rx-document[lang="hi"] {
+  font-family: "Nirmala UI", "Noto Sans Devanagari", sans-serif;
+}
+
+.doctor-rx-document[lang="bn"] {
+  font-family: "Vrinda", "Noto Sans Bengali", sans-serif;
+}
+
+.doctor-rx-document--handwritten:lang(en) .doctor-rx-document-clinical,
+.doctor-rx-document--handwritten:lang(en) .doctor-rx-document-medication-name strong,
+.doctor-rx-document--handwritten:lang(en) .doctor-rx-document-medication-details dd,
+.doctor-rx-document--handwritten:lang(en) .doctor-rx-document-test span,
+.doctor-rx-document--handwritten:lang(en) .doctor-rx-document-test small,
+.doctor-rx-document--handwritten:lang(en) .doctor-rx-document-advice,
+.doctor-rx-document--handwritten:lang(en) .doctor-rx-document-follow-up {
+  font-family: "Segoe Print", "Comic Sans MS", cursive;
+  font-size: 12px;
+  line-height: 1.5;
+  text-transform: none;
+}
+
+.doctor-rx-document-letterhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.doctor-rx-document-mark {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--rx-accent, #11998e);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.doctor-rx-document-mark img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+  background: #fff;
+}
+
+.doctor-rx-document-letterhead div,
+.doctor-rx-document-signature {
+  display: grid;
+  gap: 4px;
+}
+
+.doctor-rx-document-letterhead strong {
+  font-size: 14px;
+}
+
+.doctor-rx-document-letterhead span:not(.doctor-rx-document-mark),
+.doctor-rx-document-signature > span {
+  color: #667085;
+  font-size: 10px;
+}
+
+.doctor-rx-document-rule {
+  height: 2px;
+  margin: 20px 0;
+  background: var(--rx-accent, #11998e);
+}
+
+.doctor-rx-document-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  border-bottom: 1px solid #eef0f4;
+  padding-bottom: 12px;
+}
+
+.doctor-rx-document-doctor,
+.doctor-rx-document-patient {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.doctor-rx-document-patient {
+  justify-items: end;
+  text-align: right;
+}
+
+.doctor-rx-document-doctor strong,
+.doctor-rx-document-patient strong {
+  font-size: 11px;
+}
+
+.doctor-rx-document-doctor span,
+.doctor-rx-document-patient span {
+  color: #475467;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.doctor-rx-document-vitals {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  break-inside: avoid;
+}
+
+.doctor-rx-document-vitals > strong {
+  color: #344054;
+  font-size: 10px;
+}
+
+.doctor-rx-document-vitals > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.doctor-rx-document-vitals p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #e8edf2;
+  border-radius: 6px;
+  padding: 7px 9px;
+  background: #f8fafc;
+  font-size: 9px;
+}
+
+.doctor-rx-document-vitals span {
+  color: #667085;
+}
+
+.doctor-rx-document-vitals b {
+  color: #1d2939;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.doctor-rx-document-clinical {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.doctor-rx-document-clinical p,
+.doctor-rx-document-advice,
+.doctor-rx-document-follow-up {
+  margin: 0;
+}
+
+.doctor-rx-document-body {
+  flex: 1;
+  margin-top: 22px;
+}
+
+.doctor-rx-document-medications,
+.doctor-rx-document-tests {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  font-family: Arial, sans-serif;
+}
+
+.doctor-rx-document-section-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #344054;
+  font-size: 11px;
+}
+
+.doctor-rx-document-rx-mark {
+  color: var(--rx-accent, #11998e);
+  font-family: Georgia, serif;
+  font-size: 17px;
+}
+
+.doctor-rx-document-medication-list {
+  display: grid;
+  gap: 8px;
+}
+
+.doctor-rx-document-medication,
+.doctor-rx-document-test {
+  min-width: 0;
+  border: 1px solid #e6e9ef;
+  border-radius: 7px;
+  padding: 9px 10px;
+  background: #f8fafc;
+  break-inside: avoid;
+}
+
+.doctor-rx-document-medication-name {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  border-bottom: 1px solid #e6e9ef;
+  padding-bottom: 7px;
+}
+
+.doctor-rx-document-medication-name span,
+.doctor-rx-document-medication-details dt {
+  color: #475467;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.doctor-rx-document-medication-name strong,
+.doctor-rx-document-tests > strong,
+.doctor-rx-document-test span {
+  color: #344054;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.doctor-rx-document-medication-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 8px 0 0;
+}
+
+.doctor-rx-document-medication-details > div {
+  min-width: 0;
+}
+
+.doctor-rx-document-medication-details dd {
+  margin: 3px 0 0;
+  color: #344054;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.doctor-rx-document-medication-instructions {
+  grid-column: 1 / -1;
+}
+
+.doctor-rx-document-medication-frequency dd,
+.doctor-rx-document-medication-route dd,
+.doctor-rx-document-medication-instructions dd {
+  text-transform: uppercase;
+}
+
+.doctor-rx-document-test small {
+  color: #475467;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.doctor-rx-document-advice,
+.doctor-rx-document-follow-up {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.doctor-rx-document-signature {
+  justify-items: end;
+  min-height: 90px;
+  margin-top: 24px;
+  text-align: right;
+}
+
+.doctor-rx-document-signature img {
+  width: 150px;
+  max-height: 56px;
+  object-fit: contain;
+  object-position: right center;
+}
+
+.doctor-rx-document-signature-empty {
+  display: grid;
+  width: 150px;
+  height: 42px;
+  place-items: center end;
+  border-bottom: 1px dashed #cbd5e1;
+  color: #98a2b3 !important;
+}
+
+.doctor-rx-document-signature > strong {
+  margin-top: 3px;
+  font-size: 11px;
+}
+
+.doctor-rx-document-translation-notice {
+  max-width: 100%;
+  margin-top: 5px;
+  color: #667085;
+  font-size: 8px;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.doctor-rx-download-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.doctor-rx-download-language {
+  min-height: 36px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  padding: 0 10px;
+  color: #344054;
+  background: #fff;
+  font: inherit;
+}
+
+.doctor-rx-download-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.doctor-rx-download-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.doctor-rx-download-button:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+.doctor-prescription-pdf-source {
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: -10000px;
+  width: 760px;
+  pointer-events: none;
+}
+
+.doctor-prescription-pdf-source .doctor-rx-document {
+  min-height: 0;
+  margin: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .doctor-rx-document {
+    min-height: 490px;
+  }
+}
+
+@media (max-width: 560px) {
+  .doctor-rx-document {
+    min-height: 440px;
+    margin: 12px;
+    padding: 18px;
+  }
+
+  .doctor-rx-document-medication-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .doctor-rx-document-medication-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

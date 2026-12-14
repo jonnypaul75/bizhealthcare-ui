@@ -1,0 +1,475 @@
+.doctor-attendance {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding-bottom: 20px;
+}
+
+.doctor-attendance-heading,
+.doctor-attendance-month-row,
+.doctor-attendance-panel-heading,
+.doctor-attendance-session,
+.doctor-attendance-session-main,
+.doctor-attendance-month-picker,
+.doctor-attendance-legend {
+  display: flex;
+  align-items: center;
+}
+
+.doctor-attendance-heading {
+  justify-content: space-between;
+  padding: 2px 2px 0;
+}
+
+.doctor-attendance-heading h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.doctor-attendance-heading > span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.doctor-attendance-session {
+  justify-content: flex-end;
+  gap: clamp(12px, 2vw, 28px);
+  min-height: 84px;
+  border-radius: 14px;
+  padding: 14px 20px;
+  color: #fff;
+  background: #61758d;
+  box-shadow: 0 8px 18px rgb(16 24 40 / 12%);
+}
+
+.doctor-attendance-session.is-present {
+  background: #079879;
+}
+
+.doctor-attendance-session-main {
+  flex: 1;
+  gap: 13px;
+  min-width: 0;
+}
+
+.doctor-attendance-clock-icon {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 14%);
+  font-size: 25px;
+}
+
+.doctor-attendance-session-main > div,
+.doctor-attendance-session-time {
+  display: grid;
+  gap: 4px;
+}
+
+.doctor-attendance-session-eyebrow,
+.doctor-attendance-session-time > span {
+  color: rgb(255 255 255 / 78%);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+.doctor-attendance-session-main strong {
+  font-size: 14px;
+}
+
+.doctor-attendance-session-main small {
+  color: rgb(255 255 255 / 86%);
+  font-size: 9px;
+}
+
+.doctor-attendance-session-time {
+  min-width: 72px;
+  text-align: center;
+}
+
+.doctor-attendance-session-time strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.doctor-attendance-action {
+  flex: 0 0 auto;
+  min-width: 92px;
+  border: 1px solid rgb(255 255 255 / 52%);
+  border-radius: 8px;
+  padding: 9px 13px;
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.doctor-attendance-action.is-checkout {
+  background: rgb(255 255 255 / 15%);
+}
+
+.doctor-attendance-action:disabled,
+.doctor-attendance-refresh:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.doctor-attendance-privacy {
+  margin: -8px 2px 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.doctor-attendance-month-row {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.doctor-attendance-month-picker {
+  flex: 0 0 auto;
+  gap: 12px;
+  margin-right: auto;
+}
+
+.doctor-attendance-month-picker strong {
+  min-width: 132px;
+  font-size: 14px;
+}
+
+.doctor-attendance-month-picker button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.doctor-attendance-refresh {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: var(--accent);
+  background: var(--surface);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.doctor-attendance-refresh span {
+  font-size: 15px;
+}
+
+.doctor-attendance-stats {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.doctor-attendance-stat {
+  display: grid;
+  flex: 1 1 84px;
+  min-width: 75px;
+  min-height: 54px;
+  place-content: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 8px;
+  text-align: center;
+  background: var(--surface);
+}
+
+.doctor-attendance-stat span {
+  font-size: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.doctor-attendance-stat strong {
+  font-size: 16px;
+}
+
+.doctor-attendance-stat.is-teal { border-color: #b7ead8; color: #07866d; background: #f0fbf6; }
+.doctor-attendance-stat.is-blue { border-color: #c8d8ff; color: #3e67dc; background: #f3f6ff; }
+.doctor-attendance-stat.is-green { border-color: #c8efd5; color: #188548; background: #f2fbf5; }
+.doctor-attendance-stat.is-amber { border-color: #f2dfad; color: #a76b00; background: #fffaf0; }
+.doctor-attendance-stat.is-orange { border-color: #ffd5bd; color: #d65b00; background: #fff7f1; }
+.doctor-attendance-stat.is-slate { border-color: #d8e0e8; color: #415166; background: #f8fafc; }
+
+.doctor-attendance-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.doctor-attendance-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.doctor-attendance-panel-heading {
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 12px 16px 8px;
+}
+
+.doctor-attendance-panel-heading h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.doctor-attendance-panel-heading h3 > span {
+  margin-right: 7px;
+  color: var(--accent);
+}
+
+.doctor-attendance-panel-heading p,
+.doctor-attendance-panel-heading > small {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.doctor-attendance-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 12px 12px;
+}
+
+.doctor-attendance-weekday {
+  display: grid;
+  height: 22px;
+  place-items: center;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.doctor-attendance-calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 52px;
+  border: 1px solid #f2a5a5;
+  border-radius: 6px;
+  padding: 9px 2px 4px;
+  color: #c52929;
+  background: #fff8f8;
+  font-size: 9px;
+}
+
+.doctor-attendance-calendar-day.is-present {
+  border-color: #83d8c0;
+  color: #087c68;
+  background: #eafaf5;
+}
+
+.doctor-attendance-calendar-day.is-late {
+  border-color: #f4d284;
+  color: #9b6700;
+  background: #fff9e9;
+}
+
+.doctor-attendance-calendar-day.is-half-day {
+  border-color: #ffc499;
+  color: #bd4b00;
+  background: #fff4ea;
+}
+
+.doctor-attendance-calendar-day.is-non-working,
+.doctor-attendance-calendar-day.is-upcoming {
+  border-color: #d8e1eb;
+  color: #677b94;
+  background: #f3f6fa;
+}
+
+.doctor-attendance-calendar-day.is-today {
+  outline: 2px solid #4086ef;
+  outline-offset: 1px;
+}
+
+.doctor-attendance-calendar-day.is-outside {
+  border-color: transparent;
+  color: transparent;
+  background: transparent;
+}
+
+.doctor-attendance-calendar-day small {
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.doctor-attendance-legend {
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 2px 16px 14px;
+}
+
+.doctor-attendance-legend span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.doctor-attendance-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.doctor-attendance-legend i.is-present { background: #098f83; }
+.doctor-attendance-legend i.is-late { background: #d99a00; }
+.doctor-attendance-legend i.is-half-day { background: #f06b16; }
+.doctor-attendance-legend i.is-absent { background: #ec4444; }
+
+.doctor-attendance-chart {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  height: 220px;
+  padding: 18px 18px 0 12px;
+}
+
+.doctor-attendance-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 0 21px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.doctor-attendance-bars {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(25% - 1px), color-mix(in srgb, var(--line) 75%, transparent) 25%);
+}
+
+.doctor-attendance-bar-group {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+}
+
+.doctor-attendance-bar-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: calc(100% - 21px);
+}
+
+.doctor-attendance-bar {
+  width: min(22px, 48%);
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  background: #0c8e88;
+}
+
+.doctor-attendance-bar-group:nth-child(even) .doctor-attendance-bar {
+  background: #e8a000;
+}
+
+.doctor-attendance-bar-group > span {
+  height: 16px;
+  color: var(--muted);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.doctor-attendance-chart-empty {
+  align-self: center;
+  width: 100%;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.doctor-attendance-chart-panel > .doctor-attendance-legend {
+  padding-top: 12px;
+}
+
+@media (min-width: 1100px) {
+  .doctor-attendance-stats {
+    flex-basis: auto;
+    margin-left: 10px;
+  }
+}
+
+@media (max-width: 900px) {
+  .doctor-attendance-lower {
+    grid-template-columns: 1fr;
+  }
+
+  .doctor-attendance-stats {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .doctor-attendance-session {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding: 14px;
+  }
+
+  .doctor-attendance-session-main {
+    flex-basis: 100%;
+  }
+
+  .doctor-attendance-session-time {
+    flex: 1;
+    text-align: left;
+  }
+
+  .doctor-attendance-action {
+    margin-left: auto;
+  }
+
+  .doctor-attendance-heading > span {
+    max-width: 120px;
+    text-align: right;
+  }
+
+  .doctor-attendance-calendar {
+    gap: 3px;
+    padding-inline: 8px;
+  }
+
+  .doctor-attendance-calendar-day {
+    min-height: 43px;
+    padding-top: 7px;
+  }
+}

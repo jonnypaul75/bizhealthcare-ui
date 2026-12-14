@@ -1,0 +1,122 @@
+.admin-support-page {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  padding: 20px;
+}
+
+.admin-support-card {
+  width: min(560px, 100%);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.admin-support-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 24px;
+  color: var(--on-accent);
+  background: var(--accent-gradient);
+}
+
+.admin-support-header h2,
+.admin-support-header p {
+  margin: 0;
+}
+
+.admin-support-header h2 {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.admin-support-header p {
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--on-accent) 76%, transparent);
+  font-size: 12px;
+}
+
+.admin-support-icon {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--on-accent) 15%, transparent);
+}
+
+.admin-support-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.admin-support-content {
+  display: grid;
+  gap: 16px;
+  padding: 22px 24px 18px;
+}
+
+.admin-support-intro,
+.admin-support-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.admin-support-options {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-support-options > a,
+.admin-support-options > div {
+  display: grid;
+  gap: 5px;
+  padding: 13px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  text-decoration: none;
+}
+
+.admin-support-options > a strong,
+.admin-support-options > div strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.admin-support-options > a span,
+.admin-support-options > div span {
+  color: var(--accent);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.admin-support-options > div span {
+  color: var(--muted);
+}
+
+.admin-support-powered {
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.admin-support-powered strong {
+  color: var(--accent);
+}
+
+@media (max-width: 480px) {
+  .admin-support-page {
+    padding: 0;
+  }
+
+  .admin-support-content {
+    padding: 18px 16px 16px;
+  }
+}

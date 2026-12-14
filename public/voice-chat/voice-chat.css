@@ -1,0 +1,1611 @@
+
+/* =========================================================
+   BIZSUITE VOICE CHAT - ISOLATED STYLES
+========================================================= */
+
+#bizsuite-voice-chat,
+#bizsuite-voice-chat * {
+    box-sizing: border-box;
+}
+
+#bizsuite-voice-chat {
+    font-family: Arial, sans-serif;
+    --voice-chat-accent: #991b1b;
+}
+
+/* =========================================================
+   HIDE SCROLLBARS INSIDE WIDGET
+   SCROLLING REMAINS ENABLED
+========================================================= */
+
+#bizsuite-voice-chat,
+#bizsuite-voice-chat * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+#bizsuite-voice-chat::-webkit-scrollbar,
+#bizsuite-voice-chat *::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+    background: transparent !important;
+}
+
+/* =========================================================
+   FLOATING LAUNCHER
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-launcher {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    width: 64px;
+    height: 64px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--voice-chat-accent, #991b1b);
+    color: white;
+    cursor: pointer;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .3);
+    transition: transform .2s ease;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-launcher:hover {
+    transform: scale(1.07);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-launcher-icon {
+    font-size: 30px;
+    position: relative;
+    z-index: 2;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-launcher-pulse {
+    position: absolute;
+    inset: -5px;
+    border: 2px solid rgba(153, 27, 27, .5);
+    border-radius: 50%;
+    animation: voiceChatPulse 2s infinite;
+    pointer-events: none;
+}
+
+@keyframes voiceChatPulse {
+    0% {
+        transform: scale(.9);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(1.4);
+        opacity: 0;
+    }
+}
+
+/* =========================================================
+   MAIN CHAT CARD
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-app-card {
+    --vc-bg: #fff;
+    --vc-surface: #f5f6fb;
+    --vc-text: #25283b;
+    --vc-muted: #85899a;
+    --vc-border: #e8eaf1;
+    --vc-primary: var(--voice-chat-accent, #991b1b);
+    --vc-tab-text: #596175;
+    --vc-tab-active-bg: #fff;
+    --vc-tab-active-ring: rgba(37, 40, 59, .18);
+
+    position: fixed;
+    right: 25px;
+    bottom: 105px;
+    width: var(--voice-chat-widget-width, 450px);
+    height: var(--voice-chat-widget-height, 720px);
+    max-width: calc(100vw - 50px);
+    max-height: calc(100vh - 130px);
+    background: var(--vc-bg);
+    color: var(--vc-text);
+    border: 1px solid var(--vc-border);
+    border-radius: 19px;
+    box-shadow: 0 15px 55px rgba(20, 20, 50, .2);
+    z-index: 2147482999;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background .2s, color .2s;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-chat-hidden {
+    display: none;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-disabled {
+    display: none !important;
+}
+
+#bizsuite-voice-chat[data-position="bottom-left"] .bizsuite-voice-chat-launcher,
+#bizsuite-voice-chat[data-position="bottom-left"] .bizsuite-voice-chat-app-card {
+    left: 25px;
+    right: auto;
+}
+
+#bizsuite-voice-chat[data-position="top-right"] .bizsuite-voice-chat-launcher,
+#bizsuite-voice-chat[data-position="top-right"] .bizsuite-voice-chat-app-card {
+    top: 25px;
+    right: 25px;
+    bottom: auto;
+    left: auto;
+}
+
+#bizsuite-voice-chat[data-position="top-right"] .bizsuite-voice-chat-app-card {
+    top: 105px;
+}
+
+#bizsuite-voice-chat[data-position="top-left"] .bizsuite-voice-chat-launcher,
+#bizsuite-voice-chat[data-position="top-left"] .bizsuite-voice-chat-app-card {
+    top: 25px;
+    right: auto;
+    bottom: auto;
+    left: 25px;
+}
+
+#bizsuite-voice-chat[data-position="top-left"] .bizsuite-voice-chat-app-card {
+    top: 105px;
+}
+
+#bizsuite-voice-chat[data-position="center-right"] .bizsuite-voice-chat-launcher,
+#bizsuite-voice-chat[data-position="center-right"] .bizsuite-voice-chat-app-card {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+}
+
+#bizsuite-voice-chat[data-position="center-right"] .bizsuite-voice-chat-launcher {
+    right: 25px;
+    left: auto;
+}
+
+#bizsuite-voice-chat[data-position="center-right"] .bizsuite-voice-chat-app-card {
+    right: 105px;
+    left: auto;
+}
+
+#bizsuite-voice-chat[data-position="center-left"] .bizsuite-voice-chat-launcher,
+#bizsuite-voice-chat[data-position="center-left"] .bizsuite-voice-chat-app-card {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+}
+
+#bizsuite-voice-chat[data-position="center-left"] .bizsuite-voice-chat-launcher {
+    right: auto;
+    left: 25px;
+}
+
+#bizsuite-voice-chat[data-position="center-left"] .bizsuite-voice-chat-app-card {
+    right: auto;
+    left: 105px;
+}
+
+#bizsuite-voice-chat[data-position^="center-"] .bizsuite-voice-chat-launcher:hover {
+    transform: translateY(-50%) scale(1.07);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-app-card.bizsuite-voice-chat-dark {
+    --vc-bg: #0e1113;
+    --vc-surface: #171b1e;
+    --vc-text: #f2f3f5;
+    --vc-muted: #92999f;
+    --vc-border: #292e32;
+    --vc-primary: var(--voice-chat-accent, #991b1b);
+    --vc-tab-text: #b5bdc5;
+    --vc-tab-active-bg: #38424a;
+    --vc-tab-active-ring: #697783;
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-header {
+    min-height: 56px;
+    flex-shrink: 0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--vc-border);
+    background: var(--vc-bg);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--voice-chat-accent, #991b1b);
+    display: grid;
+    place-items: center;
+    color: white;
+    font-size: 19px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-brand-name {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .7px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-brand-caption {
+    font-size: 11px;
+    color: var(--vc-muted);
+    margin-top: 2px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-icon-button {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--vc-surface);
+    color: var(--vc-text);
+    cursor: pointer;
+    font-size: 17px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-connection-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e05252;
+    margin: 0 5px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-connected .bizsuite-voice-chat-connection-indicator {
+    background: #22b573;
+}
+
+/* =========================================================
+   MAIN CONTENT
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: 4px;
+    margin: 4px 12px 2px;
+    padding: 2px;
+    border: 1px solid var(--vc-border);
+    border-radius: 10px;
+    background: var(--vc-surface);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-tabs[hidden] {
+    display: none;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-tab-button {
+    flex: 1;
+    border: 0;
+    min-height: 28px;
+    border-radius: 7px;
+    padding: 5px 10px;
+    background: transparent;
+    color: var(--vc-tab-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-tab-button.bizsuite-is-active {
+    color: var(--vc-text);
+    background: var(--vc-tab-active-bg);
+    box-shadow: 0 0 0 1px var(--vc-tab-active-ring), 0 1px 3px rgba(20, 20, 50, .14), inset 0 -3px var(--vc-primary);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-tab-button:not(.bizsuite-is-active):hover {
+    color: var(--vc-text);
+    background: rgba(127, 127, 127, .08);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-tab-button:focus-visible {
+    outline: 2px solid var(--vc-primary);
+    outline-offset: 1px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-tab-panel {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    flex-direction: column;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-tab-panel[hidden] {
+    display: none;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-panel {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    background: var(--vc-bg);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-panel[hidden] {
+    display: none;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-header {
+    flex: 0 0 auto;
+    padding: 14px 16px 10px;
+}
+
+#bizsuite-voice-chat #bookingPanel .bizsuite-voice-chat-booking-header {
+    border-bottom: 1px solid var(--vc-border);
+    background: linear-gradient(
+        125deg,
+        color-mix(in srgb, var(--vc-primary) 10%, var(--vc-bg)),
+        var(--vc-bg) 72%
+    );
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-kicker {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--vc-primary);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-panel h2 {
+    margin: 0 0 5px;
+    color: var(--vc-text);
+    font-size: 19px;
+    letter-spacing: -.02em;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-description {
+    margin: 0;
+    color: var(--vc-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#bizsuite-voice-chat #bookingForm {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#bizsuite-voice-chat #labForm {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-group {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid var(--vc-border);
+    border-radius: 10px;
+    color: var(--vc-text);
+    background: var(--vc-surface);
+    font-size: 12px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-group legend {
+    padding: 0 4px;
+    font-weight: 700;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-group > label {
+    display: grid;
+    gap: 4px;
+    font-weight: 600;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-group > label[hidden] {
+    display: none;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-group > label input,
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-group > label select,
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-group > label textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 7px;
+    border: 1px solid var(--vc-border);
+    border-radius: 7px;
+    color: var(--vc-text);
+    background: var(--vc-bg);
+    font: inherit;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-tests,
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-methods {
+    display: grid;
+    gap: 6px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-tests {
+    max-height: 160px;
+    overflow-y: auto;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-tests label,
+#bizsuite-voice-chat .bizsuite-voice-chat-lab-methods label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px;
+    border: 1px solid var(--vc-border);
+    border-radius: 7px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-body {
+    display: grid;
+    flex: 1 1 0;
+    min-height: 0;
+    align-content: start;
+    gap: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 16px 16px;
+    container-type: inline-size;
+}
+
+#bizsuite-voice-chat #bookingForm .bizsuite-voice-chat-booking-schedule {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid color-mix(in srgb, var(--vc-primary) 18%, var(--vc-border));
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--vc-primary) 3%, var(--vc-surface));
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-footer {
+    z-index: 1;
+    display: grid;
+    flex: 0 0 auto;
+    gap: 7px;
+    padding: 10px 16px 12px;
+    border-top: 1px solid var(--vc-border);
+    background: var(--vc-bg);
+    box-shadow: 0 -8px 18px rgba(0, 0, 0, .12);
+}
+
+#bizsuite-voice-chat #bookingForm label {
+    display: grid;
+    gap: 5px;
+    padding: 9px;
+    border: 1px solid var(--vc-border);
+    border-radius: 11px;
+    color: var(--vc-text);
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--vc-bg);
+}
+
+#bizsuite-voice-chat #bookingForm input,
+#bizsuite-voice-chat #bookingForm select,
+#bizsuite-voice-chat #bookingForm textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    border: 1px solid var(--vc-border);
+    border-radius: 9px;
+    padding: 0 10px;
+    background: var(--vc-surface);
+    color: var(--vc-text);
+    font: inherit;
+    font-size: 12px;
+    transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+#bizsuite-voice-chat #bookingForm input:focus,
+#bizsuite-voice-chat #bookingForm select:focus,
+#bizsuite-voice-chat #bookingForm textarea:focus {
+    border-color: var(--vc-primary);
+    outline: 0;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--vc-primary) 16%, transparent);
+}
+
+#bizsuite-voice-chat #bookingForm .bizsuite-voice-chat-booking-date {
+    border-color: color-mix(in srgb, var(--vc-primary) 24%, var(--vc-border));
+}
+
+#bizsuite-voice-chat #bookingForm .bizsuite-voice-chat-booking-date input {
+    background: color-mix(in srgb, var(--vc-primary) 4%, var(--vc-surface));
+}
+
+#bizsuite-voice-chat #bookingForm textarea {
+    min-height: 72px;
+    padding: 9px 10px;
+    resize: vertical;
+}
+
+#bizsuite-voice-chat #bookingForm .bizsuite-voice-chat-booking-details {
+    gap: 9px;
+    padding: 12px;
+    border: 1px solid var(--vc-border);
+    border-radius: 14px;
+    background: var(--vc-surface);
+}
+
+#bizsuite-voice-chat #bookingForm .bizsuite-voice-chat-booking-details legend {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 2px;
+    padding: 0 5px;
+}
+
+#bizsuite-voice-chat #bookingForm .bizsuite-voice-chat-booking-details label {
+    padding: 8px;
+}
+
+#bizsuite-voice-chat #bookingForm .bizsuite-voice-chat-booking-notes small {
+    color: var(--vc-muted);
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog {
+    width: min(440px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: min(640px, calc(100dvh - 24px));
+    margin: auto;
+    padding: 18px;
+    border: 1px solid var(--vc-border);
+    border-radius: 16px;
+    color: var(--vc-text);
+    background: var(--vc-bg);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .28);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog::backdrop {
+    background: rgba(15, 23, 42, .58);
+    backdrop-filter: blur(2px);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 12px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog-header h3 {
+    margin: 0;
+    color: var(--vc-text);
+    font-size: 17px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog-header p {
+    margin: 5px 0 0;
+    color: var(--vc-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-confirmation-details {
+    display: grid;
+    grid-template-columns: minmax(100px, .7fr) minmax(0, 1.3fr);
+    align-content: start;
+    gap: 9px 12px;
+    min-height: 0;
+    margin: 0;
+    overflow-y: auto;
+    padding: 2px 4px 2px 0;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-confirmation-details dt {
+    color: var(--vc-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-confirmation-details dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--vc-text);
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-confirmation-status {
+    margin: 0;
+    color: var(--vc-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-confirmation-status.bizsuite-is-error {
+    color: #b42318;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-confirmation-status.bizsuite-is-success {
+    color: #08744c;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog-actions button {
+    min-height: 38px;
+    border: 1px solid var(--vc-border);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog-primary {
+    border-color: var(--vc-primary) !important;
+    color: #fff;
+    background: var(--vc-primary);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog-secondary {
+    color: var(--vc-text);
+    background: var(--vc-surface);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog-actions button:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-dialog-actions button[hidden] {
+    display: none;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-step,
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-details {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-step[hidden],
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-date[hidden] {
+    display: none;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-step-heading,
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-details legend {
+    color: var(--vc-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-schedule > .bizsuite-voice-chat-booking-step-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-step-number {
+    display: inline-grid;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--vc-primary);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-details {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-details legend {
+    margin-bottom: 4px;
+    padding: 0;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-doctors,
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 6px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-doctor,
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-slot {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 4px;
+    min-width: 0;
+    min-height: 54px;
+    padding: 8px;
+    border: 1px solid var(--vc-border);
+    border-radius: 9px;
+    color: var(--vc-text);
+    background: var(--vc-surface);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-doctor:hover,
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-slot:hover {
+    transform: translateY(-1px);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-slot:disabled {
+    cursor: not-allowed;
+    opacity: .58;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-slot:disabled:hover {
+    transform: none;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-doctor[aria-pressed="true"],
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-slot[aria-pressed="true"] {
+    border-color: var(--vc-primary);
+    background: color-mix(in srgb, var(--vc-primary) 9%, var(--vc-bg));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--vc-primary) 12%, transparent);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-doctor strong,
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-slot strong {
+    font-size: 12px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-doctor small,
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-slot small {
+    color: var(--vc-muted);
+    font-size: 10px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-step-message {
+    margin: 0;
+    color: var(--vc-muted);
+    font-size: 11px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-message {
+    min-height: 16px;
+    margin: 0;
+    color: var(--vc-muted);
+    font-size: 12px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-message.bizsuite-is-error {
+    color: #b91c1c;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-message.bizsuite-is-success {
+    color: #15803d;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-submit {
+    min-height: 44px;
+    border: 0;
+    border-radius: 11px;
+    background: var(--vc-primary);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 5px 14px color-mix(in srgb, var(--vc-primary) 25%, transparent);
+    transition: filter .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-submit:not(:disabled):hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 7px 18px color-mix(in srgb, var(--vc-primary) 32%, transparent);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-submit:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-booking-privacy {
+    margin: 0;
+    color: var(--vc-muted);
+    font-size: 9px;
+    line-height: 1.35;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-main-content {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* =========================================================
+   VOICE PANEL
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-voice-panel {
+    flex-shrink: 0;
+    text-align: center;
+    padding: 8px 12px 7px;
+    border-bottom: 1px solid var(--vc-border);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-avatar-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 9px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-avatar {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 29px;
+    color: white;
+    background: var(--voice-chat-accent, #991b1b);
+    box-shadow: 0 5px 20px rgba(0, 0, 0, .25);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-assistant-title {
+    font-size: 15px;
+    margin: 0 0 4px;
+    color: var(--vc-text);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-assistant-subtitle {
+    font-size: 12px;
+    color: var(--vc-muted);
+    margin: 0 0 10px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-status-line {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: var(--vc-muted);
+    margin-bottom: 6px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-status-dot {
+    width: 7px;
+    height: 7px;
+    background: #a0a3b1;
+    border-radius: 50%;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button {
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--voice-chat-accent, #991b1b);
+    color: white;
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .28);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-label {
+    display: block;
+    color: var(--vc-muted);
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+/* =========================================================
+   CONVERSATION SECTION
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-conversation-section {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 8px;
+    overflow: hidden;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-conversation-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 9px;
+    flex-shrink: 0;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-live-label {
+    color: #20a879;
+    font-size: 9px;
+    letter-spacing: .8px;
+}
+
+/* =========================================================
+   MESSAGE CONTAINER
+========================================================= */
+
+#bizsuite-voice-chat #conversation,
+#bizsuite-voice-chat .bizsuite-voice-chat-conversation {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 3px 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+}
+
+/* =========================================================
+   MESSAGE BUBBLES - ORIGINAL LEFT/RIGHT ALIGNMENT
+========================================================= */
+
+/* Current voice-chat message class */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-message {
+    width: fit-content;
+    max-width: 88%;
+    margin-bottom: 11px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+/* User message - RIGHT */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-message.bizsuite-voice-chat-user,
+#bizsuite-voice-chat .bizsuite-voice-chat-user {
+    align-self: flex-end;
+    margin-left: auto;
+    margin-right: 0;
+    color: white;
+    background: var(--vc-primary);
+    border-bottom-right-radius: 3px;
+}
+
+/* Assistant message - LEFT */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-message.bizsuite-voice-chat-assistant,
+#bizsuite-voice-chat .bizsuite-voice-chat-assistant {
+    align-self: flex-start;
+    margin-left: 0;
+    margin-right: auto;
+    color: var(--vc-text);
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-border);
+    border-bottom-left-radius: 3px;
+}
+
+/* Compatibility with older message class names */
+
+#bizsuite-voice-chat .bizsuite-message {
+    width: fit-content;
+    max-width: 88%;
+    margin-bottom: 11px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#bizsuite-voice-chat .bizsuite-message.bizsuite-user {
+    align-self: flex-end;
+    margin-left: auto;
+    margin-right: 0;
+    color: var(--user-text, white);
+    background: var(--user-bg, var(--vc-primary));
+    border-bottom-right-radius: 4px;
+}
+
+#bizsuite-voice-chat .bizsuite-message.bizsuite-assistant {
+    align-self: flex-start;
+    margin-left: 0;
+    margin-right: auto;
+    color: var(--text, var(--vc-text));
+    background: var(--assistant-bg, var(--vc-surface));
+    border: 1px solid var(--border, var(--vc-border));
+    border-bottom-left-radius: 4px;
+}
+
+/* =========================================================
+   THINKING INDICATOR
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-thinking-indicator {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px;
+    color: var(--vc-muted);
+    font-size: 11px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-thinking-dots {
+    display: inline-flex;
+    gap: 3px;
+    margin-left: 4px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-thinking-dots i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--vc-primary);
+    animation: voiceChatDot 1s infinite alternate;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-thinking-dots i:nth-child(2) {
+    animation-delay: .2s;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-thinking-dots i:nth-child(3) {
+    animation-delay: .4s;
+}
+
+@keyframes voiceChatDot {
+    to {
+        opacity: .25;
+        transform: translateY(-3px);
+    }
+}
+
+/* =========================================================
+   COMPOSER
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-composer {
+    position: relative;
+    flex-shrink: 0;
+    padding: 8px 0;
+}
+
+#bizsuite-voice-chat #textInput {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    border: 1px solid var(--vc-border);
+    border-radius: 9px;
+    background: var(--vc-surface);
+    color: var(--vc-text);
+    outline: none;
+    padding: 0 43px 0 12px;
+    font-size: 12px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-send-button {
+    position: absolute;
+    right: 7px;
+    top: 14px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--vc-primary);
+    color: white;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-send-button svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-footer-note {
+    display: grid;
+    gap: 3px;
+    flex-shrink: 0;
+    text-align: center;
+    color: var(--vc-muted);
+    font-size: 9px;
+    line-height: 1.4;
+    padding: 3px 8px 7px;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-powered-by {
+    margin: 0;
+    color: var(--vc-muted);
+    font-size: 10px;
+    text-align: center;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-powered-by-name {
+    color: var(--vc-text);
+    font-weight: 700;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-log-box {
+    display: none;
+}
+
+/* =========================================================
+   MICROPHONE ACTIVE STATE
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-active {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    animation: voice-chat-mic-pulse 1.5s infinite;
+}
+
+@keyframes voice-chat-mic-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4);
+    }
+
+    50% {
+        box-shadow: 0 0 0 8px rgba(220, 38, 38, 0);
+    }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+    #bizsuite-voice-chat .bizsuite-voice-chat-launcher {
+        right: 18px;
+        bottom: 18px;
+    }
+
+    #bizsuite-voice-chat .bizsuite-voice-chat-app-card {
+        right: 10px;
+        bottom: 90px;
+        width: calc(100vw - 20px);
+        height: min(var(--voice-chat-widget-height, 720px), calc(100dvh - 110px));
+        max-height: none;
+    }
+
+    #bizsuite-voice-chat .bizsuite-voice-chat-booking-panel {
+        padding: 0;
+    }
+
+    #bizsuite-voice-chat .bizsuite-voice-chat-booking-header {
+        padding: 12px 14px 10px;
+    }
+
+    #bizsuite-voice-chat .bizsuite-voice-chat-booking-body {
+        gap: 10px;
+        padding: 10px 12px 12px;
+    }
+
+    #bizsuite-voice-chat #bookingForm .bizsuite-voice-chat-booking-schedule,
+    #bizsuite-voice-chat #bookingForm .bizsuite-voice-chat-booking-details {
+        padding: 10px;
+    }
+
+    #bizsuite-voice-chat .bizsuite-voice-chat-booking-footer {
+        padding: 8px 12px 10px;
+    }
+
+    #bizsuite-voice-chat[data-position="bottom-left"] .bizsuite-voice-chat-launcher {
+        left: 18px;
+        right: auto;
+    }
+
+    #bizsuite-voice-chat[data-position="bottom-left"] .bizsuite-voice-chat-app-card {
+        left: 10px;
+        right: auto;
+    }
+
+    #bizsuite-voice-chat[data-position="top-right"] .bizsuite-voice-chat-launcher {
+        top: 18px;
+        right: 18px;
+        bottom: auto;
+    }
+
+    #bizsuite-voice-chat[data-position="top-right"] .bizsuite-voice-chat-app-card {
+        top: 90px;
+        right: 10px;
+        bottom: auto;
+    }
+
+    #bizsuite-voice-chat[data-position="top-left"] .bizsuite-voice-chat-launcher {
+        top: 18px;
+        right: auto;
+        bottom: auto;
+        left: 18px;
+    }
+
+    #bizsuite-voice-chat[data-position="top-left"] .bizsuite-voice-chat-app-card {
+        top: 90px;
+        right: auto;
+        bottom: auto;
+        left: 10px;
+    }
+
+    #bizsuite-voice-chat[data-position="center-right"] .bizsuite-voice-chat-launcher {
+        top: 50%;
+        right: 18px;
+        bottom: auto;
+        transform: translateY(-50%);
+    }
+
+    #bizsuite-voice-chat[data-position="center-left"] .bizsuite-voice-chat-launcher {
+        top: 50%;
+        right: auto;
+        bottom: auto;
+        left: 18px;
+        transform: translateY(-50%);
+    }
+
+    #bizsuite-voice-chat[data-position^="center-"] .bizsuite-voice-chat-app-card {
+        top: 50%;
+        right: 10px;
+        bottom: auto;
+        left: 10px;
+        width: calc(100vw - 20px);
+        transform: translateY(-50%);
+    }
+
+    #bizsuite-voice-chat[data-position^="center-"] .bizsuite-voice-chat-launcher:hover {
+        transform: translateY(-50%) scale(1.07);
+    }
+}
+
+@container (min-width: 340px) {
+    #bizsuite-voice-chat .bizsuite-voice-chat-booking-details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #bizsuite-voice-chat .bizsuite-voice-chat-booking-details legend {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Compact lab booking fields. */
+#bizsuite-voice-chat #labPanel .bizsuite-voice-chat-booking-header {
+    padding: 8px 14px 6px;
+}
+
+#bizsuite-voice-chat #labPanel .bizsuite-voice-chat-booking-header h2 {
+    margin-bottom: 2px;
+    font-size: 15px;
+}
+
+#bizsuite-voice-chat #labPanel .bizsuite-voice-chat-booking-description {
+    font-size: 10px;
+    line-height: 1.35;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-booking-body {
+    gap: 4px;
+    padding: 8px 12px 10px;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-group {
+    gap: 6px;
+    padding: 8px;
+    border-width: 1px;
+    border-radius: 10px;
+    font-size: 11px;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-group legend {
+    font-size: 11px;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-group > label {
+    gap: 3px;
+    font-size: 11px;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-group > label input,
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-group > label select,
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-group > label textarea {
+    min-height: 34px;
+    padding: 6px 8px;
+    font-size: 11px;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-group > label textarea {
+    height: auto;
+    min-height: 42px;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-tests,
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-methods {
+    gap: 4px;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-tests {
+    max-height: 120px;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-tests label,
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-lab-methods label {
+    gap: 6px;
+    padding: 5px 6px;
+    font-size: 11px;
+}
+
+#bizsuite-voice-chat #labForm .bizsuite-voice-chat-booking-footer {
+    gap: 4px;
+    padding: 6px 12px 8px;
+}
+
+#bizsuite-voice-chat #labPanel .bizsuite-voice-chat-booking-privacy {
+    font-size: 8px;
+}
+
+/* =========================================================
+   FINAL SCROLLBAR OVERRIDE
+   KEEP THIS AT THE END
+========================================================= */
+
+#bizsuite-voice-chat,
+#bizsuite-voice-chat * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+#bizsuite-voice-chat::-webkit-scrollbar,
+#bizsuite-voice-chat *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+}
+
+/* =========================================================
+   PREMIUM MICROPHONE TOGGLE
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button {
+    position: relative;
+    isolation: isolate;
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 50%;
+    background: var(--voice-chat-accent, #991b1b);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: visible;
+    box-shadow: 0 7px 22px rgba(0, 0, 0, .3);
+    transition:
+        background .3s ease,
+        box-shadow .3s ease,
+        transform .3s ease;
+}
+
+/* Icon containers */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-icon,
+#bizsuite-voice-chat .bizsuite-voice-chat-stop-icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        opacity .25s ease,
+        transform .3s ease;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-icon svg,
+#bizsuite-voice-chat .bizsuite-voice-chat-stop-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Default: microphone visible */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-icon {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-stop-icon {
+    opacity: 0;
+    transform: scale(.5) rotate(-45deg);
+    pointer-events: none;
+}
+
+/* Idle microphone animation */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button:not(.bizsuite-voice-chat-mic-active)::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 2px solid rgba(113, 101, 240, .3);
+    border-radius: 50%;
+    animation: voiceChatMicReady 2.2s ease-out infinite;
+    z-index: -1;
+}
+
+@keyframes voiceChatMicReady {
+    0% {
+        transform: scale(.9);
+        opacity: .8;
+    }
+    100% {
+        transform: scale(1.25);
+        opacity: 0;
+    }
+}
+
+/* =========================================================
+   LISTENING STATE
+========================================================= */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button.bizsuite-voice-chat-mic-active {
+    background: linear-gradient(145deg, #fb5555, #dc2626);
+    box-shadow: 0 7px 24px rgba(220, 38, 38, .4);
+    animation: voiceChatListening 1.5s ease-in-out infinite;
+}
+
+/* Switch microphone off */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button.bizsuite-voice-chat-mic-active .bizsuite-voice-chat-mic-icon {
+    opacity: 0;
+    transform: scale(.5) rotate(45deg);
+}
+
+/* Switch stop icon on */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button.bizsuite-voice-chat-mic-active .bizsuite-voice-chat-stop-icon {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+}
+
+/* Listening pulse rings */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button.bizsuite-voice-chat-mic-active::before,
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button.bizsuite-voice-chat-mic-active::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 2px solid rgba(220, 38, 38, .5);
+    border-radius: 50%;
+    z-index: -1;
+    animation: voiceChatListeningRing 1.6s ease-out infinite;
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button.bizsuite-voice-chat-mic-active::after {
+    animation-delay: .8s;
+}
+
+@keyframes voiceChatListeningRing {
+    0% {
+        transform: scale(.9);
+        opacity: .8;
+    }
+    100% {
+        transform: scale(1.55);
+        opacity: 0;
+    }
+}
+
+@keyframes voiceChatListening {
+    0%, 100% {
+        box-shadow: 0 7px 24px rgba(220, 38, 38, .35);
+    }
+    50% {
+        box-shadow: 0 7px 32px rgba(220, 38, 38, .6);
+    }
+}
+
+/* Hover interaction */
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button:hover {
+    transform: scale(1.07);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button:active {
+    transform: scale(.94);
+}
+
+#bizsuite-voice-chat .bizsuite-voice-chat-mic-button:focus-visible {
+    outline: 3px solid rgba(113, 101, 240, .4);
+    outline-offset: 5px;
+}
+
+/* Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+    #bizsuite-voice-chat .bizsuite-voice-chat-mic-button,
+    #bizsuite-voice-chat .bizsuite-voice-chat-mic-button::before,
+    #bizsuite-voice-chat .bizsuite-voice-chat-mic-button::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+
+#bizsuite-voice-chat section {
+    padding: 0;
+}

@@ -1,0 +1,389 @@
+<!-- BizSuite AI Floating Launcher -->
+<button id="chatLauncher"
+        class="bizsuite-voice-chat-launcher"
+        type="button"
+        aria-label="Open BizSuite AI Assistant"
+        aria-expanded="false">
+
+    <span class="bizsuite-voice-chat-launcher-pulse"></span>
+    <span class="bizsuite-voice-chat-launcher-icon">✦</span>
+</button>
+
+
+<!-- BizSuite AI Chat Window -->
+<div id="chatCard"
+     class="bizsuite-voice-chat-app-card bizsuite-voice-chat-chat-hidden">
+
+    <!-- Header -->
+    <div class="bizsuite-voice-chat-header">
+
+        <div class="bizsuite-voice-chat-brand">
+            <div class="bizsuite-voice-chat-brand-icon">✦</div>
+
+            <div>
+                <div class="bizsuite-voice-chat-brand-name" id="assistantName">BIZSUITE AI</div>
+                <div class="bizsuite-voice-chat-brand-caption">
+                    Healthcare assistant
+                </div>
+            </div>
+        </div>
+
+        <div class="bizsuite-voice-chat-header-actions">
+
+            <span id="connectionIndicator"
+                  class="bizsuite-voice-chat-connection-indicator"
+                  title="Disconnected">
+            </span>
+
+            <button id="themeButton"
+                    class="bizsuite-voice-chat-icon-button"
+                    type="button"
+                    title="Change theme">
+                ☾
+            </button>
+
+            <button id="connectionButton"
+                    class="bizsuite-voice-chat-icon-button"
+                    type="button"
+                    title="Reconnect">
+                ↻
+            </button>
+
+            <button id="minimizeButton"
+                    class="bizsuite-voice-chat-icon-button"
+                    type="button"
+                    title="Minimize">
+                −
+            </button>
+
+        </div>
+    </div>
+
+    <nav class="bizsuite-voice-chat-tabs" aria-label="Assistant options">
+        <button id="chatTabButton" class="bizsuite-voice-chat-tab-button bizsuite-is-active" type="button" aria-selected="true">
+            Chat
+        </button>
+        <button id="bookingTabButton" class="bizsuite-voice-chat-tab-button" type="button" aria-selected="false">
+            Booking
+        </button>
+        <button id="labTabButton" class="bizsuite-voice-chat-tab-button" type="button" aria-selected="false">
+            Book Lab Test
+        </button>
+    </nav>
+
+    <!-- Main Content -->
+    <div id="chatPanel" class="bizsuite-voice-chat-tab-panel">
+      <div class="bizsuite-voice-chat-main-content">
+
+        <!-- Voice Panel -->
+        <section class="bizsuite-voice-chat-voice-panel">
+
+           
+
+            <h2 class="bizsuite-voice-chat-assistant-title" id="assistantGreeting">
+                How can I help you?
+            </h2>           
+
+            <!-- Connection Status -->
+            <div class="bizsuite-voice-chat-status-line">
+
+                <span id="statusDot"
+                      class="bizsuite-voice-chat-status-dot">
+                </span>
+
+                <span id="statusLine">
+                  
+                </span>
+
+            </div>
+
+            <!-- Microphone -->
+            <!-- Microphone -->
+            <button id="micButton"
+                    class="bizsuite-voice-chat-mic-button"
+                    type="button"
+                    aria-label="Start talking"
+                    aria-pressed="false">
+
+                <!-- Start microphone icon -->
+                <span class="bizsuite-voice-chat-mic-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="9" y="2" width="6" height="13" rx="3"></rect>
+                        <path d="M5 10v2a7 7 0 0 0 14 0v-2"></path>
+                        <path d="M12 19v3"></path>
+                        <path d="M8 22h8"></path>
+                    </svg>
+                </span>
+
+                <!-- Stop icon -->
+                <span class="bizsuite-voice-chat-stop-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="7" y="7" width="10" height="10" rx="2"></rect>
+                    </svg>
+                </span>
+
+            </button>
+
+
+            <span id="micLabel"
+                  class="bizsuite-voice-chat-mic-label">
+                Start talking
+            </span>
+
+        </section>
+
+
+        <!-- Conversation Panel -->
+        <section class="bizsuite-voice-chat-conversation-section">
+
+            <!-- Conversation Heading -->
+            <div class="bizsuite-voice-chat-conversation-heading">
+
+                <span>Conversation</span>
+
+                <!-- FIXED: Added missing conversationState ID -->
+                <span id="conversationState"
+                      class="bizsuite-voice-chat-live-label">
+                    Offline
+                </span>
+
+            </div>
+
+
+            <!-- Conversation Messages -->
+            <div id="conversation"
+                 class="bizsuite-voice-chat-conversation"
+                 aria-live="polite">
+
+                <!-- Welcome Message -->
+                <!--<div id="welcomeMessage"
+                     class="bizsuite-voice-chat-welcome-message">
+
+                    <div class="bizsuite-voice-chat-welcome-icon">
+                        ✦ Welcome ...
+                    </div>
+
+                  
+                </div>-->
+
+
+                <!-- Thinking Indicator -->
+                <div id="thinkingMessage"
+                     class="bizsuite-voice-chat-thinking-indicator"
+                     hidden>
+
+                    <div class="bizsuite-voice-chat-thinking-icon">
+                        ✦
+                    </div>
+
+                    <div class="bizsuite-voice-chat-thinking-content">
+
+                        <span id="thinkingText">
+                            Ready..
+                        </span>
+
+                        <span class="bizsuite-voice-chat-thinking-dots">
+                            <i></i>
+                            <i></i>
+                            <i></i>
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Text Composer -->
+            <div class="bizsuite-voice-chat-composer">
+
+                <input id="textInput"
+                       type="text"
+                       placeholder="Type your message..."
+                       autocomplete="off">
+
+                <button id="sendButton"
+                        class="bizsuite-voice-chat-send-button"
+                        type="button"
+                        aria-label="Send message">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m22 2-7 20-4-9-9-4Z" />
+                        <path d="M22 2 11 13" />
+                    </svg>
+
+                </button>
+
+            </div>
+
+
+            <!-- Footer -->
+            <div class="bizsuite-voice-chat-footer-note">
+                <span>AI assistant powered by Google Gemini. Avoid sharing health details; not for emergencies.</span>
+                <span class="bizsuite-voice-chat-powered-by">Powered By: <strong class="bizsuite-voice-chat-powered-by-name">BizSuite</strong></span>
+            </div>
+
+        </section>
+
+      </div>
+    </div>
+
+    <section id="bookingPanel" class="bizsuite-voice-chat-booking-panel" hidden>
+        <div class="bizsuite-voice-chat-booking-header">
+            <span class="bizsuite-voice-chat-booking-kicker">Online appointments</span>
+            <h2>Book your visit</h2>
+            <p id="bookingBranch" class="bizsuite-voice-chat-booking-description">Choose a doctor to see available appointments.</p>
+        </div>
+        <form id="bookingForm" class="bizsuite-voice-chat-booking-form" novalidate>
+            <div class="bizsuite-voice-chat-booking-body">
+                <section class="bizsuite-voice-chat-booking-schedule">
+                    <div class="bizsuite-voice-chat-booking-step-heading">
+                        <span class="bizsuite-voice-chat-booking-step-number" aria-hidden="true">1</span>
+                        <span>Choose an appointment</span>
+                    </div>
+                    <label id="bookingDateField" class="bizsuite-voice-chat-booking-date">
+                        <span>Appointment date</span>
+                        <input id="bookingDate" name="appointmentDate" type="date" required disabled>
+                    </label>
+                    <section class="bizsuite-voice-chat-booking-step">
+                        <div class="bizsuite-voice-chat-booking-step-heading">Choose a doctor</div>
+                        <div id="bookingDoctors" class="bizsuite-voice-chat-booking-doctors" role="group" aria-label="Doctors"></div>
+                        <p id="bookingDoctorMessage" class="bizsuite-voice-chat-booking-step-message" hidden></p>
+                    </section>
+                    <section id="bookingSlotsSection" class="bizsuite-voice-chat-booking-step" hidden>
+                        <div class="bizsuite-voice-chat-booking-step-heading">Available times</div>
+                        <div id="bookingSlots" class="bizsuite-voice-chat-booking-slots" role="group" aria-label="Available appointment times"></div>
+                        <p id="bookingSlotsMessage" class="bizsuite-voice-chat-booking-step-message" hidden></p>
+                    </section>
+                </section>
+                <fieldset id="bookingDetails" class="bizsuite-voice-chat-booking-details">
+                    <legend><span class="bizsuite-voice-chat-booking-step-number" aria-hidden="true">2</span>Your details</legend>
+                    <label>
+                        <span>Full name</span>
+                        <input id="bookingFullName" name="fullName" type="text" maxlength="250" autocomplete="name" required>
+                    </label>
+                    <label>
+                        <span>Email</span>
+                        <input id="bookingEmail" name="email" type="email" maxlength="256" autocomplete="email" required>
+                    </label>
+                    <label>
+                        <span>Mobile number</span>
+                        <input id="bookingPhone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel" required>
+                    </label>
+                    <label>
+                        <span>Gender</span>
+                        <select id="bookingGender" name="gender" required>
+                            <option value="" selected disabled>Choose gender</option>
+                            <option value="1">Male</option>
+                            <option value="2">Female</option>
+                            <option value="3">Other</option>
+                            <option value="4">Prefer not to say</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Date of birth (optional)</span>
+                        <input id="bookingDateOfBirth" name="dateOfBirth" type="date">
+                    </label>
+                </fieldset>
+                <label class="bizsuite-voice-chat-booking-notes">
+                    <span>Appointment notes (optional)</span>
+                    <textarea id="bookingNotes" name="notes" maxlength="1000" rows="3" placeholder="Scheduling details only"></textarea>
+                    <small>Do not include medical or other sensitive personal information.</small>
+                </label>
+            </div>
+            <div class="bizsuite-voice-chat-booking-footer">
+                <p id="bookingMessage" class="bizsuite-voice-chat-booking-message" role="status" aria-live="polite"></p>
+                <button id="bookingSubmit" class="bizsuite-voice-chat-booking-submit" type="submit" disabled>
+                    Book appointment
+                </button>
+                <p class="bizsuite-voice-chat-booking-privacy">Your details are used to create or match your clinic patient record and schedule this appointment.</p>
+                <p class="bizsuite-voice-chat-powered-by">Powered By: <strong class="bizsuite-voice-chat-powered-by-name">BizSuite</strong></p>
+            </div>
+        </form>
+        <dialog id="bookingConfirmationDialog" class="bizsuite-voice-chat-booking-dialog" aria-labelledby="bookingConfirmationTitle">
+            <div class="bizsuite-voice-chat-booking-dialog-header">
+                <h3 id="bookingConfirmationTitle">Confirm appointment details</h3>
+                <p id="bookingConfirmationIntro">Review the details before booking.</p>
+            </div>
+            <dl id="bookingConfirmationDetails" class="bizsuite-voice-chat-booking-confirmation-details"></dl>
+            <p id="bookingConfirmationStatus" class="bizsuite-voice-chat-booking-confirmation-status" role="status" aria-live="polite"></p>
+            <div class="bizsuite-voice-chat-booking-dialog-actions">
+                <button id="bookingConfirmationBack" class="bizsuite-voice-chat-booking-dialog-secondary" type="button">Back to details</button>
+                <button id="bookingConfirmationSubmit" class="bizsuite-voice-chat-booking-dialog-primary" type="button">Confirm and book</button>
+            </div>
+        </dialog>
+    </section>
+
+
+    <section id="labPanel" class="bizsuite-voice-chat-booking-panel" hidden>
+        <div class="bizsuite-voice-chat-booking-header">
+            <h2>Book a lab test</h2>
+            <p id="labBranch" class="bizsuite-voice-chat-booking-description">Choose tests and a collection preference.</p>
+        </div>
+        <form id="labForm" class="bizsuite-voice-chat-booking-form">
+            <div class="bizsuite-voice-chat-booking-body">
+                <fieldset class="bizsuite-voice-chat-lab-group">
+                    <legend>1. Select lab tests</legend>
+                    <div id="labTests" class="bizsuite-voice-chat-lab-tests"></div>
+                    <p id="labTestsMessage" class="bizsuite-voice-chat-booking-step-message" role="status"></p>
+                    <button id="labReload" type="button" hidden>Retry loading tests</button>
+                </fieldset>
+                <fieldset class="bizsuite-voice-chat-lab-group">
+                    <legend>2. Sample collection</legend>
+                    <div class="bizsuite-voice-chat-lab-methods">
+                        <label><input type="radio" name="labCollectionType" value="2" checked> Home collection</label>
+                        <label><input type="radio" name="labCollectionType" value="1"> Visit lab</label>
+                    </div>
+                    <label id="labAddressField">Collection address
+                        <textarea id="labAddress" maxlength="500" rows="2" autocomplete="street-address" required></textarea>
+                    </label>
+                </fieldset>
+                <fieldset class="bizsuite-voice-chat-lab-group">
+                    <legend>3. Date and time</legend>
+                    <p class="bizsuite-voice-chat-booking-description">Sample times only. The clinic will confirm availability.</p>
+                    <label>Preferred date <input id="labDate" type="date" required></label>
+                    <label>Preferred time <select id="labTime" required><option value="">Choose a time</option></select></label>
+                </fieldset>
+                <fieldset class="bizsuite-voice-chat-lab-group">
+                    <legend>4. Patient details</legend>
+                    <label>Full name <input id="labName" maxlength="200" autocomplete="name" required></label>
+                    <label>Email <input id="labEmail" type="email" maxlength="256" autocomplete="email" required></label>
+                    <label>Mobile number <input id="labPhone" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel" required></label>
+                    <label>Gender <select id="labGender" required>
+                        <option value="">Choose gender</option><option value="1">Male</option><option value="2">Female</option>
+                        <option value="3">Other</option><option value="4">Prefer not to say</option>
+                    </select></label>
+                    <label>Date of birth (optional) <input id="labBirthDate" type="date"></label>
+                </fieldset>
+                <fieldset class="bizsuite-voice-chat-lab-group">
+                    <legend>Booking summary</legend>
+                    <p id="labSummary" class="bizsuite-voice-chat-booking-description">No tests selected.</p>
+                    <p class="bizsuite-voice-chat-booking-description">Test prices exclude tax. Home collection fee, if any, will be confirmed by the clinic.</p>
+                </fieldset>
+            </div>
+            <div class="bizsuite-voice-chat-booking-footer">
+                <p id="labMessage" class="bizsuite-voice-chat-booking-message" role="status" aria-live="polite"></p>
+                <button id="labSubmit" class="bizsuite-voice-chat-booking-submit" type="submit" disabled>Review lab order</button>
+                <p class="bizsuite-voice-chat-booking-privacy">The clinic will confirm your collection time and any fees.</p>
+                <p class="bizsuite-voice-chat-powered-by">Powered By: <strong class="bizsuite-voice-chat-powered-by-name">BizSuite</strong></p>
+            </div>
+        </form>
+        <dialog id="labConfirmationDialog" class="bizsuite-voice-chat-booking-dialog" aria-labelledby="labConfirmationTitle">
+            <div class="bizsuite-voice-chat-booking-dialog-header"><h3 id="labConfirmationTitle">Review lab order</h3>
+                <p>The collection time is a preference, subject to clinic confirmation.</p></div>
+            <dl id="labConfirmationDetails" class="bizsuite-voice-chat-booking-confirmation-details"></dl>
+            <p id="labConfirmationStatus" class="bizsuite-voice-chat-booking-confirmation-status" role="status" aria-live="polite"></p>
+            <div class="bizsuite-voice-chat-booking-dialog-actions">
+                <button id="labConfirmationBack" class="bizsuite-voice-chat-booking-dialog-secondary" type="button">Back</button>
+                <button id="labConfirmationSubmit" class="bizsuite-voice-chat-booking-dialog-primary" type="button">Confirm order</button>
+            </div>
+        </dialog>
+    </section>
+
+    <!-- Debug Log -->
+    <div id="logBox"
+         class="bizsuite-voice-chat-log-box">
+    </div>
+
+</div>

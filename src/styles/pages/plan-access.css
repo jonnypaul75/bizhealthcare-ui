@@ -1,0 +1,180 @@
+.plan-access-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.plan-access-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 164px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--plan-accent) 15%, transparent), transparent 58%),
+    var(--surface);
+  box-shadow: var(--shadow);
+  text-align: left;
+  transition: transform .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease), background-color .18s var(--ease);
+}
+
+.plan-access-card[data-tone="0"] { --plan-accent: var(--accent); }
+.plan-access-card[data-tone="1"] { --plan-accent: var(--chart-4); }
+.plan-access-card[data-tone="2"] { --plan-accent: var(--chart-3); }
+
+.plan-access-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--plan-accent) 55%, var(--line));
+}
+
+.plan-access-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--plan-accent) 45%, transparent);
+  outline-offset: 3px;
+}
+
+.plan-access-card.is-selected {
+  border-color: var(--plan-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--plan-accent) 24%, transparent), var(--shadow);
+}
+
+.plan-access-card-top,
+.plan-access-card-bottom {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plan-access-card-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--plan-accent) 35%, var(--line));
+  border-radius: 12px;
+  color: var(--plan-accent);
+  background: color-mix(in srgb, var(--plan-accent) 13%, var(--surface));
+  font-family: Manrope, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.plan-access-status {
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--ok) 30%, var(--line));
+  border-radius: 999px;
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.plan-access-status.is-inactive {
+  border-color: var(--line);
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.plan-access-card-name {
+  margin-top: 16px;
+  font-family: Manrope, sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+}
+
+.plan-access-card-code {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.plan-access-card-bottom {
+  margin-top: auto;
+  padding-top: 14px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.plan-access-card.is-selected .plan-access-card-bottom {
+  color: var(--plan-accent);
+}
+
+.plan-access-check {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: white;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.plan-access-card.is-selected .plan-access-check {
+  border-color: var(--plan-accent);
+  background: var(--plan-accent);
+}
+
+.plan-access-feature-panel .panel-heading .eyebrow {
+  margin-bottom: 5px;
+}
+
+.plan-access-feature-panel .form-grid {
+  padding: 0 22px 22px;
+}
+
+.plan-access-feature-panel .plan-access-toggle {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--ink);
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.plan-access-feature-panel input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.plan-access-feature-panel .plan-access-limit {
+  margin: 0;
+  padding-top: 4px;
+}
+
+.plan-access-feature-panel .form-grid small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .plan-access-feature-panel .form-grid {
+    grid-template-columns: 1fr;
+    padding: 0 14px 14px;
+  }
+}

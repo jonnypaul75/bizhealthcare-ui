@@ -1,0 +1,7 @@
+{
+  "name": "Enterprise Clinic",
+  "blurb": "Modern diagnostic and healthcare centre",
+  "tone": "light",
+  "order": 0,
+  "pages": ["index.html"]
+}

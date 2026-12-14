@@ -1,0 +1,438 @@
+.tenant-page-access-clinic-panel {
+  padding: 22px 24px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 5%, var(--surface)), var(--surface) 55%);
+}
+
+.tenant-page-access-clinic-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: Manrope, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tenant-page-access-clinic-heading p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tenant-page-access-clinic-field {
+  width: min(100%, 560px);
+  margin-top: 20px;
+}
+
+.tenant-page-access-clinic-field label {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tenant-page-access-search-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--surface);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.tenant-page-access-search-input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.tenant-page-access-search-input:focus-within svg {
+  color: var(--accent);
+}
+
+.tenant-page-access-search-input svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.tenant-page-access-search-input input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-weight: 400;
+}
+
+.tenant-page-access-search-input input:focus {
+  box-shadow: none;
+}
+
+.tenant-page-access-search-input input::placeholder {
+  color: var(--muted);
+  opacity: .8;
+}
+
+.tenant-page-access-search-hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.tenant-page-access-tenant-results {
+  display: grid;
+  max-height: 240px;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: auto;
+}
+
+.tenant-page-access-tenant-option {
+  display: grid;
+  gap: 3px;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+
+.tenant-page-access-tenant-option:hover,
+.tenant-page-access-tenant-option:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid transparent;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.tenant-page-access-tenant-option small,
+.tenant-page-access-selected-tenant small {
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.tenant-page-access-selected-tenant {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.tenant-page-access-selected-tenant > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tenant-page-access-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.tenant-page-access-role-card {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--role-accent) 13%, transparent), transparent 62%),
+    var(--surface);
+  box-shadow: var(--shadow);
+  text-align: left;
+  transition: transform .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+
+.tenant-page-access-role-card[data-tone="0"] { --role-accent: var(--accent); }
+.tenant-page-access-role-card[data-tone="1"] { --role-accent: var(--chart-4); }
+.tenant-page-access-role-card[data-tone="2"] { --role-accent: var(--chart-3); }
+
+.tenant-page-access-role-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--role-accent) 55%, var(--line));
+}
+
+.tenant-page-access-role-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--role-accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.tenant-page-access-role-card.is-selected {
+  border-color: var(--role-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--role-accent) 20%, transparent), var(--shadow);
+}
+
+.tenant-page-access-role-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--role-accent) 35%, var(--line));
+  border-radius: 13px;
+  color: var(--role-accent);
+  background: color-mix(in srgb, var(--role-accent) 13%, var(--surface));
+  font-family: Manrope, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tenant-page-access-role-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+}
+
+.tenant-page-access-role-copy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: Manrope, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenant-page-access-role-copy small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.tenant-page-access-role-check {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.tenant-page-access-role-card.is-selected .tenant-page-access-role-check {
+  border-color: var(--role-accent);
+  background: var(--role-accent);
+}
+
+.tenant-page-access-pages-panel .panel-heading .eyebrow {
+  margin-bottom: 5px;
+}
+
+.tenant-page-access-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.tenant-page-access-page-actions .secondary-button {
+  height: 36px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 999px;
+  color: var(--accent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface-2));
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 9%, transparent);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tenant-page-access-page-actions .secondary-button[aria-pressed="true"] {
+  border-color: transparent;
+  color: var(--on-accent);
+  background: var(--accent-gradient);
+  box-shadow: 0 5px 13px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.tenant-page-access-page-actions .secondary-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.tenant-page-access-page-actions .secondary-button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  outline-offset: 2px;
+}
+
+.tenant-page-access-page-actions .secondary-button:disabled {
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.tenant-page-access-page-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+  padding: 2px 22px 22px;
+}
+
+.tenant-page-access-page-card {
+  display: grid;
+  min-width: 0;
+  min-height: 64px;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color .16s var(--ease), background-color .16s var(--ease), transform .16s var(--ease);
+}
+
+.tenant-page-access-page-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.tenant-page-access-page-card:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.tenant-page-access-page-card input {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  place-content: center;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: 6px;
+  color: var(--on-accent);
+  background: linear-gradient(180deg, var(--surface), var(--surface-2));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
+  cursor: pointer;
+  transition: background .16s var(--ease), border-color .16s var(--ease), box-shadow .16s var(--ease), transform .16s var(--ease);
+}
+
+.tenant-page-access-page-card input::before {
+  width: 9px;
+  height: 5px;
+  border: 2px solid currentColor;
+  border-top: 0;
+  border-right: 0;
+  content: "";
+  opacity: 0;
+  transform: translateY(-1px) rotate(-45deg) scale(.5);
+  transition: opacity .12s var(--ease), transform .12s var(--ease);
+}
+
+.tenant-page-access-page-card input:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.tenant-page-access-page-card input:checked {
+  border-color: transparent;
+  background: var(--accent-gradient);
+  box-shadow: 0 2px 7px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.tenant-page-access-page-card input:checked::before {
+  opacity: 1;
+  transform: translateY(-1px) rotate(-45deg) scale(1);
+}
+
+.tenant-page-access-page-card input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  outline-offset: 3px;
+}
+
+.tenant-page-access-page-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.tenant-page-access-page-copy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenant-page-access-page-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenant-page-access-page-card input:checked ~ .tenant-page-access-page-copy strong {
+  color: var(--accent);
+}
+
+.tenant-page-access-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 22px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (forced-colors: active) {
+  .tenant-page-access-page-card input {
+    appearance: auto;
+    accent-color: Highlight;
+    border: revert;
+    background: revert;
+    box-shadow: none;
+  }
+
+  .tenant-page-access-page-card input::before {
+    content: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .tenant-page-access-clinic-panel { padding: 18px 16px; }
+  .tenant-page-access-selected-tenant { align-items: flex-start; flex-direction: column; }
+  .tenant-page-access-page-grid { padding: 2px 14px 14px; }
+}

@@ -1,0 +1,67 @@
+.lab-booking-tests {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.lab-booking-test-list {
+  display: grid;
+  gap: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.lab-booking-test-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lab-booking-test-list input {
+  width: auto;
+}
+
+.lab-booking-details {
+  width: min(100%, 480px);
+}
+
+.lab-booking-details-order {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lab-booking-details-list {
+  display: grid;
+  gap: 8px;
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lab-booking-details-list li,
+.lab-booking-details-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.lab-booking-details-list li {
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.lab-booking-details-list strong,
+.lab-booking-details-total strong {
+  white-space: nowrap;
+}
+
+.lab-booking-details-total {
+  margin-top: 12px;
+  font-weight: 700;
+}

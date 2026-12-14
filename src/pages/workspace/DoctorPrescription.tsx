@@ -1,0 +1,1011 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  getAccessProfile,
+  getDoctorPrescriptionLetterhead,
+  getDoctorPrescriptionSignature,
+  getDoctorPrescriptionTemplate,
+  getAppointmentPrescription,
+  getAppointmentPrescriptionAudio,
+  getTenantFeatureAccess,
+  hasPrescriptionRows,
+  JsonRecord,
+  listRecords,
+  PrescriptionLabTestData,
+  PrescriptionMedicationData,
+  type AccessProfile,
+  type DoctorPrescriptionLetterhead,
+  type TenantFeatureAccess,
+  type PrescriptionTemplate,
+  searchMedicines,
+  saveAppointmentPrescription,
+  saveAppointmentPrescriptionAudio,
+} from '../../api'
+import { Combobox, type ComboboxOption } from '../../components/Combobox'
+import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
+import { VoiceDictationTextarea, type DictationAudioField } from '../../components/VoiceDictationTextarea'
+import { VoiceDictationVitals, type VitalsValues } from '../../components/VoiceDictationVitals'
+import {
+  PrescriptionDocument,
+  PrescriptionPdfDownloadButton,
+  type PrescriptionDocumentData,
+} from '../../components/PrescriptionPdf'
+import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
+import { Toast, type ToastTone } from '../../components/Toast'
+import { errorMessage, formatTimeRange, text } from '../../format'
+import { lookupKind, lookupLabel, lookupRows, lookupStatusClass } from '../../lookups'
+import { useRoute } from '../../routing'
+
+type MedicationDraft = PrescriptionMedicationData
+type LabTestDraft = PrescriptionLabTestData
+
+const VITAL_LABELS: Array<keyof VitalsValues> = ['Blood Pressure', 'Pulse', 'Temperature', 'Weight', 'Height', 'SpO₂', 'Respiratory Rate']
+const DICTATION_AUDIO_FIELDS: Array<{ field: DictationAudioField; label: string }> = [
+  { field: 'chiefComplaint', label: 'Chief complaint' },
+  { field: 'prescriptionNotes', label: 'Prescription notes' },
+  { field: 'diagnosis', label: 'Diagnosis' },
+  { field: 'advice', label: 'Advice and instructions' },
+  { field: 'privateNotes', label: 'Doctor’s private notes' },
+]
+type DictationAudioMap = Partial<Record<DictationAudioField, Blob>>
+
+function emptyMedication(id: number): MedicationDraft {
+  return { id, medication: '', dosage: '', frequency: '', duration: '', route: '', instructions: '' }
+}
+
+function normalizeMedicationIds(items: MedicationDraft[]) {
+  const usedIds = new Set<number>()
+  let nextId = Math.max(0, ...items.map((item) => Number.isSafeInteger(item.id) && item.id > 0 ? item.id : 0)) + 1
+  const medications = items.map((item) => {
+    const hasUniqueId = Number.isSafeInteger(item.id) && item.id > 0 && !usedIds.has(item.id)
+    const id = hasUniqueId ? item.id : nextId++
+    usedIds.add(id)
+    return id === item.id ? item : { ...item, id }
+  })
+  return { medications, nextId }
+}
+
+function emptyLabTest(id: number): LabTestDraft {
+  return { id, testId: '', priority: '', notes: '' }
+}
+
+function MedicineAutocomplete({
+  value,
+  onChange,
+  label,
+}: {
+  value: string
+  onChange: (value: string) => void
+  label: string
+}) {
+  const [query, setQuery] = useState('')
+  const [options, setOptions] = useState<ComboboxOption[]>([])
+  const [loading, setLoading] = useState(false)
+  const [searchError, setSearchError] = useState('')
+
+  useEffect(() => {
+    const term = query.trim()
+    if (term.length < 3) {
+      setOptions([])
+      setLoading(false)
+      setSearchError('')
+      return
+    }
+
+    let active = true
+    setOptions([])
+    setLoading(true)
+    setSearchError('')
+    const timer = window.setTimeout(() => {
+      searchMedicines(term)
+        .then((names) => {
+          if (active) setOptions(names.map((name) => ({ value: name, label: name })))
+        })
+        .catch((cause: unknown) => {
+          if (active) setSearchError(errorMessage(cause))
+        })
+        .finally(() => {
+          if (active) setLoading(false)
+        })
+    }, 250)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [query])
+
+  return (
+    <Combobox
+      aria-label={label}
+      value={value}
+      options={options}
+      onChange={onChange}
+      onQueryChange={setQuery}
+      allowCustomValue
+      customValueLabel={(term) => `Add "${term}" as a custom medicine`}
+      minQueryLength={3}
+      loading={loading}
+      emptyMessage={searchError || 'No medicines found'}
+      placeholder="Type 3 characters to search"
+      autoComplete="off"
+    />
+  )
+}
+
+function emptyVitals(): VitalsValues {
+  return {
+    'Blood Pressure': '',
+    Pulse: '',
+    Temperature: '',
+    Weight: '',
+    Height: '',
+    'SpO₂': '',
+    'Respiratory Rate': '',
+  }
+}
+
+function patientName(patient: JsonRecord | undefined, patientId: unknown) {
+  if (!patient) return `Patient #${text(patientId)}`
+  const displayName = text(patient.displayName, '')
+  if (displayName && displayName !== '—') return displayName
+  return [patient.firstName, patient.lastName].filter(Boolean).join(' ').trim() || `Patient #${text(patientId)}`
+}
+
+function appointmentDate(value: unknown) {
+  if (value == null || value === '') return '—'
+  const date = new Date(String(value))
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+function CollapsibleCard({
+  title,
+  icon,
+  children,
+  actions,
+  headerContent,
+  className = '',
+}: {
+  title: string
+  icon?: string
+  children: ReactNode
+  actions?: ReactNode
+  headerContent?: ReactNode
+  className?: string
+}) {
+  const [collapsed, setCollapsed] = useState(false)
+  return (
+    <section className={`doctor-prescription-card${className ? ` ${className}` : ''}`}>
+      <header className="doctor-prescription-card-heading">
+        {headerContent ?? (
+          <div className="doctor-prescription-section-title">
+            {icon && <span className="doctor-prescription-icon">{icon}</span>}
+            <h3>{title}</h3>
+          </div>
+        )}
+        {actions}
+        <button
+          type="button"
+          className="doctor-prescription-collapse"
+          aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${title}`}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed((current) => !current)}
+        >
+          <span aria-hidden="true">{collapsed ? '▸' : '▾'}</span>
+        </button>
+      </header>
+      {!collapsed && <div className="doctor-prescription-card-body">{children}</div>}
+    </section>
+  )
+}
+
+export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: number }) {
+  const { navigate } = useRoute()
+  const backPath = new URLSearchParams(window.location.search).get('from') === 'prescriptions'
+    ? '/doctor/rx'
+    : '/appointments'
+  const [appointment, setAppointment] = useState<JsonRecord | null>(null)
+  const [patient, setPatient] = useState<JsonRecord>()
+  const [doctor, setDoctor] = useState<JsonRecord>()
+  const [profile, setProfile] = useState<AccessProfile | null>(null)
+  const [letterhead, setLetterhead] = useState<DoctorPrescriptionLetterhead | null>(null)
+  const [signature, setSignature] = useState<string | null>(null)
+  const [template, setTemplate] = useState<PrescriptionTemplate>('normal')
+  const [accentColor, setAccentColor] = useState<string | null>(null)
+  const [labCatalog, setLabCatalog] = useState<JsonRecord[]>([])
+  const [featureAccess, setFeatureAccess] = useState<TenantFeatureAccess | null>(null)
+  const [featureAccessError, setFeatureAccessError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
+  const [savingAction, setSavingAction] = useState<'draft' | 'complete' | null>(null)
+  const [consultationStatus, setConsultationStatus] = useState<number | null>(null)
+  const [vitals, setVitals] = useState<VitalsValues>(emptyVitals)
+  const [audioBlobs, setAudioBlobs] = useState<DictationAudioMap>({})
+  const [audioUploadsInProgress, setAudioUploadsInProgress] = useState(0)
+  const [activeDictations, setActiveDictations] = useState<Set<DictationAudioField>>(() => new Set())
+  const [chiefComplaint, setChiefComplaint] = useState('')
+  const [prescriptionNotes, setPrescriptionNotes] = useState('')
+  const [diagnosis, setDiagnosis] = useState('')
+  const [medications, setMedications] = useState(() => [emptyMedication(1)])
+  const [nextMedicationId, setNextMedicationId] = useState(2)
+  const [labTests, setLabTests] = useState<LabTestDraft[]>([])
+  const [nextLabTestId, setNextLabTestId] = useState(1)
+  const [advice, setAdvice] = useState('')
+  const [followUpDate, setFollowUpDate] = useState('')
+  const [followUpNotes, setFollowUpNotes] = useState('')
+  const [consultationFee, setConsultationFee] = useState('')
+  const [consultationFeeOverride, setConsultationFeeOverride] = useState(false)
+  const [privateNotes, setPrivateNotes] = useState('')
+  const [sideTab, setSideTab] = useState<'suggestions' | 'history'>('suggestions')
+  const pdfDocumentRef = useRef<HTMLElement>(null)
+  const toastId = useRef(0)
+  const pendingAudioRef = useRef<DictationAudioMap>({})
+  const audioUploadPromisesRef = useRef<Partial<Record<DictationAudioField, Promise<void>>>>({})
+  const frequencyOptions = lookupRows('prescription.frequency')
+  const routeOptions = lookupRows('prescription.route')
+
+  function showToast(message: string, tone: ToastTone = 'ok') {
+    setToast({ id: ++toastId.current, message, tone })
+  }
+
+  function updatePendingAudio(field: DictationAudioField, audio: Blob | null) {
+    const updated = { ...pendingAudioRef.current }
+    if (audio) updated[field] = audio
+    else delete updated[field]
+    pendingAudioRef.current = updated
+  }
+
+  function setDictationBusy(field: DictationAudioField, busy: boolean) {
+    setActiveDictations((current) => {
+      if (current.has(field) === busy) return current
+      const updated = new Set(current)
+      if (busy) updated.add(field)
+      else updated.delete(field)
+      return updated
+    })
+  }
+
+  function queueAudioSave(field: DictationAudioField, audio: Blob) {
+    const previous = audioUploadPromisesRef.current[field] ?? Promise.resolve()
+    const label = DICTATION_AUDIO_FIELDS.find((item) => item.field === field)?.label ?? field
+    setAudioUploadsInProgress((current) => current + 1)
+
+    const upload = previous.catch(() => undefined).then(async () => {
+      if (pendingAudioRef.current[field] !== audio) return
+      try {
+        await saveAppointmentPrescriptionAudio(appointmentId, field, audio)
+      } catch (cause) {
+        throw new Error(
+          `Audio for ${label} could not be saved: ${errorMessage(cause)} It will be retried when you save the consultation.`,
+        )
+      }
+      if (pendingAudioRef.current[field] === audio) {
+        updatePendingAudio(field, null)
+        setConsultationStatus((current) => current ?? 1)
+      }
+    }).finally(() => {
+      setAudioUploadsInProgress((current) => Math.max(0, current - 1))
+    })
+
+    audioUploadPromisesRef.current[field] = upload
+    const clearCompletedUpload = () => {
+      if (audioUploadPromisesRef.current[field] === upload)
+        delete audioUploadPromisesRef.current[field]
+    }
+    void upload.then(clearCompletedUpload, clearCompletedUpload)
+    return upload
+  }
+
+  function recordAudio(field: DictationAudioField, audio: Blob) {
+    setAudioBlobs((current) => ({ ...current, [field]: audio }))
+    updatePendingAudio(field, audio)
+    void queueAudioSave(field, audio).catch((cause) => {
+      if (pendingAudioRef.current[field] === audio)
+        showToast(errorMessage(cause), 'error')
+    })
+  }
+
+  async function savePendingAudio() {
+    for (const { field } of DICTATION_AUDIO_FIELDS) {
+      const audio = pendingAudioRef.current[field]
+      if (!audio) continue
+      await queueAudioSave(field, audio)
+    }
+  }
+
+  function updateMedication(id: number, field: keyof Omit<MedicationDraft, 'id'>, value: string) {
+    setMedications((current) => current.map((item) => item.id === id ? { ...item, [field]: value } : item))
+  }
+
+  function updateLabTest(id: number, field: keyof Omit<LabTestDraft, 'id'>, value: string) {
+    setLabTests((current) => current.map((item) => item.id === id ? { ...item, [field]: value } : item))
+  }
+
+  async function saveConsultation(action: 'draft' | 'complete') {
+    if (savingAction !== null) return
+    if (audioUploadsInProgress > 0 || activeDictations.size > 0) {
+      showToast('Wait for dictation and audio saving to finish before saving the consultation.', 'error')
+      return
+    }
+    if (action === 'complete' && !hasPrescriptionRows({ medications, labTests })) {
+      showToast('Add at least one medication or lab test row before completing this consultation.', 'error')
+      return
+    }
+    const status = action === 'draft' ? 1 : 3
+    const hasAudioToSave = DICTATION_AUDIO_FIELDS.some(({ field }) => pendingAudioRef.current[field])
+    const saveDraftBeforeCompleting = action === 'complete' && hasAudioToSave
+    const body = {
+      chiefComplaint,
+      followUpDate: followUpDate || null,
+      data: {
+        vitals,
+        prescriptionNotes,
+        diagnosis,
+        medications,
+        labTests,
+        advice,
+        followUpNotes,
+        consultationFee,
+        consultationFeeOverride,
+        privateNotes,
+      },
+    }
+    setSavingAction(action)
+    setToast(null)
+    try {
+      const saved = await saveAppointmentPrescription(appointmentId, {
+        ...body,
+        status: saveDraftBeforeCompleting ? 1 : status,
+      })
+      setConsultationStatus(saved.status)
+      await savePendingAudio()
+      const finalSave = saveDraftBeforeCompleting
+        ? await saveAppointmentPrescription(appointmentId, { ...body, status })
+        : saved
+      setConsultationStatus(finalSave.status)
+      if (action === 'complete') {
+        setAppointment((current) => current ? { ...current, status: 4 } : current)
+        try {
+          await generateAndSaveInvoicePdfForAppointment(appointmentId, true)
+        } catch (pdfError) {
+          showToast(`Consultation completed, but its invoice PDF could not be saved: ${errorMessage(pdfError)}`, 'error')
+          return
+        }
+        showToast('Consultation completed. Invoice and prescription are saved; use Email Rx in Appointments to send the package.')
+      } else {
+        showToast('Draft saved.')
+      }
+    } catch (saveError) {
+      showToast(errorMessage(saveError), 'error')
+    } finally {
+      setSavingAction(null)
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      setLoading(true)
+      setError('')
+      setFeatureAccess(null)
+      setFeatureAccessError('')
+      setAudioBlobs({})
+      pendingAudioRef.current = {}
+      setActiveDictations(new Set())
+      try {
+        const [appointments, patients, doctors, testRows, clinicLetterhead, savedSignature, savedTemplate, accessProfile] = await Promise.all([
+          listRecords('/api/Appointments'),
+          listRecords('/api/Patients'),
+          listRecords('/api/Doctors'),
+          listRecords('/api/Tests'),
+          getDoctorPrescriptionLetterhead(),
+          getDoctorPrescriptionSignature(),
+          getDoctorPrescriptionTemplate(),
+          getAccessProfile(),
+        ])
+        let currentFeatureAccess: TenantFeatureAccess | null = null
+        try {
+          currentFeatureAccess = await getTenantFeatureAccess()
+        } catch (cause) {
+          if (active) setFeatureAccessError(`Feature access could not be loaded: ${errorMessage(cause)}`)
+        }
+        const foundAppointment = appointments.find((row) =>
+          Number(row.appointmentId) === appointmentId && row.isDeleted !== true,
+        ) ?? null
+        const savedPrescription = foundAppointment
+          ? await getAppointmentPrescription(appointmentId)
+          : null
+        const audioResults = await Promise.all(
+          (currentFeatureAccess?.audioEnabled ? DICTATION_AUDIO_FIELDS : [])
+            .filter(({ field }) => Boolean(savedPrescription?.data?.audioFiles?.[field]))
+            .map(async ({ field, label }) => {
+              try {
+                return { field, label, blob: await getAppointmentPrescriptionAudio(appointmentId, field), error: '' }
+              } catch (cause) {
+                return { field, label, blob: null, error: errorMessage(cause) }
+              }
+            }),
+        )
+        if (!active) return
+        const loadedAudio = Object.fromEntries(
+          audioResults.filter((item) => item.blob).map((item) => [item.field, item.blob]),
+        ) as DictationAudioMap
+        const audioLoadErrors = audioResults
+          .filter((item) => item.error)
+          .map((item) => `${item.label}: ${item.error}`)
+        setAudioBlobs(loadedAudio)
+        pendingAudioRef.current = {}
+        setAppointment(foundAppointment)
+        setFeatureAccess(currentFeatureAccess)
+        setProfile(accessProfile)
+        setLetterhead(clinicLetterhead)
+        setSignature(savedSignature.dataUrl)
+        setTemplate(savedTemplate.template)
+        setAccentColor(savedTemplate.accentColor ?? null)
+        setConsultationStatus(savedPrescription?.status ?? null)
+        setChiefComplaint(savedPrescription?.chiefComplaint ?? text(foundAppointment?.reason, ''))
+        setVitals({ ...emptyVitals(), ...(savedPrescription?.data?.vitals ?? {}) })
+        setPrescriptionNotes(savedPrescription?.data?.prescriptionNotes ?? '')
+        setDiagnosis(savedPrescription?.data?.diagnosis ?? '')
+        const loadedMedications = savedPrescription?.data?.medications ?? [emptyMedication(1)]
+        const normalizedMedications = normalizeMedicationIds(loadedMedications)
+        setMedications(normalizedMedications.medications)
+        setNextMedicationId(normalizedMedications.nextId)
+        setLabTests(savedPrescription?.data?.labTests ?? [])
+        setNextLabTestId(Math.max(0, ...(savedPrescription?.data?.labTests ?? []).map((item) => item.id)) + 1)
+        setAdvice(savedPrescription?.data?.advice ?? '')
+        setFollowUpDate(savedPrescription?.followUpDate ?? '')
+        setFollowUpNotes(savedPrescription?.data?.followUpNotes ?? '')
+        setPrivateNotes(savedPrescription?.data?.privateNotes ?? '')
+        setToast(null)
+        if (foundAppointment) {
+          setPatient(patients.find((row) =>
+            Number(row.patientId) === Number(foundAppointment.patientId) && row.isDeleted !== true,
+          ))
+          const foundDoctor = doctors.find((row) =>
+            Number(row.doctorId) === Number(foundAppointment.doctorId) && row.isDeleted !== true,
+          )
+          setDoctor(foundDoctor)
+          const currentDoctorFee = foundDoctor?.consultationFee == null ? '' : String(foundDoctor.consultationFee)
+          const hasSavedOverride = savedPrescription?.data?.consultationFeeOverride === true
+          setConsultationFeeOverride(hasSavedOverride)
+          setConsultationFee(hasSavedOverride
+            ? savedPrescription?.data?.consultationFee ?? currentDoctorFee
+            : currentDoctorFee)
+        }
+        setLabCatalog(testRows.filter((row) => row.isDeleted !== true && row.isActive !== false))
+        if (audioLoadErrors.length) {
+          showToast(`Some saved recordings could not be loaded. ${audioLoadErrors.join(' ')}`, 'error')
+        }
+      } catch (loadError) {
+        if (active) setError(errorMessage(loadError))
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [appointmentId])
+
+  if (loading) return <div className="empty-state">Loading appointment…</div>
+  if (error) return <div className="alert error page-alert">{error}</div>
+  if (!appointment) {
+    return (
+      <section className="panel">
+        <div className="empty-state">
+          <h3>Appointment not found</h3>
+          <p>This appointment may have been removed or is no longer available.</p>
+          <button type="button" className="secondary-button" onClick={() => navigate(backPath)}>
+            {backPath === '/doctor/rx' ? 'Back to prescriptions' : 'Back to appointments'}
+          </button>
+        </div>
+      </section>
+    )
+  }
+
+  const name = patientName(patient, appointment.patientId)
+  const sex = lookupLabel('patient.sex', patient?.sex) || text(patient?.sex, '')
+  const patientNumber = text(patient?.patientNumber, '')
+  const patientPhone = text(patient?.phone, '')
+  const date = appointmentDate(appointment.startAt)
+  const time = formatTimeRange(appointment.startAt, appointment.endAt)
+  const appointmentCompleted = lookupKind('appointment.status', appointment.status) === 'done'
+  const paymentLocked = appointment.hasPayment === true
+  const doctorFullName = text(doctor?.name, '')
+  const doctorDisplayName = doctorFullName && !/^dr\.?\s/i.test(doctorFullName)
+    ? `Dr. ${doctorFullName}`
+    : doctorFullName || '—'
+  const doctorCredentials = [
+    text(doctor?.specialty, ''),
+    text(doctor?.qualification, ''),
+  ].filter(Boolean).join(' · ')
+  const clinicAddress = [
+    letterhead?.addressLine1,
+    letterhead?.addressLine2,
+    letterhead?.city,
+    letterhead?.state,
+    letterhead?.postalCode,
+    letterhead?.branchCountry || letterhead?.country,
+  ].filter(Boolean).join(', ')
+  const clinicContact = [
+    letterhead?.branchPhone || letterhead?.contactPhone,
+    letterhead?.branchEmail || letterhead?.contactEmail,
+  ].filter(Boolean).join(' · ')
+  const clinicRegistrations = [
+    letterhead?.registrationNumber && `Registration: ${letterhead.registrationNumber}`,
+    letterhead?.accreditationNumber && `Accreditation: ${letterhead.accreditationNumber}`,
+  ].filter(Boolean).join(' · ')
+  const patientAge = patientAgeAtAppointment(patient, appointment.startAt)
+  const prescriptionPdfData: PrescriptionDocumentData = {
+    template,
+    accentColor,
+    clinicName: letterhead?.clinicName.trim() || '',
+    clinicLogoUrl: letterhead?.logoUrl,
+    clinicBranch: letterhead?.branchName || undefined,
+    clinicAddress: clinicAddress || undefined,
+    clinicContact: clinicContact || undefined,
+    clinicRegistrations: clinicRegistrations || undefined,
+    doctorName: doctorDisplayName,
+    doctorCredentials,
+    registrationNumber: profile?.registrationNumber?.trim() || text(doctor?.registrationNumber, '') || undefined,
+    patientName: name,
+    patientAge,
+    patientGender: sex || '—',
+    prescriptionDate: date,
+    vitals: {
+      bloodPressure: vitals['Blood Pressure'],
+      pulse: vitals.Pulse,
+    },
+    chiefComplaint,
+    diagnosis,
+    prescriptionNotes,
+    medications: medications
+      .filter((item) => item.medication.trim())
+      .map((item) => ({
+        id: item.id,
+        medication: item.medication,
+        dosage: item.dosage,
+        frequency: lookupLabel('prescription.frequency', item.frequency) || item.frequency,
+        duration: item.duration,
+        route: lookupLabel('prescription.route', item.route) || item.route,
+        instructions: item.instructions,
+      })),
+    labTests: labTests.map((item) => ({
+      id: item.id,
+      name: text(labCatalog.find((test) => String(test.testId) === item.testId)?.name, item.testId || 'Lab test'),
+      priority: item.priority,
+      notes: item.notes,
+    })),
+    advice,
+    followUpDate: followUpDate ? appointmentDate(followUpDate) : '',
+    followUpNotes,
+    signatureDataUrl: signature,
+  }
+
+  return (
+    <div className="doctor-prescription">
+      <header className="doctor-prescription-toolbar">
+        <button type="button" className="secondary-button" onClick={() => navigate(backPath)}>
+          ← Back
+        </button>
+        <div className="doctor-prescription-heading">
+          <strong>Consultation</strong>
+          <span>
+            {text(appointment.appointmentNumber, `Appointment #${appointmentId}`)}
+            {!appointmentCompleted && consultationStatus === 1 ? ' · Draft' : ''}
+          </span>
+        </div>
+        <div className="doctor-prescription-toolbar-actions">
+          <PrescriptionPdfDownloadButton
+            targetRef={pdfDocumentRef}
+            fileName={`prescription-${text(appointment.appointmentNumber, String(appointmentId))}.pdf`}
+            onError={(message) => showToast(message, 'error')}
+            translationOptions={featureAccess?.multilingualPdfEnabled ? PRESCRIPTION_PDF_TRANSLATION_OPTIONS : []}
+            translatePdf={(language) => translatePrescriptionPdf(prescriptionPdfData, language)}
+          />
+          {appointmentCompleted ? (
+            <span className={`doctor-appts-status-pill ${lookupStatusClass('appointment.status', appointment.status)}`} role="status">Completed</span>
+          ) : (
+            <>
+              {(activeDictations.size > 0 || audioUploadsInProgress > 0) && (
+                <span className="doctor-prescription-hint" role="status">
+                  {activeDictations.size > 0 ? 'Finish dictation before saving.' : 'Saving recording…'}
+                </span>
+              )}
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void saveConsultation('draft')}
+                disabled={paymentLocked || savingAction !== null || activeDictations.size > 0 || audioUploadsInProgress > 0}
+              >
+                {savingAction === 'draft' ? 'Saving draft…' : 'Save Draft'}
+              </button>
+              <button
+                type="button"
+                className="primary-button doctor-prescription-complete"
+                onClick={() => void saveConsultation('complete')}
+                disabled={paymentLocked || savingAction !== null || activeDictations.size > 0 || audioUploadsInProgress > 0}
+              >
+                {savingAction === 'complete' ? 'Completing…' : 'Complete'}
+              </button>
+            </>
+          )}
+        </div>
+      </header>
+
+      {toast && (
+        <Toast
+          key={toast.id}
+          message={toast.message}
+          tone={toast.tone}
+          onClose={() => setToast((current) => current?.id === toast.id ? null : current)}
+        />
+      )}
+      {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
+      {paymentLocked && <div className="alert page-alert" role="status">Payment has already been made. This appointment and prescription cannot be updated.</div>}
+
+      <div className="doctor-prescription-layout">
+        <main className="doctor-prescription-main">
+          <fieldset disabled={paymentLocked} className="doctor-prescription-fields">
+          <CollapsibleCard
+            title={name}
+            className="doctor-prescription-patient"
+            headerContent={
+              <div className="doctor-prescription-patient-heading">
+                <div className="doctor-prescription-avatar">{name.charAt(0).toUpperCase()}</div>
+                <div className="doctor-prescription-patient-name">
+                  <h2>{name}</h2>
+                  <p>
+                    {patientNumber && <span>{patientNumber}</span>}
+                    {sex && <span>{sex}</span>}
+                    {patientPhone && <span>{patientPhone}</span>}
+                  </p>
+                </div>
+              </div>
+            }
+          >
+            <div className="doctor-prescription-facts">
+              <div><span>Date</span><strong>{date}</strong></div>
+              <div><span>Time</span><strong>{time}</strong></div>
+              <div><span>Type</span><strong>{lookupLabel('appointment.type', appointment.appointmentType) || text(appointment.appointmentType)}</strong></div>
+              <div><span>Doctor</span><strong>{text(doctor?.name, '—')}</strong></div>
+            </div>
+          </CollapsibleCard>
+
+          <CollapsibleCard title="Vitals" icon="♥">
+            {featureAccess?.audioEnabled && <div className="doctor-prescription-vitals-tools">
+              <VoiceDictationVitals
+                onVitalsChange={(updates) => setVitals((current) => ({ ...current, ...updates }))}
+              />
+            </div>}
+            <div className="doctor-prescription-vitals">
+              {VITAL_LABELS.map((label) => (
+                <label key={label}>
+                  <span>{label}</span>
+                  <input
+                    aria-label={label}
+                    value={vitals[label] ?? ''}
+                    onChange={(event) => setVitals((current) => ({ ...current, [label]: event.target.value }))}
+                  />
+                </label>
+              ))}
+            </div>
+          </CollapsibleCard>
+
+          <CollapsibleCard title="Chief Complaint" icon="✚">
+            <VoiceDictationTextarea
+              dictationLabel="Chief complaint"
+              value={chiefComplaint}
+              onChange={(value) => setChiefComplaint(value)}
+              audioBlob={audioBlobs.chiefComplaint}
+              onAudioRecorded={(audio) => recordAudio('chiefComplaint', audio)}
+              onBusyChange={(busy) => setDictationBusy('chiefComplaint', busy)}
+              recordingDisabled={savingAction !== null}
+              audioEnabled={featureAccess?.audioEnabled === true}
+              showAudioPlayback={false}
+              aria-label="Chief complaint"
+              rows={4}
+            />
+          </CollapsibleCard>
+
+          <CollapsibleCard title="Prescription" icon="℞">
+            <p className="doctor-prescription-hint">Add your clinical notes and prescribed treatment for this visit.</p>
+            <VoiceDictationTextarea
+              dictationLabel="Prescription notes"
+              aria-label="Prescription notes"
+              rows={5}
+              value={prescriptionNotes}
+              onChange={setPrescriptionNotes}
+              audioBlob={audioBlobs.prescriptionNotes}
+              onAudioRecorded={(audio) => recordAudio('prescriptionNotes', audio)}
+              onBusyChange={(busy) => setDictationBusy('prescriptionNotes', busy)}
+              recordingDisabled={savingAction !== null}
+              audioEnabled={featureAccess?.audioEnabled === true}
+              showAudioPlayback={false}
+            />
+          </CollapsibleCard>
+
+          <CollapsibleCard title="Diagnosis" icon="▤">
+            <VoiceDictationTextarea
+              dictationLabel="Diagnosis"
+              aria-label="Diagnosis"
+              placeholder="Record the diagnosis for this visit"
+              rows={3}
+              value={diagnosis}
+              onChange={setDiagnosis}
+              audioBlob={audioBlobs.diagnosis}
+              onAudioRecorded={(audio) => recordAudio('diagnosis', audio)}
+              onBusyChange={(busy) => setDictationBusy('diagnosis', busy)}
+              recordingDisabled={savingAction !== null}
+              audioEnabled={featureAccess?.audioEnabled === true}
+              showAudioPlayback={false}
+            />
+          </CollapsibleCard>
+
+          <CollapsibleCard
+            title={`Medications (${medications.length})`}
+            icon="⌁"
+            actions={
+              <button
+                type="button"
+                className="secondary-button doctor-prescription-add"
+                onClick={() => {
+                  setMedications((current) => [...current, emptyMedication(nextMedicationId)])
+                  setNextMedicationId((current) => current + 1)
+                }}
+              >
+                + Add medication
+              </button>
+            }
+          >
+            <div className="doctor-prescription-medication-scroll">
+              <table className="doctor-prescription-medications">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Medication</th>
+                    <th>Dosage</th>
+                    <th>Frequency</th>
+                    <th>Duration</th>
+                    <th>Route</th>
+                    <th>Instructions</th>
+                    <th><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {medications.map((item, index) => (
+                    <tr key={item.id}>
+                      <td>{index + 1}</td>
+                      <td><MedicineAutocomplete label={`Medication ${index + 1}`} value={item.medication} onChange={(value) => updateMedication(item.id, 'medication', value)} /></td>
+                      <td><input aria-label={`Dosage ${index + 1}`} value={item.dosage} onChange={(event) => updateMedication(item.id, 'dosage', event.target.value)} /></td>
+                      <td>
+                        <select aria-label={`Frequency ${index + 1}`} value={item.frequency} onChange={(event) => updateMedication(item.id, 'frequency', event.target.value)}>
+                          <option value="">{frequencyOptions.length ? 'Select' : 'No frequencies configured'}</option>
+                          {frequencyOptions.map((option) => (
+                            <option key={option.itemValue} value={option.itemCode ?? String(option.itemValue)}>{option.label}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td><input aria-label={`Duration ${index + 1}`} value={item.duration} onChange={(event) => updateMedication(item.id, 'duration', event.target.value)} /></td>
+                      <td>
+                        <select aria-label={`Route ${index + 1}`} value={item.route} onChange={(event) => updateMedication(item.id, 'route', event.target.value)}>
+                          <option value="">{routeOptions.length ? 'Select' : 'No routes configured'}</option>
+                          {routeOptions.map((option) => (
+                            <option key={option.itemValue} value={option.itemCode ?? String(option.itemValue)}>{option.label}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td><input aria-label={`Instructions ${index + 1}`} value={item.instructions} onChange={(event) => updateMedication(item.id, 'instructions', event.target.value)} /></td>
+                      <td>
+                        <button
+                          type="button"
+                          className="doctor-prescription-remove"
+                          aria-label={`Remove medication ${index + 1}`}
+                          onClick={() => setMedications((current) => current.filter((entry) => entry.id !== item.id))}
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CollapsibleCard>
+
+          <CollapsibleCard
+            title={`Lab Tests (${labTests.length})`}
+            icon="⚗"
+            actions={
+                <button
+                  type="button"
+                  className="secondary-button doctor-prescription-add"
+                  onClick={() => {
+                    setLabTests((current) => [...current, emptyLabTest(nextLabTestId)])
+                    setNextLabTestId((current) => current + 1)
+                  }}
+                >
+                  + Add test
+                </button>
+            }
+          >
+              {labTests.length === 0 ? (
+                <p className="doctor-prescription-hint">No lab tests added.</p>
+              ) : (
+                <div className="doctor-prescription-drafts">
+                  {labTests.map((item, index) => (
+                    <div className="doctor-prescription-draft-card" key={item.id}>
+                      <div className="doctor-prescription-draft-row">
+                        <select
+                          aria-label={`Lab test ${index + 1}`}
+                          value={item.testId}
+                          onChange={(event) => updateLabTest(item.id, 'testId', event.target.value)}
+                          disabled={labCatalog.length === 0}
+                        >
+                          <option value="">{labCatalog.length ? 'Select lab test' : 'No lab tests available'}</option>
+                          {labCatalog.map((test) => (
+                            <option key={String(test.testId)} value={String(test.testId)}>
+                              {text(test.name, 'Lab test')}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          aria-label={`Lab test priority ${index + 1}`}
+                          value={item.priority}
+                          onChange={(event) => updateLabTest(item.id, 'priority', event.target.value)}
+                        >
+                          <option value="">Priority</option>
+                          <option value="routine">Routine</option>
+                          <option value="stat">STAT</option>
+                        </select>
+                        <button
+                          type="button"
+                          className="doctor-prescription-remove"
+                          aria-label={`Remove lab test ${index + 1}`}
+                          onClick={() => setLabTests((current) => current.filter((entry) => entry.id !== item.id))}
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <input
+                        aria-label={`Lab test notes ${index + 1}`}
+                        placeholder="Notes"
+                        value={item.notes}
+                        onChange={(event) => updateLabTest(item.id, 'notes', event.target.value)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+          </CollapsibleCard>
+
+          <div className="doctor-prescription-grid-two">
+            <CollapsibleCard title="Advice & Instructions" icon="▤">
+              <VoiceDictationTextarea
+                dictationLabel="Advice and instructions"
+                aria-label="Advice and instructions"
+                rows={4}
+                value={advice}
+                onChange={setAdvice}
+                audioBlob={audioBlobs.advice}
+                onAudioRecorded={(audio) => recordAudio('advice', audio)}
+                onBusyChange={(busy) => setDictationBusy('advice', busy)}
+                recordingDisabled={savingAction !== null}
+                audioEnabled={featureAccess?.audioEnabled === true}
+              />
+            </CollapsibleCard>
+            <CollapsibleCard title="Follow-up" icon="◷">
+              <div className="doctor-prescription-follow-up">
+                <label>
+                  <span>Follow-up date</span>
+                  <input type="date" value={followUpDate} onChange={(event) => setFollowUpDate(event.target.value)} />
+                </label>
+                <label>
+                  <span>Notes</span>
+                  <input value={followUpNotes} onChange={(event) => setFollowUpNotes(event.target.value)} />
+                </label>
+              </div>
+            </CollapsibleCard>
+          </div>
+
+          <div className="doctor-prescription-grid-two">
+            <CollapsibleCard title="Consultation Fee" icon="₹">
+              <div className="doctor-prescription-fee">
+                <span>₹</span>
+                <input aria-label="Consultation fee" type="number" min="0" step="0.01" value={consultationFee} onChange={(event) => {
+                  setConsultationFee(event.target.value)
+                  setConsultationFeeOverride(true)
+                }} />
+                <small>Doctor can modify the fee</small>
+              </div>
+            </CollapsibleCard>
+            <CollapsibleCard title="Doctor’s Private Notes" icon="▤">
+              <VoiceDictationTextarea
+                dictationLabel="Doctor's private notes"
+                aria-label="Doctor's private notes"
+                placeholder="Internal notes (not shown on prescription)"
+                rows={3}
+                value={privateNotes}
+                onChange={setPrivateNotes}
+                audioBlob={audioBlobs.privateNotes}
+                onAudioRecorded={(audio) => recordAudio('privateNotes', audio)}
+                onBusyChange={(busy) => setDictationBusy('privateNotes', busy)}
+                recordingDisabled={savingAction !== null}
+                audioEnabled={featureAccess?.audioEnabled === true}
+                showAudioPlayback={false}
+              />
+            </CollapsibleCard>
+          </div>
+          </fieldset>
+        </main>
+
+        <aside className="doctor-prescription-side">
+          <CollapsibleCard
+            title="Consultation assistant"
+            headerContent={
+              <div className="doctor-prescription-tabs" role="tablist" aria-label="Consultation sidebar">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sideTab === 'suggestions'}
+                className={sideTab === 'suggestions' ? 'on' : ''}
+                onClick={() => setSideTab('suggestions')}
+              >
+                Suggestions
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sideTab === 'history'}
+                className={sideTab === 'history' ? 'on' : ''}
+                onClick={() => setSideTab('history')}
+              >
+                History
+              </button>
+              </div>
+            }
+          >
+            {sideTab === 'suggestions' ? (
+              <div className="doctor-prescription-side-empty">
+                <strong>Clinical review</strong>
+                <p>No automated diagnosis or medication suggestions are available here. Review the patient record and use your clinical judgment.</p>
+              </div>
+            ) : (
+              <div className="doctor-prescription-side-empty">
+                <strong>Visit history</strong>
+                <p>Previous prescription history is not available in this view.</p>
+              </div>
+            )}
+          </CollapsibleCard>
+        </aside>
+      </div>
+      <div className="doctor-prescription-pdf-source" aria-hidden="true">
+        <PrescriptionDocument ref={pdfDocumentRef} data={prescriptionPdfData} />
+      </div>
+    </div>
+  )
+}
+
+function patientAgeAtAppointment(patient: JsonRecord | undefined, appointmentStart: unknown) {
+  const referenceDate = new Date(String(appointmentStart ?? ''))
+  const birthValue = patient?.dateOfBirth
+  const birthMatch = typeof birthValue === 'string'
+    ? /^(\d{4})-(\d{2})-(\d{2})/.exec(birthValue)
+    : null
+  const birthDate = birthMatch
+    ? new Date(Number(birthMatch[1]), Number(birthMatch[2]) - 1, Number(birthMatch[3]))
+    : birthValue == null ? null : new Date(String(birthValue))
+
+  if (birthDate && !Number.isNaN(birthDate.getTime()) && !Number.isNaN(referenceDate.getTime())) {
+    let age = referenceDate.getFullYear() - birthDate.getFullYear()
+    const birthdayNotReached = referenceDate.getMonth() < birthDate.getMonth() ||
+      (referenceDate.getMonth() === birthDate.getMonth() && referenceDate.getDate() < birthDate.getDate())
+    if (birthdayNotReached) age -= 1
+    if (age >= 0) return `${age} years`
+  }
+
+  const approximateAge = Number(patient?.approximateAgeYears)
+  return Number.isFinite(approximateAge) && approximateAge >= 0 ? `${approximateAge} years` : '—'
+}

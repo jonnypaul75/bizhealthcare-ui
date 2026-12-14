@@ -1,0 +1,28 @@
+.data-table { padding: 0 18px 16px; }
+.data-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.data-toolbar .search { flex: 1; }
+.data-toolbar select, .data-toolbar .secondary-button { width: auto; }
+.data-scroll { overflow-x: auto; overflow-y: hidden; }
+.data-grid { width: 100%; border-collapse: collapse; }
+.data-grid th, .data-grid td { padding: 13px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.data-grid th { color: var(--faint); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.data-grid td { font-size: 11px; font-weight: 500; }
+.data-grid th button { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.sort-mark { display: inline-block; width: 1.1em; text-align: center; }
+.data-grid tbody tr:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.data-grid td.actions { text-align: right; }
+.data-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--muted); font-size: 11px; }
+.data-pages { display: flex; align-items: center; gap: 6px; }
+.page-gap { min-width: 16px; color: var(--faint); text-align: center; }
+.data-pages button { min-width: 32px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: transparent; }
+.data-pages button[aria-current="page"] { color: white; background: var(--accent-gradient); border-color: transparent; }
+.column-menu { position: relative; }
+.column-menu menu { position: absolute; right: 0; z-index: 2; min-width: 180px; margin: 6px 0 0; padding: 8px; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.column-menu label { margin: 0; padding: 6px; }
+@media (max-width: 720px) {
+  .data-table { padding: 0 12px 12px; }
+  .data-toolbar { flex-wrap: wrap; }
+  .data-toolbar .search { flex: 1 1 100%; min-width: 0; }
+  .data-foot { flex-direction: column; align-items: flex-start; }
+  .data-pages { flex-wrap: wrap; }
+}

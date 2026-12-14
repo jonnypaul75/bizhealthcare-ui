@@ -1,0 +1,66 @@
+.tenant-currency-panel .panel-heading {
+  align-items: flex-start;
+}
+
+.tenant-currency-panel .eyebrow {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.tenant-currency-form {
+  padding: 0 22px 16px;
+}
+
+.tenant-currency-field {
+  max-width: 520px;
+}
+
+.tenant-currency-field > label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tenant-currency-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tenant-currency-controls select,
+.tenant-currency-controls input {
+  width: min(100%, 280px);
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 11px;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.tenant-currency-note {
+  margin: 0 22px 16px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.tenant-currency-panel .page-alert {
+  margin: 0 22px 14px;
+}
+
+@media (max-width: 560px) {
+  .tenant-currency-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tenant-currency-controls select,
+  .tenant-currency-controls input {
+    width: 100%;
+  }
+}

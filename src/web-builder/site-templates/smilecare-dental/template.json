@@ -1,0 +1,7 @@
+{
+  "name": "SmileCare Dental",
+  "blurb": "3-page dental clinic site with shared CSS",
+  "tone": "light",
+  "order": 1,
+  "pages": ["index.html", "services.html", "contact.html"]
+}

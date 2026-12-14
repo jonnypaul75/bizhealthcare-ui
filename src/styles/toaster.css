@@ -1,0 +1,31 @@
+.toaster {
+  position: fixed; right: 24px; bottom: 24px; z-index: 60;
+  display: flex; align-items: center; gap: 12px;
+  width: min(340px, calc(100vw - 32px)); padding: 14px 12px 16px 14px;
+  overflow: hidden; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+  animation: toast-in .4s var(--ease);
+}
+.toaster.leaving { animation: toast-out .4s var(--ease) forwards; }
+.toaster-mark {
+  width: 28px; height: 28px; display: grid; flex: none; place-items: center; border-radius: 9px;
+  font-weight: 800;
+}
+.toaster-ok .toaster-mark { color: var(--ok); background: var(--ok-bg); }
+.toaster-error { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+.toaster-error .toaster-mark { color: var(--danger); background: var(--danger-bg); }
+.toaster p { margin: 0; flex: 1; font-size: 13px; font-weight: 650; line-height: 1.35; }
+.toaster button {
+  width: 28px; height: 28px; flex: none; border: 0; border-radius: 8px;
+  color: var(--muted); background: transparent; font-size: 18px; line-height: 1;
+}
+.toaster button:hover { color: var(--ink); background: var(--surface-2); }
+.toaster-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; transform-origin: left center; animation: toast-bar 3.6s linear forwards; }
+.toaster-ok .toaster-bar { background: var(--ok); }
+.toaster-error .toaster-bar { background: var(--danger); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(10px); } }
+@keyframes toast-bar { to { transform: scaleX(0); } }
+@media (max-width: 680px) {
+  .toaster { right: 16px; bottom: 16px; left: 16px; width: auto; }
+}
