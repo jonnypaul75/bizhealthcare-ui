@@ -80,7 +80,7 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
     const canonical = canonicalWorkspacePath(unscopedPath(current, nextScope))
     const next = scopedPath(canonical, nextScope)
     const search = window.location.search
-    if (`${next}${search}` !== `${window.location.pathname}${search}`) {
+    if (`${next}${search}` !== `${getAppPathname()}${search}`) {
       window.history.replaceState(null, '', appUrl(next, search))
     }
     setScope(nextScope)
