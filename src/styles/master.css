@@ -454,6 +454,16 @@ button.visit-stat.on { border-color: color-mix(in srgb, var(--accent) 55%, var(-
 .invoice-delete:disabled { opacity: .55; }
 .confirm-dialog { width: min(420px, 100%); }
 .confirm-dialog h2 { margin: 4px 0 8px; font-family: Manrope, sans-serif; font-size: 22px; }
+.confirm-dialog-polished { width: min(460px, 100%); padding: 26px; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 80px rgba(0, 0, 0, .28); }
+.confirm-dialog-message { display: flex; align-items: flex-start; gap: 14px; }
+.confirm-dialog-icon { width: 42px; height: 42px; display: grid; flex: none; place-items: center; border-radius: 13px; color: var(--danger); background: var(--danger-bg); }
+.confirm-dialog-icon svg { width: 21px; height: 21px; }
+.confirm-dialog-polished .eyebrow { margin: 2px 0 4px; color: var(--danger); font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.confirm-dialog-polished h2 { margin: 0; font-size: 20px; }
+.confirm-dialog-description { margin: 8px 0 0; color: var(--muted); line-height: 1.55; }
+.confirm-dialog-backdrop { z-index: 1400; }
+.confirm-dialog-polished .modal-actions { display: flex; gap: 10px; }
+.confirm-dialog-polished .modal-actions button { min-width: 104px; }
 .confirm-mark { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 14px; border-radius: 12px; color: var(--danger); background: var(--danger-bg); }
 .contact-row:last-child { border-bottom: 0; }
 button.contact-row:hover, button.contact-row.selected { background: var(--surface-2); }
@@ -1462,15 +1472,16 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   width: 100%;
   min-width: 0;
 }
-.doctor-appts-when {
+.appointment-date-time {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   width: 100%;
   min-width: 0;
-  white-space: nowrap;
+  white-space: normal;
 }
-.doctor-appts-when strong,
+.appointment-date-time strong,
 .doctor-appts-patient .doctor-link {
   color: var(--ink);
   font-size: 13px;
@@ -1478,15 +1489,19 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.doctor-appts-when strong,
-.doctor-appts-when span {
+.appointment-date-time strong,
+.appointment-date-time span {
   flex: 0 0 auto;
   white-space: nowrap;
   overflow-wrap: normal;
 }
-.doctor-appts-when span {
+.appointment-date-time span {
   color: var(--muted);
   font-size: 11px;
+}
+.appointment-date-time .appointment-weekday {
+  color: var(--ink);
+  font-weight: 650;
 }
 .doctor-appts-patient .doctor-link {
   display: inline-block;
@@ -1568,6 +1583,14 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   font-size: 12px;
   border-radius: 10px;
 }
+.doctor-appts-actions .primary-button.doctor-appts-consult {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+  justify-content: center;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.doctor-appts-consult svg { width: 19px; height: 19px; }
 .doctor-appts-actions .doctor-appts-profile,
 .doctor-appts-actions .doctor-appts-email {
   width: 34px;
@@ -1999,7 +2022,7 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
     text-overflow: clip;
     white-space: normal;
   }
-  .doctor-appts-when span { white-space: nowrap; }
+  .appointment-date-time span { white-space: nowrap; }
   .doctor-appts-actions { width: 100%; flex-wrap: wrap; }
   .doctor-appts-actions {
     display: grid;
@@ -2007,6 +2030,7 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   }
   .doctor-appts-actions .primary-button,
   .doctor-appts-actions .secondary-button { width: 100%; min-width: 0; padding: 0 8px; }
+  .doctor-appts-actions .primary-button.doctor-appts-consult { width: 36px; min-width: 36px; padding: 0; }
   .doctor-appts-actions .doctor-appts-profile,
   .doctor-appts-actions .doctor-appts-email { width: 34px; min-width: 34px; padding: 0; }
   .doctor-appts-status { width: 100%; min-width: 0; grid-column: 1 / -1; }

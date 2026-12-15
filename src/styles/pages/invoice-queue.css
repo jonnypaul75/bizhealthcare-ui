@@ -401,15 +401,16 @@
 
 .invoice-row-action {
   display: grid;
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
   place-items: center;
-  border: 1px solid transparent;
-  border-radius: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   color: var(--muted);
-  background: transparent;
+  background: var(--surface);
   cursor: pointer;
+  transition: color .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
 .invoice-row-action svg {
@@ -418,18 +419,35 @@
 }
 
 .invoice-row-action:hover:not(:disabled) {
-  border-color: var(--line);
-  background: var(--surface-2);
+  border-color: color-mix(in srgb, currentColor 52%, var(--line));
+  background: color-mix(in srgb, currentColor 14%, var(--surface));
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 14%, transparent);
+  transform: translateY(-1px);
 }
-
-.invoice-row-action.view { color: var(--action-view); }
-.invoice-row-action.download { color: var(--action-download); }
-.invoice-row-action.send { color: var(--action-send); }
+.invoice-row-action.view {
+  color: var(--action-view);
+  border-color: color-mix(in srgb, var(--action-view) 38%, var(--line));
+  background: color-mix(in srgb, var(--action-view) 8%, var(--surface));
+}
+.invoice-row-action.download {
+  color: var(--action-download);
+  border-color: color-mix(in srgb, var(--action-download) 38%, var(--line));
+  background: color-mix(in srgb, var(--action-download) 8%, var(--surface));
+}
+.invoice-row-action.send {
+  color: var(--action-send);
+  border-color: color-mix(in srgb, var(--action-send) 38%, var(--line));
+  background: color-mix(in srgb, var(--action-send) 8%, var(--surface));
+}
 .invoice-row-action.collect {
   color: var(--action-collect);
+  border-color: color-mix(in srgb, var(--action-collect) 38%, var(--line));
+  background: color-mix(in srgb, var(--action-collect) 8%, var(--surface));
 }
 .invoice-row-action.delete {
   color: var(--action-remove);
+  border-color: color-mix(in srgb, var(--action-remove) 38%, var(--line));
+  background: color-mix(in srgb, var(--action-remove) 8%, var(--surface));
 }
 
 .invoice-row-action.view:hover:not(:disabled) { color: var(--action-view); }
@@ -445,6 +463,11 @@
 .invoice-row-action:disabled {
   cursor: not-allowed;
   opacity: .42;
+}
+
+.invoice-row-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .invoice-row-action.is-sending:disabled {

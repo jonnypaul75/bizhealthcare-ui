@@ -15,6 +15,7 @@ import {
   type DoctorWeeklyScheduleSlot,
   type DoctorWeeklyUnavailableSlot,
 } from '../../api'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Toast, type ToastTone } from '../../components/Toast'
 import { errorMessage } from '../../format'
 import { generateAppointmentSlots } from '../../schedule'
@@ -32,6 +33,11 @@ type ScheduleDay = {
   slots: ScheduleSlot[]
   unavailableSlots: string[]
 }
+
+type PendingScheduleRemoval =
+  | { kind: 'weekly-slot'; dayOfWeek: number; slotIndex: number }
+  | { kind: 'blocked-date'; id: number; label: string }
+  | { kind: 'date-slot'; date: string; startAt: string }
 
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -111,6 +117,7 @@ export function DoctorScheduleSetupScreen() {
   const [activeTab, setActiveTab] = useState<'weekly' | 'blocked' | 'date-slots' | 'calendar'>('weekly')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [pendingRemoval, setPendingRemoval] = useState<PendingScheduleRemoval | null>(null)
   const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
   const toastId = useRef(0)
 
@@ -214,6 +221,10 @@ export function DoctorScheduleSetupScreen() {
   }
 
   function removeSlot(dayOfWeek: number, slotIndex: number) {
+    setPendingRemoval({ kind: 'weekly-slot', dayOfWeek, slotIndex })
+  }
+
+  function removeSlotNow(dayOfWeek: number, slotIndex: number) {
     setWeekly((days) => days.map((day) => day.dayOfWeek === dayOfWeek
       ? { ...day, slots: day.slots.filter((_, index) => index !== slotIndex) }
       : day))
@@ -297,20 +308,45 @@ export function DoctorScheduleSetupScreen() {
     }
   }
 
+  async function confirmPendingRemoval() {
+    if (!pendingRemoval) return
+    const removal = pendingRemoval
+    if (removal.kind === 'weekly-slot') {
+      removeSlotNow(removal.dayOfWeek, removal.slotIndex)
+      setPendingRemoval(null)
+      return
+    }
+    if (removal.kind === 'blocked-date') await removeBlockedDate(removal.id)
+    else await reopenDateBlockedSlot(removal.date, removal.startAt)
+    setPendingRemoval(null)
+  }
+
   async function toggleDateBlockedSlot(startAt: string) {
     const alreadyUnavailable = dateUnavailableSlots.includes(startAt)
+    if (alreadyUnavailable) {
+      setPendingRemoval({ kind: 'date-slot', date: selectedSlotDate, startAt })
+      return
+    }
     setSavingDateSlot(true)
     setToast(null)
     try {
-      if (alreadyUnavailable) {
-        await deleteDoctorDateBlockedSlot(selectedSlotDate, startAt)
-        setDateUnavailableSlots((slots) => slots.filter((slot) => slot !== startAt))
-        showToast('Appointment slot reopened for this date.')
-      } else {
-        await addDoctorDateBlockedSlot({ date: selectedSlotDate, startAt })
-        setDateUnavailableSlots((slots) => [...slots, startAt].sort())
-        showToast('Appointment slot blocked for this date.')
-      }
+      await addDoctorDateBlockedSlot({ date: selectedSlotDate, startAt })
+      setDateUnavailableSlots((slots) => [...slots, startAt].sort())
+      showToast('Appointment slot blocked for this date.')
+    } catch (saveError) {
+      showToast(errorMessage(saveError), 'error')
+    } finally {
+      setSavingDateSlot(false)
+    }
+  }
+
+  async function reopenDateBlockedSlot(date: string, startAt: string) {
+    setSavingDateSlot(true)
+    setToast(null)
+    try {
+      await deleteDoctorDateBlockedSlot(date, startAt)
+      if (date === selectedSlotDate) setDateUnavailableSlots((slots) => slots.filter((slot) => slot !== startAt))
+      showToast('Appointment slot reopened for this date.')
     } catch (saveError) {
       showToast(errorMessage(saveError), 'error')
     } finally {
@@ -357,6 +393,24 @@ export function DoctorScheduleSetupScreen() {
       </header>
 
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
+      {pendingRemoval && (
+        <ConfirmDialog
+          title={pendingRemoval.kind === 'weekly-slot'
+            ? 'Remove these working hours?'
+            : pendingRemoval.kind === 'blocked-date' ? 'Remove this blocked date?' : 'Reopen this appointment slot?'}
+          description={pendingRemoval.kind === 'weekly-slot'
+            ? `The working hours for ${dayNames[pendingRemoval.dayOfWeek]} will be removed from this schedule. Save the weekly schedule to apply the change.`
+            : pendingRemoval.kind === 'blocked-date'
+              ? `${pendingRemoval.label} will no longer be blocked, so patients may be able to book appointments on that date.`
+              : `${timeLabel(pendingRemoval.startAt)} on ${new Date(`${pendingRemoval.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} will become available for booking.`}
+          confirmLabel={pendingRemoval.kind === 'weekly-slot'
+            ? 'Remove hours' : pendingRemoval.kind === 'blocked-date' ? 'Remove date' : 'Reopen slot'}
+          busy={pendingRemoval.kind === 'date-slot' ? savingDateSlot : saving}
+          busyLabel={pendingRemoval.kind === 'date-slot' ? 'Reopening…' : 'Removing…'}
+          onCancel={() => setPendingRemoval(null)}
+          onConfirm={() => void confirmPendingRemoval()}
+        />
+      )}
 
       <section className="doctor-schedule-panel">
         <div className="doctor-schedule-panel-head">
@@ -543,7 +597,18 @@ export function DoctorScheduleSetupScreen() {
                 {blockedDates.map((item) => (
                   <div className="doctor-schedule-blocked-row" key={item.doctorScheduleBlockedDateId}>
                     <div><strong>{new Date(`${item.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</strong><span>{item.reason || 'Unavailable'}</span></div>
-                    <button type="button" className="doctor-schedule-remove" onClick={() => void removeBlockedDate(item.doctorScheduleBlockedDateId)} disabled={saving}>Remove</button>
+                    <button
+                      type="button"
+                      className="doctor-schedule-remove"
+                      onClick={() => setPendingRemoval({
+                        kind: 'blocked-date',
+                        id: item.doctorScheduleBlockedDateId,
+                        label: new Date(`${item.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+                      })}
+                      disabled={saving}
+                    >
+                      Remove
+                    </button>
                   </div>
                 ))}
               </div>
@@ -650,6 +715,7 @@ function ScheduleCalendar({ weekly, blockedDates, effectiveFrom, effectiveThroug
   const [blockedSlotsError, setBlockedSlotsError] = useState('')
   const [savingDateSlot, setSavingDateSlot] = useState(false)
   const [dateSlotError, setDateSlotError] = useState('')
+  const [pendingSlotReopen, setPendingSlotReopen] = useState<{ date: string; startAt: string } | null>(null)
   const dates = useMemo(() => {
     const firstOfMonth = new Date(month.getFullYear(), month.getMonth(), 1)
     const firstVisible = new Date(month.getFullYear(), month.getMonth(), 1 - firstOfMonth.getDay())
@@ -714,24 +780,41 @@ function ScheduleCalendar({ weekly, blockedDates, effectiveFrom, effectiveThroug
     if (recurringUnavailable) return
 
     const alreadyUnavailable = selectedDateBlockedSlots.includes(startAt)
+    if (alreadyUnavailable) {
+      setPendingSlotReopen({ date: selectedDate, startAt })
+      return
+    }
     setSavingDateSlot(true)
     setDateSlotError('')
     try {
-      if (alreadyUnavailable) {
-        await deleteDoctorDateBlockedSlot(selectedDate, startAt)
-        setCalendarBlockedSlots((slots) => slots.filter((slot) => !(slot.date === selectedDate && slot.startAt === startAt)))
-        onNotify('Appointment slot reopened for this date.')
-      } else {
-        const saved = await addDoctorDateBlockedSlot({ date: selectedDate, startAt })
-        setCalendarBlockedSlots((slots) => [...slots, { ...saved, startAt: toInputTime(saved.startAt) }])
-        onNotify('Appointment slot blocked for this date.')
-      }
+      const saved = await addDoctorDateBlockedSlot({ date: selectedDate, startAt })
+      setCalendarBlockedSlots((slots) => [...slots, { ...saved, startAt: toInputTime(saved.startAt) }])
+      onNotify('Appointment slot blocked for this date.')
     } catch (saveError) {
       const message = errorMessage(saveError)
       setDateSlotError(message)
       onNotify(message, 'error')
     } finally {
       setSavingDateSlot(false)
+    }
+  }
+
+  async function confirmSlotReopen() {
+    if (!pendingSlotReopen) return
+    const slot = pendingSlotReopen
+    setSavingDateSlot(true)
+    setDateSlotError('')
+    try {
+      await deleteDoctorDateBlockedSlot(slot.date, slot.startAt)
+      setCalendarBlockedSlots((slots) => slots.filter((item) => !(item.date === slot.date && item.startAt === slot.startAt)))
+      onNotify('Appointment slot reopened for this date.')
+    } catch (saveError) {
+      const message = errorMessage(saveError)
+      setDateSlotError(message)
+      onNotify(message, 'error')
+    } finally {
+      setSavingDateSlot(false)
+      setPendingSlotReopen(null)
     }
   }
 
@@ -949,6 +1032,17 @@ function ScheduleCalendar({ weekly, blockedDates, effectiveFrom, effectiveThroug
             )}
           </section>
         </div>
+      )}
+      {pendingSlotReopen && (
+        <ConfirmDialog
+          title="Reopen this appointment slot?"
+          description={`${timeLabel(pendingSlotReopen.startAt)} on ${new Date(`${pendingSlotReopen.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} will become available for booking.`}
+          confirmLabel="Reopen slot"
+          busy={savingDateSlot}
+          busyLabel="Reopening…"
+          onCancel={() => setPendingSlotReopen(null)}
+          onConfirm={() => void confirmSlotReopen()}
+        />
       )}
     </div>
   )

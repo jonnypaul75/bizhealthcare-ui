@@ -7,6 +7,7 @@ import {
   saveWebBuilderProject,
   type AiAssistantWidgetSettings,
 } from '../../api'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Toast } from '../../components/Toast'
 import '../../styles/pages/web-builder.css'
 import {
@@ -604,6 +605,9 @@ export function WebBuilderScreen() {
   const [history, setHistory] = useState<string[]>(() => [getActivePage(project).html])
   const [historyIndex, setHistoryIndex] = useState(0)
   const [selection, setSelection] = useState<SelectedElement | null>(null)
+  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false)
+  const [pendingTemplateUpload, setPendingTemplateUpload] = useState<File | null>(null)
+  const [templateUploadBusy, setTemplateUploadBusy] = useState(false)
   const [pageImages, setPageImages] = useState<PageImage[]>([])
   const [aiPrompt, setAiPrompt] = useState('')
   const [aiIncludeCss, setAiIncludeCss] = useState(true)
@@ -787,10 +791,19 @@ export function WebBuilderScreen() {
   async function handleTemplateUpload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
     const file = input.files?.[0]
+    input.value = ''
     if (!file) return
 
+    if (dirty) {
+      setPendingTemplateUpload(file)
+      return
+    }
+    await uploadTemplate(file)
+  }
+
+  async function uploadTemplate(file: File) {
+    setTemplateUploadBusy(true)
     try {
-      if (dirty && !window.confirm('Replace this clinic website? Unsaved edits will be lost.')) return
       if (!/\.html?$/i.test(file.name)) throw new Error('Choose an .html or .htm file.')
       const rawHtml = await file.text()
       if (!rawHtml.trim()) throw new Error('The selected HTML file is empty.')
@@ -809,8 +822,13 @@ export function WebBuilderScreen() {
       setError(uploadError instanceof Error ? uploadError.message : 'Could not load HTML template.')
       setNotice('')
     } finally {
-      input.value = ''
+      setTemplateUploadBusy(false)
+      setPendingTemplateUpload(null)
     }
+  }
+
+  async function confirmTemplateUpload() {
+    if (pendingTemplateUpload) await uploadTemplate(pendingTemplateUpload)
   }
 
   useEffect(() => {
@@ -1413,6 +1431,11 @@ export function WebBuilderScreen() {
   }
 
   function deleteSelected() {
+    setDeleteConfirmationOpen(true)
+  }
+
+  function confirmDeleteSelected() {
+    setDeleteConfirmationOpen(false)
     if (!selection || editingCss) return
     const id = selection.id
 
@@ -1500,6 +1523,17 @@ export function WebBuilderScreen() {
       data-wb-accent={themeAccent}
       style={{ colorScheme: resolvedTheme }}
     >
+      {pendingTemplateUpload && (
+        <ConfirmDialog
+          title="Replace this clinic website?"
+          description="Uploading this HTML file will replace the current website and discard its unsaved edits."
+          confirmLabel="Replace website"
+          busy={templateUploadBusy}
+          busyLabel="Uploading…"
+          onCancel={() => setPendingTemplateUpload(null)}
+          onConfirm={() => void confirmTemplateUpload()}
+        />
+      )}
       <section className="welcome-row web-builder-hero">
         <div>
           <p className="eyebrow">Tools</p>
@@ -2112,6 +2146,15 @@ export function WebBuilderScreen() {
                 </label>
 
                 <button type="button" className="primary-button danger-button full-width" onClick={deleteSelected}>Delete element</button>
+                {deleteConfirmationOpen && (
+                  <ConfirmDialog
+                    title="Delete this element?"
+                    description="This element will be removed from the current page. You can undo this change before saving the project."
+                    confirmLabel="Delete element"
+                    onCancel={() => setDeleteConfirmationOpen(false)}
+                    onConfirm={confirmDeleteSelected}
+                  />
+                )}
               </>
             ) : (
               <>

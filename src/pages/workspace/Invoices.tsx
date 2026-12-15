@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRecord, deleteRecord, emailInvoicePdf, getInvoicePdf, JsonRecord, listRecords, saveInvoicePdf } from '../../api'
 import { DataTable, type DataColumn } from '../../components/DataTable'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { generateAndSaveInvoicePdf, InvoiceDocument, renderInvoicePdf } from '../../components/InvoiceDocument'
 import type { EnrichedInvoice, InvoiceClinic } from '../../components/InvoiceDocument'
 import { Toast, type ToastTone } from '../../components/Toast'
@@ -103,6 +104,7 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
   const [collecting, setCollecting] = useState(false)
   const [modalError, setModalError] = useState('')
   const [deletingId, setDeletingId] = useState('')
+  const [invoicePendingDelete, setInvoicePendingDelete] = useState<EnrichedInvoice | null>(null)
   const toastId = useRef(0)
 
   function showToast(message: string, tone: ToastTone = 'ok') {
@@ -303,16 +305,23 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
     }
   }
 
-  async function deleteInvoice(invoice: EnrichedInvoice) {
-    if (!window.confirm(`Delete invoice ${text(invoice.row.invoiceNumber, `#${id(invoice.row.invoiceId)}`)}?`)) return
+  function deleteInvoice(invoice: EnrichedInvoice) {
+    setInvoicePendingDelete(invoice)
+  }
+
+  async function confirmDeleteInvoice() {
+    if (!invoicePendingDelete) return
+    const invoice = invoicePendingDelete
     const invoiceId = id(invoice.row.invoiceId)
     setDeletingId(invoiceId)
     setError('')
     try {
       await deleteRecord(`/api/Invoices/${invoiceId}`)
       await load()
+      setInvoicePendingDelete(null)
     } catch (cause) {
       setError(errorMessage(cause))
+      setInvoicePendingDelete(null)
     } finally {
       setDeletingId('')
     }
@@ -459,6 +468,17 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
 
   return (
     <div className="invoice-queue-page">
+      {invoicePendingDelete && (
+        <ConfirmDialog
+          title="Delete this invoice?"
+          description={`Invoice ${text(invoicePendingDelete.row.invoiceNumber, `#${id(invoicePendingDelete.row.invoiceId)}`)} will be permanently deleted. This action cannot be undone.`}
+          confirmLabel="Delete invoice"
+          busy={deletingId === id(invoicePendingDelete.row.invoiceId)}
+          busyLabel="Deleting invoice…"
+          onCancel={() => setInvoicePendingDelete(null)}
+          onConfirm={() => void confirmDeleteInvoice()}
+        />
+      )}
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
       {error && <div className="alert error page-alert" role="alert">{error}</div>}
       <header className="invoice-queue-header">

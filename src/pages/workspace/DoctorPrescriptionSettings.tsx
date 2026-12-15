@@ -16,6 +16,7 @@ import {
   PrescriptionPdfDownloadButton,
   type PrescriptionDocumentData,
 } from '../../components/PrescriptionPdf'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Toast, type ToastTone } from '../../components/Toast'
 import { errorMessage } from '../../format'
 import { lookupLabel } from '../../lookups'
@@ -40,6 +41,7 @@ export function DoctorPrescriptionSettingsScreen() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [savingTemplate, setSavingTemplate] = useState(false)
+  const [signatureRemovalConfirmationOpen, setSignatureRemovalConfirmationOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
   const toastId = useRef(0)
@@ -116,6 +118,14 @@ export function DoctorPrescriptionSettingsScreen() {
   }
 
   async function saveSignature() {
+    if (!signature && savedSignature) {
+      setSignatureRemovalConfirmationOpen(true)
+      return
+    }
+    await persistSignature()
+  }
+
+  async function persistSignature() {
     setSaving(true)
     setToast(null)
     try {
@@ -134,6 +144,7 @@ export function DoctorPrescriptionSettingsScreen() {
       showToast(errorMessage(saveError), 'error')
     } finally {
       setSaving(false)
+      setSignatureRemovalConfirmationOpen(false)
     }
   }
 
@@ -222,6 +233,17 @@ export function DoctorPrescriptionSettingsScreen() {
           message={toast.message}
           tone={toast.tone}
           onClose={() => setToast((current) => current?.id === toast.id ? null : current)}
+        />
+      )}
+      {signatureRemovalConfirmationOpen && (
+        <ConfirmDialog
+          title="Remove your saved signature?"
+          description="Your digital signature will no longer appear on new prescriptions. Existing prescriptions are unchanged."
+          confirmLabel="Remove signature"
+          busy={saving}
+          busyLabel="Removing…"
+          onCancel={() => setSignatureRemovalConfirmationOpen(false)}
+          onConfirm={() => void persistSignature()}
         />
       )}
 

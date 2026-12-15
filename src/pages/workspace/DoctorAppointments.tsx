@@ -47,6 +47,13 @@ function formatDate(value: unknown) {
   return new Date(year, month - 1, day).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+function formatWeekday(value: unknown) {
+  const key = dayKeyOf(value)
+  if (!key) return '—'
+  const [year, month, day] = key.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: 'long' })
+}
+
 function patientName(patients: JsonRecord[], patientId: unknown) {
   const id = Number(patientId)
   const row = patients.find((item) => Number(item.patientId) === id)
@@ -79,6 +86,17 @@ function StatIcon({ paths }: { paths: string[] }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {paths.map((d) => <path key={d} d={d} />)}
+    </svg>
+  )
+}
+
+function ConsultationIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 3v5a4 4 0 0 0 8 0V3" />
+      <path d="M4 3h4m4 0h4" />
+      <path d="M10 12v1a4 4 0 0 0 4 4h1" />
+      <circle cx="17" cy="17" r="2" />
     </svg>
   )
 }
@@ -317,9 +335,10 @@ export function DoctorAppointmentsScreen() {
       header: lookupText('appointment.page', 'col-when'),
       value: (row) => `${formatDate(row.startAt)} ${formatTimeRange(row.startAt, row.endAt)}`,
       render: (row) => (
-        <div className="doctor-appts-when">
-          <strong>{formatTimeRange(row.startAt, row.endAt)}</strong>
+        <div className="appointment-date-time">
+          <span className="appointment-weekday">{formatWeekday(row.startAt)}</span>
           <span>{formatDate(row.startAt)}</span>
+          <strong>{formatTimeRange(row.startAt, row.endAt)}</strong>
         </div>
       ),
     },
@@ -383,9 +402,18 @@ export function DoctorAppointmentsScreen() {
         const hasPatientEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patientEmail)
         const emailJob = emailJobs[id]
         const emailInProgress = emailJob?.status === 'queued' || emailJob?.status === 'sending'
+        const consultLabel = lookupText('appointment.page', 'cta-consult') || 'Consult'
         return (
           <div className="doctor-appts-actions">
-            <button type="button" className="primary-button" onClick={() => navigate(`/doctor/rx/${id}`)}>{lookupText('appointment.page', 'cta-consult')}</button>
+            <button
+              type="button"
+              className="primary-button doctor-appts-consult"
+              title={consultLabel}
+              aria-label={`${consultLabel} for ${patientName(patients, row.patientId)}`}
+              onClick={() => navigate(`/doctor/rx/${id}`)}
+            >
+              <ConsultationIcon />
+            </button>
             <button
               type="button"
               className="secondary-button doctor-appts-profile"

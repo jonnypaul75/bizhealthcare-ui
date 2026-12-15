@@ -8,7 +8,7 @@ import { generateAndSaveInvoicePdfForAppointment } from '../../components/Invoic
 import { PaymentLockInfo } from '../../components/PaymentLockInfo'
 import { Toast, type ToastTone } from '../../components/Toast'
 import { VisitStatIcon as StatIcon, visitStatIcons as statIcons } from '../../components/VisitStatIcon'
-import { errorMessage, formatWhenRange, idOrNull, nowInput, stamp, text } from '../../format'
+import { errorMessage, formatTimeRange, formatWhenRange, idOrNull, nowInput, stamp, text } from '../../format'
 import { lookupChoices, lookupKind, lookupLabel, lookupRows, lookupStatusClass, lookupText, lookupValues } from '../../lookups'
 import { generateAppointmentSlots } from '../../schedule'
 
@@ -53,6 +53,13 @@ function showDay(value: unknown) {
   if (!key) return ''
   const [year, month, day] = key.split('-').map(Number)
   return new Date(year, month - 1, day).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+function showWeekday(value: unknown) {
+  const key = dayKey(value)
+  if (!key) return ''
+  const [year, month, day] = key.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: 'long' })
 }
 
 function sameDay(value: unknown, day: Date) {
@@ -264,7 +271,18 @@ export function AppointmentsScreen() {
     { key: 'patient', header: 'Patient', value: (row) => patientLabelForId(row.patientId) },
     { key: 'doctor', header: 'Doctor', value: (row) => nameOf(doctors, 'doctorId', row.doctorId, 'name', '') },
     { key: 'type', header: 'Type', value: (row) => lookupLabel('appointment.type', row.appointmentType) },
-    { key: 'when', header: 'When', value: (row) => formatWhenRange(row.startAt, row.endAt) },
+    {
+      key: 'when',
+      header: 'When',
+      value: (row) => formatWhenRange(row.startAt, row.endAt),
+      render: (row) => (
+        <div className="appointment-date-time">
+          <span className="appointment-weekday">{showWeekday(row.startAt)}</span>
+          <span>{showDay(row.startAt)}</span>
+          <strong>{formatTimeRange(row.startAt, row.endAt)}</strong>
+        </div>
+      ),
+    },
     { key: 'source', header: 'Source', value: (row) => lookupLabel('appointment.source', row.source) },
     {
       key: 'status',
