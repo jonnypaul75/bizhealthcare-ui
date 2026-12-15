@@ -544,6 +544,7 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
 .loading-indicator img { display: block; width: 48px; height: 48px; }
 .loading-indicator.compact { min-height: 0; }
 .loading-indicator.compact img { width: 28px; height: 28px; }
+.loading-indicator.centered { position: fixed; inset: 0; z-index: 30; min-height: 0; pointer-events: none; }
 .modal-backdrop { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 20px; background: rgba(5, 8, 18, .62); }
 .modal { width: min(560px, 100%); max-height: min(640px, calc(100dvh - 40px)); overflow: auto; padding: 24px; }
 .form-modal { display: flex; flex-direction: column; overflow: hidden; padding: 0; }

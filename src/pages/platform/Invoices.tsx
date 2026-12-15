@@ -165,7 +165,7 @@ export function InvoicesScreen() {
         </form>
       )}
       {error && <div className="alert error page-alert">{error}</div>}
-      {records.loading || tenants.loading ? <div className="empty-state"><LoadingIndicator label="Loading invoices" /></div> : invoices.length === 0 ? (
+      {records.loading || tenants.loading ? <div className="empty-state"><LoadingIndicator label="Loading invoices" centered /></div> : invoices.length === 0 ? (
         <div className="empty-state"><h3>No invoices yet</h3><p>Raise an invoice when a clinic is billed for its plan. A new clinic gets one automatically.</p></div>
       ) : (
         <div className="contact-list">
