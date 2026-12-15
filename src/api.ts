@@ -231,7 +231,11 @@ async function request<T>(path: string, init: RequestInit = {}, authenticated = 
       422: 'Please check the information and try again.',
       429: 'Too many requests. Please wait a moment and try again.',
     }
-    throw new Error(responseMessage || messages[response.status] || 'The request could not be completed. Please try again.')
+    const isDeleteConflict = init.method?.toUpperCase() === 'DELETE' && response.status === 409
+    const message = isDeleteConflict
+      ? "This record can't be deleted because it is still linked to other data."
+      : responseMessage || messages[response.status] || 'The request could not be completed. Please try again.'
+    throw new Error(message)
   }
 
   if (response.status === 204) return undefined as T
