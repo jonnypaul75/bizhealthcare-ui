@@ -210,16 +210,27 @@ export function PatientsScreen() {
       value: () => '',
       render: (row) => (
         <span className="row-actions">
-          <button className="row-action action-view" type="button" onClick={() => setProfileId(Number(row.patientId))}>
+          <button
+            className="row-action action-view"
+            type="button"
+            title={lookupText('appointment.page', 'cta-profile') || 'View profile'}
+            aria-label={lookupText('appointment.page', 'cta-profile') || 'View profile'}
+            onClick={() => setProfileId(Number(row.patientId))}
+          >
             <ActionIcon name="profile" />
-            {lookupText('appointment.page', 'cta-profile') || 'View profile'}
           </button>
-          <button className="row-action action-send" type="button" disabled={!row.phone} onClick={() => setWhatsAppPatient(row)}>
+          <button
+            className="row-action action-send"
+            type="button"
+            title="WhatsApp"
+            aria-label="Open WhatsApp chat"
+            disabled={!row.phone}
+            onClick={() => setWhatsAppPatient(row)}
+          >
             <ActionIcon name="whatsapp" />
-            WhatsApp
           </button>
-          <button className="row-action action-edit" type="button" onClick={() => openEdit(row)}><ActionIcon name="edit" />Edit</button>
-          <button className="row-action action-remove" type="button" onClick={() => setPending(row)}><ActionIcon name="remove" />Remove</button>
+          <button className="row-action action-edit" type="button" title="Edit patient" aria-label="Edit patient" onClick={() => openEdit(row)}><ActionIcon name="edit" /></button>
+          <button className="row-action action-remove" type="button" title="Remove patient" aria-label="Remove patient" onClick={() => setPending(row)}><ActionIcon name="remove" /></button>
         </span>
       ),
     },

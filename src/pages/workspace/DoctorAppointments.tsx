@@ -11,6 +11,7 @@ import {
   type AppointmentPrescriptionEmailJobStatus,
   updateRecord,
 } from '../../api'
+import { ActionIcon } from '../../components/ActionIcon'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
 import { PaymentLockInfo } from '../../components/PaymentLockInfo'
@@ -388,6 +389,8 @@ export function DoctorAppointmentsScreen() {
             <button
               type="button"
               className="secondary-button doctor-appts-profile"
+              title={lookupText('appointment.page', 'cta-profile') || 'View profile'}
+              aria-label={lookupText('appointment.page', 'cta-profile') || 'View profile'}
               onClick={(event) => {
                 event.preventDefault()
                 event.stopPropagation()
@@ -395,7 +398,7 @@ export function DoctorAppointmentsScreen() {
                 if (Number.isFinite(patientId) && patientId > 0) setProfileId(patientId)
               }}
             >
-              {lookupText('appointment.page', 'cta-profile')}
+              <ActionIcon name="profile" />
             </button>
             {doneStatuses.has(Number(row.status)) && (
               <>
@@ -403,14 +406,15 @@ export function DoctorAppointmentsScreen() {
                   type="button"
                   className="secondary-button doctor-appts-email"
                   disabled={!hasPatientEmail || emailingId === id || emailInProgress}
-                  title={!hasPatientEmail ? 'Add a valid patient email address to enable sending.' : undefined}
+                  title={!hasPatientEmail ? 'Add a valid patient email address to enable sending.' : emailingId === id || emailInProgress ? 'Sending prescription email' : 'Email prescription'}
+                  aria-label={!hasPatientEmail ? 'Email prescription unavailable: add a valid patient email address' : emailingId === id || emailInProgress ? 'Sending prescription email' : 'Email prescription'}
                   onClick={(event) => {
                     event.preventDefault()
                     event.stopPropagation()
                     setEmailAppointment(row)
                   }}
                 >
-                  {emailingId === id ? 'Preparing…' : emailInProgress ? 'Sending…' : 'Email Rx'}
+                  <ActionIcon name="email" />
                 </button>
                 {emailJob && (
                   <span

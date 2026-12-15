@@ -224,8 +224,8 @@ export function RecordPanel(config: RecordConfig) {
       value: () => '',
       render: (row) => (
         <span className="row-actions">
-          {editable && <button className="row-action action-edit" type="button" onClick={() => openEdit(row)}><ActionIcon name="edit" />Edit</button>}
-          {config.canDelete !== false && <button className="row-action action-remove" type="button" onClick={() => setPendingDelete({ id: recordId(row, config.idKey), title: config.primary(row, lookupRows), row })}><ActionIcon name="remove" />Remove</button>}
+          {editable && <button className="row-action action-edit" type="button" title={`Edit ${config.panelTitle}`} aria-label={`Edit ${config.panelTitle}`} onClick={() => openEdit(row)}><ActionIcon name="edit" /></button>}
+          {config.canDelete !== false && <button className="row-action action-remove" type="button" title={`Remove ${config.panelTitle}`} aria-label={`Remove ${config.panelTitle}`} onClick={() => setPendingDelete({ id: recordId(row, config.idKey), title: config.primary(row, lookupRows), row })}><ActionIcon name="remove" /></button>}
         </span>
       ),
     })

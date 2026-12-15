@@ -119,7 +119,7 @@ export function LabBookingsScreen() {
         <PaymentLockInfo kind="lab booking" number={row.orderNumber} />
       ) : (
         <span className="row-actions">
-          <button type="button" className="row-action action-edit" onClick={() => {
+          <button type="button" className="row-action action-edit" title="Edit lab booking" aria-label="Edit lab booking" onClick={() => {
             setNotice('')
             setFormError('')
             setEditing(row)
@@ -130,11 +130,11 @@ export function LabBookingsScreen() {
               collectionAddress: row.collectionAddress ?? '',
               status: String(row.status),
             })
-          }}><ActionIcon name="edit" />Edit</button>
-          <button type="button" className="row-action action-remove" onClick={() => {
+          }}><ActionIcon name="edit" /></button>
+          <button type="button" className="row-action action-remove" title="Remove lab booking" aria-label="Remove lab booking" onClick={() => {
             setError('')
             setPending(row)
-          }}><ActionIcon name="remove" />Remove</button>
+          }}><ActionIcon name="remove" /></button>
         </span>
       ),
     }], [])

@@ -284,8 +284,8 @@ export function AppointmentsScreen() {
         <PaymentLockInfo kind="appointment" number={text(row.appointmentNumber, '')} />
       ) : (
         <span className="row-actions">
-          <button className="row-action action-edit" type="button" onClick={() => openEdit(row)}><ActionIcon name="edit" />Edit</button>
-          <button className="row-action action-remove" type="button" onClick={() => setPending(row)}><ActionIcon name="remove" />Remove</button>
+          <button className="row-action action-edit" type="button" title="Edit appointment" aria-label="Edit appointment" onClick={() => openEdit(row)}><ActionIcon name="edit" /></button>
+          <button className="row-action action-remove" type="button" title="Remove appointment" aria-label="Remove appointment" onClick={() => setPending(row)}><ActionIcon name="remove" /></button>
         </span>
       ),
     },
