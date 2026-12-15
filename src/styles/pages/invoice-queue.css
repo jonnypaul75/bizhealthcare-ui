@@ -426,28 +426,28 @@
 }
 .invoice-row-action.view {
   color: var(--action-view);
-  border-color: color-mix(in srgb, var(--action-view) 38%, var(--line));
-  background: color-mix(in srgb, var(--action-view) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--action-view) 48%, var(--line));
+  background: color-mix(in srgb, var(--action-view) 14%, var(--surface));
 }
 .invoice-row-action.download {
   color: var(--action-download);
-  border-color: color-mix(in srgb, var(--action-download) 38%, var(--line));
-  background: color-mix(in srgb, var(--action-download) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--action-download) 48%, var(--line));
+  background: color-mix(in srgb, var(--action-download) 14%, var(--surface));
 }
 .invoice-row-action.send {
   color: var(--action-send);
-  border-color: color-mix(in srgb, var(--action-send) 38%, var(--line));
-  background: color-mix(in srgb, var(--action-send) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--action-send) 48%, var(--line));
+  background: color-mix(in srgb, var(--action-send) 14%, var(--surface));
 }
 .invoice-row-action.collect {
   color: var(--action-collect);
-  border-color: color-mix(in srgb, var(--action-collect) 38%, var(--line));
-  background: color-mix(in srgb, var(--action-collect) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--action-collect) 48%, var(--line));
+  background: color-mix(in srgb, var(--action-collect) 14%, var(--surface));
 }
 .invoice-row-action.delete {
   color: var(--action-remove);
-  border-color: color-mix(in srgb, var(--action-remove) 38%, var(--line));
-  background: color-mix(in srgb, var(--action-remove) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--action-remove) 48%, var(--line));
+  background: color-mix(in srgb, var(--action-remove) 14%, var(--surface));
 }
 
 .invoice-row-action.view:hover:not(:disabled) { color: var(--action-view); }
@@ -456,9 +456,20 @@
 .invoice-row-action.collect:hover:not(:disabled) { color: var(--action-collect); }
 .invoice-row-action.delete:hover:not(:disabled) {
   color: var(--action-remove);
-  border-color: color-mix(in srgb, var(--action-remove) 45%, var(--line));
-  background: color-mix(in srgb, var(--action-remove) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--action-remove) 58%, var(--line));
+  background: color-mix(in srgb, var(--action-remove) 22%, var(--surface));
 }
+
+[data-theme="light"] .invoice-row-action.view { color: var(--action-view); border-color: #7dd3fc; background: #e0f2fe; }
+[data-theme="light"] .invoice-row-action.download { color: #6d28d9; border-color: #c4b5fd; background: #ede9fe; }
+[data-theme="light"] .invoice-row-action.send { color: #1d4ed8; border-color: #93c5fd; background: #dbeafe; }
+[data-theme="light"] .invoice-row-action.collect { color: #15803d; border-color: #86efac; background: #dcfce7; }
+[data-theme="light"] .invoice-row-action.delete { color: var(--action-remove); border-color: #fda4af; background: #ffe4e6; }
+[data-theme="light"] .invoice-row-action.view:hover:not(:disabled) { border-color: #38bdf8; background: #bae6fd; }
+[data-theme="light"] .invoice-row-action.download:hover:not(:disabled) { border-color: #a78bfa; background: #ddd6fe; }
+[data-theme="light"] .invoice-row-action.send:hover:not(:disabled) { border-color: #60a5fa; background: #bfdbfe; }
+[data-theme="light"] .invoice-row-action.collect:hover:not(:disabled) { border-color: #4ade80; background: #bbf7d0; }
+[data-theme="light"] .invoice-row-action.delete:hover:not(:disabled) { border-color: #fb7185; background: #fecdd3; }
 
 .invoice-row-action:disabled {
   cursor: not-allowed;
