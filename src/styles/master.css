@@ -528,10 +528,12 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
 .row-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .booking-info-button { border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 9px; padding: 6px 10px; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font-weight: 700; white-space: nowrap; }
 .booking-info-button:hover { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
-.booking-info-button.is-icon-only { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; padding: 0; border-color: color-mix(in srgb, var(--action-collect) 42%, var(--line)); border-radius: 9px; color: var(--action-collect); background: color-mix(in srgb, var(--action-collect) 10%, var(--surface)); cursor: pointer; }
+.booking-info-button.is-icon-only { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; padding: 0; border-color: color-mix(in srgb, var(--action-collect) 58%, var(--line)); border-radius: 9px; color: var(--action-collect); background: color-mix(in srgb, var(--action-collect) 24%, var(--surface)); box-shadow: 0 0 8px color-mix(in srgb, var(--action-collect) 14%, transparent); cursor: pointer; }
 .booking-info-button.is-icon-only svg { width: 18px; height: 18px; }
-.booking-info-button.is-icon-only:hover { border-color: var(--action-collect); color: var(--action-collect); background: color-mix(in srgb, var(--action-collect) 20%, var(--surface)); box-shadow: 0 0 10px color-mix(in srgb, var(--action-collect) 18%, transparent); }
+.booking-info-button.is-icon-only:hover { border-color: var(--action-collect); color: var(--action-collect); background: color-mix(in srgb, var(--action-collect) 34%, var(--surface)); box-shadow: 0 0 10px color-mix(in srgb, var(--action-collect) 24%, transparent); }
 .booking-info-button.is-icon-only:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+[data-theme="light"] .booking-info-button.is-icon-only { border-color: #86efac; color: #15803d; background: #dcfce7; }
+[data-theme="light"] .booking-info-button.is-icon-only:hover { border-color: #4ade80; background: #bbf7d0; }
 .payment-lock-dialog { width: min(100%, 480px); }
 .result-count { margin: 4px 0 0; color: var(--muted); font-size: 12px; font-weight: 500; }
 .required-mark { color: var(--danger); }
