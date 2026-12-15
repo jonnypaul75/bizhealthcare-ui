@@ -5,7 +5,9 @@ import { LoadingIndicator } from '../../components/LoadingIndicator'
 import '../../styles/pages/whatsapp-chat.css'
 
 function formatMessageTime(value: string) {
-  const date = new Date(value)
+  const timestamp = value.trim()
+  const timestampWithTimezone = /(?:z|[+-]\d{2}:?\d{2})$/i.test(timestamp) ? timestamp : `${timestamp}Z`
+  const date = new Date(timestampWithTimezone)
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString()
 }
 
