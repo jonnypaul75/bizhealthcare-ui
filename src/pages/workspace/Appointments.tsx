@@ -23,7 +23,6 @@ type Draft = {
   startAt: string
   endAt: string
   source: string
-  collectionAddress: string
   notes: string
 }
 
@@ -174,7 +173,6 @@ const emptyDraft = (): Draft => ({
   startAt: nowInput(),
   endAt: '',
   source: numericLookupDefault('appointment.source'),
-  collectionAddress: '',
   notes: '',
 })
 
@@ -346,7 +344,6 @@ export function AppointmentsScreen() {
       startAt: localInput(row.startAt),
       endAt: localInput(row.endAt),
       source: text(row.source, '') || numericLookupDefault('appointment.source'),
-      collectionAddress: text(row.collectionAddress, ''),
       notes: text(row.notes, ''),
     })
   }
@@ -394,7 +391,6 @@ export function AppointmentsScreen() {
       startAt: stamp(draft.startAt),
       endAt: draft.endAt ? stamp(draft.endAt) : null,
       source: Number(draft.source),
-      collectionAddress: draft.collectionAddress || null,
       notes: draft.notes || null,
       createdAt: editing?.createdAt ?? new Date().toISOString(),
       updatedAt: editing ? new Date().toISOString() : null,
@@ -787,7 +783,6 @@ export function AppointmentsScreen() {
                 <label>Source
                   <Combobox value={draft.source} options={numericLookupChoices('appointment.source')} onChange={(next) => setField('source', next)} placeholder="Select source" />
                 </label>
-                <label className="span-2">Collection address<input value={draft.collectionAddress} maxLength={400} onChange={(event) => setField('collectionAddress', event.target.value)} /></label>
                 <label className="span-2">Notes<textarea value={draft.notes} maxLength={1000} onChange={(event) => setField('notes', event.target.value)} /></label>
               </div>
             </div>
