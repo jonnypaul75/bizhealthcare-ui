@@ -119,6 +119,7 @@ export function DoctorPrescriptionsScreen() {
             <button className="primary-button" type="button" onClick={() => navigate(`/doctor/rx/${row.appointmentId}?from=prescriptions`)}>
               Open
             </button>
+            {row.hasPayment && <PaymentLockInfo kind="appointment" number={row.appointmentNumber} iconOnly />}
             <select
               className={`doctor-appts-status${tone ? ` status-${tone}` : ''}`}
               value={String(row.appointmentStatus ?? '')}
@@ -131,7 +132,6 @@ export function DoctorPrescriptionsScreen() {
                 <option key={option.itemValue} value={String(option.itemValue)}>{option.label}</option>
               ))}
             </select>
-            {row.hasPayment && <PaymentLockInfo kind="appointment" number={row.appointmentNumber} />}
           </div>
         )
       },
