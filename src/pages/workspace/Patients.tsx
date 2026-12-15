@@ -762,7 +762,7 @@ export function PatientsScreen() {
               <label><span>Email<span className="required-mark"> *</span></span><input type="email" name="email" value={draft.email} required maxLength={256} title="Enter a valid email address." onChange={(event) => setField('email', event.target.value)} /></label>
               <label className="span-2">Address<textarea rows={3} maxLength={200} value={draft.addressLine1} onChange={(event) => setField('addressLine1', event.target.value)} /></label>
               <label>City<input value={draft.city} maxLength={100} onChange={(event) => setField('city', event.target.value)} /></label>
-              <label>Pincode<input type="text" inputMode="numeric" value={draft.postalCode} maxLength={20} onChange={(event) => setField('postalCode', event.target.value)} /></label>
+              <label>Pincode<input type="number" min="0" step="1" value={draft.postalCode} onChange={(event) => setField('postalCode', event.target.value)} /></label>
               <label>Status
                 <Combobox value={draft.status} options={lookupChoices('patient.status')} onChange={(next) => setField('status', next)} placeholder="Select status" />
               </label>
