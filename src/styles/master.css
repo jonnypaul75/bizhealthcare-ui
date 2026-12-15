@@ -491,7 +491,12 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
 .user-status-card.is-active strong { color: #15803d; }
 .user-status-card small { color: var(--muted); font-size: 11px; }
 .row-actions { display: inline-flex; gap: 6px; }
-.row-action { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 700; }
+.row-action { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 700; }
+.action-button-icon { display: block; flex: none; width: 14px; height: 14px; }
+.action-button-icon-profile { color: var(--action-view); }
+.action-button-icon-whatsapp { color: var(--action-send); }
+.action-button-icon-edit { color: var(--action-edit); }
+.action-button-icon-remove { color: var(--action-remove); }
 .row-action:hover { color: var(--ink); border-color: var(--accent); }
 .row-action.danger:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
 .row-action.action-view { color: var(--action-view); border-color: rgba(56, 189, 248, .42); background: rgba(14, 165, 233, .12); }
@@ -506,6 +511,8 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
 [data-theme="light"] .row-action.action-remove:hover { color: var(--action-remove); background: #fecdd3; }
 [data-theme="light"] .row-action.action-view { color: var(--action-view); border-color: #7dd3fc; background: #e0f2fe; }
 [data-theme="light"] .row-action.action-view:hover { color: var(--action-view); background: #bae6fd; }
+.row-action.action-send { color: var(--action-send); border-color: color-mix(in srgb, var(--action-send) 44%, var(--line)); background: color-mix(in srgb, var(--action-send) 12%, var(--surface)); }
+.row-action.action-send:hover { color: var(--action-send); border-color: var(--action-send); background: color-mix(in srgb, var(--action-send) 22%, var(--surface)); box-shadow: 0 0 10px color-mix(in srgb, var(--action-send) 18%, transparent); }
 .row-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .booking-info-button { border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 9px; padding: 6px 10px; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font-weight: 700; white-space: nowrap; }
 .booking-info-button:hover { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }

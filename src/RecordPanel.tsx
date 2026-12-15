@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { JsonRecord, createRecord, deleteRecord, listRecords, updateRecord } from './api'
+import { ActionIcon } from './components/ActionIcon'
 import { Combobox } from './components/Combobox'
 import { DataTable, type DataColumn } from './components/DataTable'
 import { errorMessage, formatDay, formatWhen, nowInput, text, todayInput } from './format'
@@ -223,8 +224,8 @@ export function RecordPanel(config: RecordConfig) {
       value: () => '',
       render: (row) => (
         <span className="row-actions">
-          {editable && <button className="row-action action-edit" type="button" onClick={() => openEdit(row)}>Edit</button>}
-          {config.canDelete !== false && <button className="row-action action-remove" type="button" onClick={() => setPendingDelete({ id: recordId(row, config.idKey), title: config.primary(row, lookupRows), row })}>Remove</button>}
+          {editable && <button className="row-action action-edit" type="button" onClick={() => openEdit(row)}><ActionIcon name="edit" />Edit</button>}
+          {config.canDelete !== false && <button className="row-action action-remove" type="button" onClick={() => setPendingDelete({ id: recordId(row, config.idKey), title: config.primary(row, lookupRows), row })}><ActionIcon name="remove" />Remove</button>}
         </span>
       ),
     })

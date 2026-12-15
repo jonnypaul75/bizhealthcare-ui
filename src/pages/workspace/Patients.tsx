@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { JsonRecord, createRecord, deleteRecord, getNextPatientNumber, listRecords, recordPatientViews, updateRecord } from '../../api'
+import { ActionIcon } from '../../components/ActionIcon'
 import { AadhaarScannerCamera } from '../../components/AadhaarScannerCamera'
 import { Combobox } from '../../components/Combobox'
 import { DataTable, type DataColumn } from '../../components/DataTable'
@@ -210,13 +211,15 @@ export function PatientsScreen() {
       render: (row) => (
         <span className="row-actions">
           <button className="row-action action-view" type="button" onClick={() => setProfileId(Number(row.patientId))}>
+            <ActionIcon name="profile" />
             {lookupText('appointment.page', 'cta-profile') || 'View profile'}
           </button>
-          <button className="row-action action-view" type="button" disabled={!row.phone} onClick={() => setWhatsAppPatient(row)}>
+          <button className="row-action action-send" type="button" disabled={!row.phone} onClick={() => setWhatsAppPatient(row)}>
+            <ActionIcon name="whatsapp" />
             WhatsApp
           </button>
-          <button className="row-action action-edit" type="button" onClick={() => openEdit(row)}>Edit</button>
-          <button className="row-action action-remove" type="button" onClick={() => setPending(row)}>Remove</button>
+          <button className="row-action action-edit" type="button" onClick={() => openEdit(row)}><ActionIcon name="edit" />Edit</button>
+          <button className="row-action action-remove" type="button" onClick={() => setPending(row)}><ActionIcon name="remove" />Remove</button>
         </span>
       ),
     },

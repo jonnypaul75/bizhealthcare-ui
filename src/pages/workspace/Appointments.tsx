@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { JsonRecord, createRecord, deleteRecord, getDoctorScheduleAvailability, getNextAppointmentNumber, listRecords, updateRecord, type DoctorScheduleAvailability } from '../../api'
+import { ActionIcon } from '../../components/ActionIcon'
 import { Combobox } from '../../components/Combobox'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
@@ -283,8 +284,8 @@ export function AppointmentsScreen() {
         <PaymentLockInfo kind="appointment" number={text(row.appointmentNumber, '')} />
       ) : (
         <span className="row-actions">
-          <button className="row-action action-edit" type="button" onClick={() => openEdit(row)}>Edit</button>
-          <button className="row-action action-remove" type="button" onClick={() => setPending(row)}>Remove</button>
+          <button className="row-action action-edit" type="button" onClick={() => openEdit(row)}><ActionIcon name="edit" />Edit</button>
+          <button className="row-action action-remove" type="button" onClick={() => setPending(row)}><ActionIcon name="remove" />Remove</button>
         </span>
       ),
     },

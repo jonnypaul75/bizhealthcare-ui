@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { createLabBooking, getLabBookings, listRecords, removeLabBooking, updateLabBooking, type JsonRecord, type LabBooking } from '../../api'
+import { ActionIcon } from '../../components/ActionIcon'
 import { Combobox } from '../../components/Combobox'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { generateAndSaveInvoicePdf } from '../../components/InvoiceDocument'
@@ -129,11 +130,11 @@ export function LabBookingsScreen() {
               collectionAddress: row.collectionAddress ?? '',
               status: String(row.status),
             })
-          }}>Edit</button>
+          }}><ActionIcon name="edit" />Edit</button>
           <button type="button" className="row-action action-remove" onClick={() => {
             setError('')
             setPending(row)
-          }}>Remove</button>
+          }}><ActionIcon name="remove" />Remove</button>
         </span>
       ),
     }], [])
