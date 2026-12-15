@@ -67,7 +67,7 @@ export function OverviewScreen() {
     return (
       <section className="panel" role={error ? 'alert' : 'status'} aria-live="polite">
         <div className="empty-state">
-          {error ? <h3>Dashboard unavailable</h3> : <LoadingIndicator label="Loading your dashboard" />}
+          {error ? <h3>Dashboard unavailable</h3> : <LoadingIndicator label="Loading your dashboard" centered />}
           {error && <><p>{error}</p><button className="secondary-button" type="button" onClick={() => void load()}>Try again</button></>}
         </div>
       </section>

@@ -137,6 +137,8 @@ export function DoctorDashboardInsights({ calendar }: { calendar?: ReactNode }) 
     ? `conic-gradient(${pieSlices.map((slice) => `${slice.color} ${slice.start}% ${slice.end}%`).join(', ')})`
     : 'var(--surface-2)'
 
+  if (loading) return <LoadingIndicator label="Loading dashboard insights" centered />
+
   return (
     <section className="doctor-dashboard-insights" aria-label="Appointment and patient details">
       {error && <div className="alert error doctor-insights-error" role="alert">{error}</div>}
