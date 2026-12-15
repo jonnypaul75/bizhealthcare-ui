@@ -157,15 +157,15 @@
 }
 
 .finance-action.view {
-  color: #087c78;
+  color: var(--action-view);
 }
 
 .finance-action.edit {
-  color: #2563eb;
+  color: var(--action-edit);
 }
 
 .finance-action.remove {
-  color: #dc3545;
+  color: var(--action-remove);
 }
 
 .finance-action:hover {

@@ -419,17 +419,27 @@
 
 .invoice-row-action:hover:not(:disabled) {
   border-color: var(--line);
-  color: var(--accent);
   background: var(--surface-2);
 }
 
+.invoice-row-action.view { color: var(--action-view); }
+.invoice-row-action.download { color: var(--action-download); }
+.invoice-row-action.send { color: var(--action-send); }
 .invoice-row-action.collect {
-  color: var(--chart-2);
+  color: var(--action-collect);
+}
+.invoice-row-action.delete {
+  color: var(--action-remove);
 }
 
+.invoice-row-action.view:hover:not(:disabled) { color: var(--action-view); }
+.invoice-row-action.download:hover:not(:disabled) { color: var(--action-download); }
+.invoice-row-action.send:hover:not(:disabled) { color: var(--action-send); }
+.invoice-row-action.collect:hover:not(:disabled) { color: var(--action-collect); }
 .invoice-row-action.delete:hover:not(:disabled) {
-  color: #dc4c4c;
-  background: color-mix(in srgb, #dc4c4c 8%, var(--surface));
+  color: var(--action-remove);
+  border-color: color-mix(in srgb, var(--action-remove) 45%, var(--line));
+  background: color-mix(in srgb, var(--action-remove) 8%, var(--surface));
 }
 
 .invoice-row-action:disabled {

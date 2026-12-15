@@ -355,6 +355,7 @@
 .doctor-rx-download-button svg {
   width: 16px;
   height: 16px;
+  color: var(--action-download);
 }
 
 .doctor-rx-download-button:disabled {
