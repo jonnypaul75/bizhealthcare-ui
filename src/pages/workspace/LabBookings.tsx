@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { createLabBooking, getLabBookings, listRecords, removeLabBooking, updateLabBooking, type JsonRecord, type LabBooking } from '../../api'
 import { ActionIcon } from '../../components/ActionIcon'
 import { Combobox } from '../../components/Combobox'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { generateAndSaveInvoicePdf } from '../../components/InvoiceDocument'
 import { PaymentLockInfo } from '../../components/PaymentLockInfo'
@@ -326,7 +327,7 @@ export function LabBookingsScreen() {
           <div className="panel-tools">
             {!loading && <span className="count-pill">{bookings.length} {bookings.length === 1 ? 'record' : 'records'}</span>}
             <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>
-              {loading ? 'Refreshing…' : 'Refresh'}
+              {loading ? <LoadingIndicator label="Refreshing bookings" compact /> : 'Refresh'}
             </button>
             <button className="primary-button" type="button" onClick={() => void openDraft()} disabled={loading}>Add lab booking</button>
           </div>
@@ -345,9 +346,7 @@ export function LabBookingsScreen() {
         />
       </section>
       {viewingTests && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) closeTests()
-        }}>
+        <div className="modal-backdrop">
           <section className="modal form-modal lab-booking-details" role="dialog" aria-modal="true" aria-labelledby="lab-booking-tests-title"
             onKeyDown={(event) => { if (event.key === 'Escape') closeTests() }}>
             <div className="modal-heading">
@@ -380,9 +379,7 @@ export function LabBookingsScreen() {
         document.body,
       )}
       {editing && editDraft && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => {
-          if (!saving && event.target === event.currentTarget) { setEditing(null); setEditDraft(null) }
-        }}>
+        <div className="modal-backdrop">
           <form className="modal form-modal" role="dialog" aria-modal="true" aria-labelledby="edit-lab-booking-title" onSubmit={(event) => void saveEdit(event)}>
             <div className="modal-heading">
               <h2 id="edit-lab-booking-title">Edit lab booking</h2>
@@ -426,7 +423,7 @@ export function LabBookingsScreen() {
         document.body,
       )}
       {pending && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => { if (!removing && event.target === event.currentTarget) setPending(null) }}>
+        <div className="modal-backdrop">
           <div className="modal confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="lab-booking-remove-title">
             <div className="modal-heading">
               <div>
@@ -444,9 +441,7 @@ export function LabBookingsScreen() {
         document.body,
       )}
       {draft && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => {
-          if (!saving && !optionsLoading && event.target === event.currentTarget) setDraft(null)
-        }}>
+        <div className="modal-backdrop">
           <form className="modal form-modal" onSubmit={(event) => void save(event)}>
             <div className="modal-heading">
               <h2>Add lab booking</h2>
@@ -456,7 +451,7 @@ export function LabBookingsScreen() {
               <p className="form-note">The collection time is a request, not a reserved slot. Confirm availability and any home-collection fee with the patient.</p>
               {formError && <div className="alert error" role="alert">{formError}</div>}
               {optionsFailed && <button type="button" className="secondary-button" onClick={() => void openDraft()}>Retry loading options</button>}
-              {optionsLoading ? <p>Loading booking options…</p> : (
+              {optionsLoading ? <LoadingIndicator label="Loading booking options" /> : (
                 <div className="form-grid two-col">
                   <label className="span-2"><span>Patient<span className="required-mark"> *</span></span>
                     <Combobox

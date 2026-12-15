@@ -23,6 +23,7 @@ import {
 import { Combobox, type ComboboxOption } from '../../components/Combobox'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
 import { VoiceDictationTextarea, type DictationAudioField } from '../../components/VoiceDictationTextarea'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { VoiceDictationVitals, type VitalsValues } from '../../components/VoiceDictationVitals'
 import {
   PrescriptionDocument,
@@ -489,7 +490,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
     return () => { active = false }
   }, [appointmentId])
 
-  if (loading) return <div className="empty-state">Loading appointment…</div>
+  if (loading) return <div className="empty-state"><LoadingIndicator label="Loading appointment" /></div>
   if (error) return <div className="alert error page-alert">{error}</div>
   if (!appointment) {
     return (
@@ -686,6 +687,8 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
                   <span>{label}</span>
                   <input
                     aria-label={label}
+                    type={label === 'Blood Pressure' ? 'text' : 'number'}
+                    step={label === 'Blood Pressure' ? undefined : 'any'}
                     value={vitals[label] ?? ''}
                     onChange={(event) => setVitals((current) => ({ ...current, [label]: event.target.value }))}
                   />

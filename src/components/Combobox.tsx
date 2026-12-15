@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 
+import { LoadingIndicator } from './LoadingIndicator'
+
 export type ComboboxOption = { value: string; label: string; searchText?: string }
 
 type ComboboxProps = {
@@ -190,11 +192,9 @@ export function Combobox({
   }
 
   const showValue = open ? query : (selected?.label ?? (allowCustomValue ? value : ''))
-  const emptyHint = loading
-    ? 'Searching…'
-    : normalize(query).length < minQueryLength
-      ? `Type at least ${minQueryLength} characters`
-      : emptyMessage ?? (options.length === 0 ? 'No options' : 'No matches')
+  const emptyHint = normalize(query).length < minQueryLength
+    ? `Type at least ${minQueryLength} characters`
+    : emptyMessage ?? (options.length === 0 ? 'No options' : 'No matches')
 
   return (
     <div className={`combobox${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`} ref={rootRef}>
@@ -257,7 +257,7 @@ export function Combobox({
           style={{ top: box.top, left: box.left, width: box.width }}
         >
           {menuOptions.length === 0 || !canShowOptions ? (
-            <div className="combobox-empty">{emptyHint}</div>
+            <div className="combobox-empty">{loading ? <LoadingIndicator label="Searching options" compact /> : emptyHint}</div>
           ) : menuOptions.map((option, index) => (
             <button
               type="button"

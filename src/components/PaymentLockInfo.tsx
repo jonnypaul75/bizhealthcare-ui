@@ -29,9 +29,7 @@ export function PaymentLockInfo({ number, kind, iconOnly = false }: { number: st
         ) : 'Payment done'}
       </button>
       {open && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) close()
-        }}>
+        <div className="modal-backdrop">
           <section className="modal form-modal payment-lock-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}
             onKeyDown={(event) => { if (event.key === 'Escape') close() }}>
             <div className="modal-heading">

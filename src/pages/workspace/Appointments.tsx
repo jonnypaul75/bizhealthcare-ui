@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { JsonRecord, createRecord, deleteRecord, getDoctorScheduleAvailability, getNextAppointmentNumber, listRecords, updateRecord, type DoctorScheduleAvailability } from '../../api'
 import { ActionIcon } from '../../components/ActionIcon'
 import { Combobox } from '../../components/Combobox'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
 import { PaymentLockInfo } from '../../components/PaymentLockInfo'
@@ -703,7 +704,7 @@ export function AppointmentsScreen() {
             </div>
             <div className="panel-tools">
               {!loading && <span className="count-pill">{followRows.length} {followRows.length === 1 ? 'record' : 'records'}</span>}
-              <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+              <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>{loading ? <LoadingIndicator label="Refreshing appointments" compact /> : 'Refresh'}</button>
             </div>
           </div>
           <div className="follow-tools">
@@ -739,7 +740,7 @@ export function AppointmentsScreen() {
         </section>
       )}
       {draft && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => !saving && event.target === event.currentTarget && closeDraft()}>
+        <div className="modal-backdrop">
           <form className="modal form-modal" onSubmit={(event) => void save(event)}>
             <div className="modal-heading">
               <h2>{editing ? 'Edit appointment' : 'Add appointment'}</h2>
@@ -752,7 +753,7 @@ export function AppointmentsScreen() {
                 <button type="button" className="secondary-button" onClick={() => void generateAppointmentNumber()}>Retry number</button>
               )}
               <div className="form-grid two-col">
-                <label><span>Appointment number<span className="required-mark"> *</span></span><input value={draft.appointmentNumber} placeholder={generatingNumber ? 'Generating…' : 'Assigned automatically'} required readOnly aria-readonly="true" /></label>
+                <label><span>Appointment number<span className="required-mark"> *</span></span><input value={draft.appointmentNumber} maxLength={50} placeholder={generatingNumber ? 'Generating…' : 'Assigned automatically'} required readOnly aria-readonly="true" /></label>
                 <label className="span-2"><span>Patient<span className="required-mark"> *</span></span>
                   <Combobox
                     value={draft.patientId}
@@ -786,8 +787,8 @@ export function AppointmentsScreen() {
                 <label>Source
                   <Combobox value={draft.source} options={numericLookupChoices('appointment.source')} onChange={(next) => setField('source', next)} placeholder="Select source" />
                 </label>
-                <label className="span-2">Collection address<input value={draft.collectionAddress} onChange={(event) => setField('collectionAddress', event.target.value)} /></label>
-                <label className="span-2">Notes<textarea value={draft.notes} onChange={(event) => setField('notes', event.target.value)} /></label>
+                <label className="span-2">Collection address<input value={draft.collectionAddress} maxLength={400} onChange={(event) => setField('collectionAddress', event.target.value)} /></label>
+                <label className="span-2">Notes<textarea value={draft.notes} maxLength={1000} onChange={(event) => setField('notes', event.target.value)} /></label>
               </div>
             </div>
             <div className="modal-actions">
@@ -799,7 +800,7 @@ export function AppointmentsScreen() {
         document.body,
       )}
       {pending && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPending(null)}>
+        <div className="modal-backdrop">
           <div className="modal confirm-dialog" role="alertdialog" aria-labelledby="appointment-remove-title">
             <div className="modal-heading">
               <div>

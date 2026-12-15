@@ -6,6 +6,7 @@ import {
   type DoctorAttendanceMonth,
 } from '../../api'
 import { errorMessage } from '../../format'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import '../../styles/pages/doctor-attendance.css'
 
 function pad(value: number) {
@@ -181,7 +182,7 @@ export function DoctorAttendanceScreen() {
       </div>
 
       {loading && !attendance ? (
-        <div className="panel"><div className="empty-state">Loading attendance…</div></div>
+        <div className="panel"><div className="empty-state"><LoadingIndicator label="Loading attendance" /></div></div>
       ) : (
         <div className="doctor-attendance-lower">
           <section className="doctor-attendance-panel">

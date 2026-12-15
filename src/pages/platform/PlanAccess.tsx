@@ -7,6 +7,7 @@ import {
   type PlatformPlanAccessCatalog,
 } from '../../api'
 import { errorMessage } from '../../format'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import '../../styles/pages/plan-access.css'
 
 function emptyAccess(): PlanAccess {
@@ -106,7 +107,7 @@ export function PlanAccessScreen() {
 
       {error && <div className="alert error page-alert" role="alert">{error}</div>}
       {notice && <div className="alert success page-alert" role="status">{notice}</div>}
-      {loading ? <div className="empty-state">Loading plan access…</div> : !catalog?.plans.length ? (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading plan access" /></div> : !catalog?.plans.length ? (
         <div className="empty-state"><h3>No plans found</h3><p>Create a subscription plan before configuring access.</p></div>
       ) : (
         <>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { SearchIcon } from './SearchIcon'
+import { LoadingIndicator } from './LoadingIndicator'
 import '../styles/datatable.css'
 
 function pageWindow(current: number, total: number): Array<number | 'gap'> {
@@ -114,7 +115,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading = false, emptyTitl
         </div>
         <button className="secondary-button" type="button" onClick={exportCsv}>Export</button>
       </div>
-      {loading ? <div className="empty-state">Loading…</div> : view.length === 0 ? (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading records" /></div> : view.length === 0 ? (
         <div className="empty-state"><h3>{emptyTitle}</h3><p>{emptyCopy}</p></div>
       ) : (
         <div className="data-scroll">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getDoctorPrescriptionLetterhead, type DoctorPrescriptionLetterhead } from '../api'
 import { errorMessage } from '../format'
+import { LoadingIndicator } from './LoadingIndicator'
 import '../styles/doctor-support.css'
 
 export function DoctorSupportScreen() {
@@ -59,7 +60,7 @@ export function DoctorSupportScreen() {
           </p>
 
           {clinicLoading ? (
-            <p className="doctor-support-status">Loading clinic information…</p>
+            <div className="doctor-support-status"><LoadingIndicator label="Loading clinic information" compact /></div>
           ) : clinicError ? (
             <p className="doctor-support-status error" role="alert">{clinicError}</p>
           ) : hasContactInfo ? (

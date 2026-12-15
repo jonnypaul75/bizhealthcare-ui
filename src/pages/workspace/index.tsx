@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getAccessMe } from '../../api'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { isDoctorRole } from '../../doctorNav'
 import { ThemeScreen } from '../Theme'
 import { RecordPanel } from '../../RecordPanel'
@@ -37,7 +38,7 @@ function AppointmentsRoute() {
       .catch(() => { if (active) setDoctor(false) })
     return () => { active = false }
   }, [])
-  if (doctor == null) return <div className="empty-state">Loading…</div>
+  if (doctor == null) return <div className="empty-state"><LoadingIndicator label="Loading workspace" /></div>
   return doctor ? <DoctorAppointmentsScreen /> : <AppointmentsScreen />
 }
 

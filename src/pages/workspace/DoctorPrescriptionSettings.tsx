@@ -17,6 +17,7 @@ import {
   type PrescriptionDocumentData,
 } from '../../components/PrescriptionPdf'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { Toast, type ToastTone } from '../../components/Toast'
 import { errorMessage } from '../../format'
 import { lookupLabel } from '../../lookups'
@@ -248,7 +249,7 @@ export function DoctorPrescriptionSettingsScreen() {
       )}
 
       {loading ? (
-        <div className="panel"><div className="empty-state">Loading prescription settings…</div></div>
+        <div className="panel"><div className="empty-state"><LoadingIndicator label="Loading prescription settings" /></div></div>
       ) : (
         <div className="doctor-rx-settings-grid">
           <div className="doctor-rx-settings-controls">

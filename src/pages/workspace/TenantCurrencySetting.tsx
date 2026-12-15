@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createRecord, JsonRecord, listRecords, updateRecord } from '../../api'
 import { errorMessage } from '../../format'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { lookupChoices, lookupDefault, normalizeCurrencyCode, setTenantCurrencyCode } from '../../lookups'
 
 const currencySettingKey = 'CurrencyCode'
@@ -88,7 +89,7 @@ export function TenantCurrencySetting({ onSaved }: { onSaved: () => void }) {
               {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
             <button className="primary-button" type="submit" disabled={loading || saving}>
-              {saving ? 'Saving…' : loading ? 'Loading…' : 'Save currency'}
+              {saving ? 'Saving…' : loading ? <LoadingIndicator label="Loading currency" compact /> : 'Save currency'}
             </button>
           </div>
         </div>

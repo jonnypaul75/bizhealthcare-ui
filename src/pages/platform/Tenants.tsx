@@ -3,6 +3,7 @@ import { JsonRecord, PlatformTenantInput, createPlatformTenant, updatePlatformTe
 import { errorMessage, formatDay, initials, money, text } from '../../format'
 import { Combobox } from '../../components/Combobox'
 import { DataTable, type DataColumn } from '../../components/DataTable'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { useRoute } from '../../routing'
 import { lookupChoices, lookupLabel, lookupStatusClass } from '../../lookups'
 import { Directory, currentSubscription, raw, useRows } from './support'
@@ -84,9 +85,9 @@ export function TenantsScreen() {
         <form className="editor" onSubmit={(event) => void save(event)}>
           {formError && <div className="alert error">{formError}</div>}
           <div className="form-grid two-col">
-            <label>Clinic name<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required /></label>
-            <label>Subdomain<input value={draft.subdomain} onChange={(event) => setDraft({ ...draft, subdomain: event.target.value })} placeholder="ashford-Health-Care" required /></label>
-            <label>Contact email<input type="email" value={draft.contactEmail} onChange={(event) => setDraft({ ...draft, contactEmail: event.target.value })} required /></label>
+            <label>Clinic name<input value={draft.name} maxLength={200} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required /></label>
+            <label>Subdomain<input value={draft.subdomain} maxLength={100} onChange={(event) => setDraft({ ...draft, subdomain: event.target.value })} placeholder="ashford-Health-Care" required /></label>
+            <label>Contact email<input type="email" value={draft.contactEmail} maxLength={256} onChange={(event) => setDraft({ ...draft, contactEmail: event.target.value })} required /></label>
             <label>Status
               <Combobox value={draft.status} options={lookupChoices('tenant.status')} onChange={(next) => setDraft({ ...draft, status: next })} placeholder="Select status" />
             </label>
@@ -110,7 +111,7 @@ export function TenantsScreen() {
         </form>
       )}
       {error && <div className="alert error page-alert">{error}</div>}
-      {records.loading ? <div className="empty-state">Loading…</div> : tenants.length === 0 ? (
+      {records.loading ? <div className="empty-state"><LoadingIndicator label="Loading clinics" /></div> : tenants.length === 0 ? (
         <div className="empty-state"><h3>No tenants yet</h3><p>Add a clinic and place it on a plan.</p></div>
       ) : (
         <div className="contact-list">

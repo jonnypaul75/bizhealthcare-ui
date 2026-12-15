@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { initials, money, text } from '../../format'
 import { useRoute } from '../../routing'
 import { lookupKind, lookupLabel, lookupRows, lookupStatusClass } from '../../lookups'
@@ -60,15 +61,15 @@ export function OverviewScreen() {
       </header>
       {error && <div className="alert error page-alert">{error}</div>}
       <section className="metrics dash-metrics">
-        <Metric icon="◎" label="Organisations" value={loading ? '…' : clinics.length} hint={`${activeFirms} active`} onClick={() => navigate('/platform/tenants')} />
-        <Metric icon="◈" label="Live plans" value={loading ? '…' : plans.rows.filter((row) => row.isActive === true).length} hint="Ready for clinics" onClick={() => navigate('/platform/plans')} />
-        <Metric icon="▤" label="Subscriptions" value={loading ? '…' : liveSubs.length} hint={`${subscriptions.rows.length} in total`} onClick={() => navigate('/platform/subscriptions')} />
-        <Metric icon="▧" label="Collected" value={loading ? '…' : money(collected)} hint={loading ? 'Loading' : `${money(monthly)} / month listed`} onClick={() => navigate('/platform/invoices')} />
+        <Metric icon="◎" label="Organisations" value={loading ? <LoadingIndicator label="Loading organisations" compact /> : clinics.length} hint={`${activeFirms} active`} onClick={() => navigate('/platform/tenants')} />
+        <Metric icon="◈" label="Live plans" value={loading ? <LoadingIndicator label="Loading plans" compact /> : plans.rows.filter((row) => row.isActive === true).length} hint="Ready for clinics" onClick={() => navigate('/platform/plans')} />
+        <Metric icon="▤" label="Subscriptions" value={loading ? <LoadingIndicator label="Loading subscriptions" compact /> : liveSubs.length} hint={`${subscriptions.rows.length} in total`} onClick={() => navigate('/platform/subscriptions')} />
+        <Metric icon="▧" label="Collected" value={loading ? <LoadingIndicator label="Loading collected total" compact /> : money(collected)} hint={loading ? '' : `${money(monthly)} / month listed`} onClick={() => navigate('/platform/invoices')} />
       </section>
       <section className="dash-grid dash-pair">
         <section className="panel">
           <div className="panel-heading"><div><h2>Organisation status</h2><p>How clinics stand right now.</p></div></div>
-          {loading ? <div className="empty-state">Loading chart…</div> : (
+          {loading ? <div className="empty-state"><LoadingIndicator label="Loading chart" /></div> : (
             <div className="ring-layout">
               <Ring parts={statuses} />
               <div className="ring-legend">
@@ -81,7 +82,7 @@ export function OverviewScreen() {
         </section>
         <section className="panel">
           <div className="panel-heading"><div><h2>Clinics by plan</h2><p>Active and trialing subscriptions.</p></div></div>
-          {loading ? <div className="empty-state">Loading chart…</div> : plansBars.length === 0 ? <div className="empty-state">No active plans yet.</div> : (
+          {loading ? <div className="empty-state"><LoadingIndicator label="Loading chart" /></div> : plansBars.length === 0 ? <div className="empty-state">No active plans yet.</div> : (
             <Bars rows={plansBars} peak={planPeak} />
           )}
         </section>
@@ -89,11 +90,11 @@ export function OverviewScreen() {
       <section className="dash-grid">
         <section className="panel">
           <div className="panel-heading"><div><h2>Subscription health</h2><p>Every subscription, by status.</p></div></div>
-          {loading ? <div className="empty-state">Loading chart…</div> : <Bars rows={subBars} peak={subPeak} />}
+          {loading ? <div className="empty-state"><LoadingIndicator label="Loading chart" /></div> : <Bars rows={subBars} peak={subPeak} />}
         </section>
         <section className="panel bill-panel">
           <div className="panel-heading"><div><h2>Billing</h2><p>Invoices raised for clinic plans.</p></div></div>
-          {loading ? <div className="empty-state">Loading chart…</div> : (
+          {loading ? <div className="empty-state"><LoadingIndicator label="Loading chart" /></div> : (
             <>
               <div className="stack" aria-hidden="true">
                 <i style={{ width: share(paid.length, invoices.rows.length), background: 'var(--chart-2)' }} />
@@ -111,7 +112,7 @@ export function OverviewScreen() {
       </section>
       <section className="panel">
         <div className="panel-heading"><div><h2>Recent organisations</h2><p>A quick look at the clinics on the platform.</p></div></div>
-        {loading ? <div className="empty-state">Loading…</div> : recent.length === 0 ? <div className="empty-state">No clinics yet.</div> : (
+        {loading ? <div className="empty-state"><LoadingIndicator label="Loading clinics" /></div> : recent.length === 0 ? <div className="empty-state">No clinics yet.</div> : (
           <div className="contact-list">
             {recent.map((clinic) => {
               const subscription = currentSubscription(subscriptions.rows, clinic.tenantId)
@@ -134,7 +135,7 @@ export function OverviewScreen() {
   )
 }
 
-function Metric({ icon, label, value, hint, onClick }: { icon: string; label: string; value: string | number; hint: string; onClick: () => void }) {
+function Metric({ icon, label, value, hint, onClick }: { icon: string; label: string; value: ReactNode; hint: string; onClick: () => void }) {
   return (
     <button className="metric metric-link" type="button" onClick={onClick}>
       <div className="metric-icon">{icon}</div>

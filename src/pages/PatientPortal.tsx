@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { API_URL } from '../api'
+import { LoadingIndicator } from '../components/LoadingIndicator'
 import { errorMessage } from '../format'
 import '../styles/pages/patient-portal.css'
 import '../styles/pages/invoice-queue.css'
@@ -534,10 +535,10 @@ export function PatientPortal() {
                   </div>
                 </div>
               )}
-              {!records && <h1>Loading your records…</h1>}
+              {!records && <h1><LoadingIndicator label="Loading your records" /></h1>}
             </section>
             {error && <div className="alert error" role="alert">{error}</div>}
-            {busy || !records ? <div className="patient-portal-empty">Loading your records…</div> : (
+            {busy || !records ? <div className="patient-portal-empty"><LoadingIndicator label="Loading your records" /></div> : (
               <div className="patient-portal-sections">
                 <section className="patient-portal-card">
                   <h2>Appointments</h2>
@@ -649,10 +650,10 @@ export function PatientPortal() {
                                     <span className="patient-portal-file-icon" aria-hidden="true">PDF</span>
                                     <span className="patient-portal-pdf-copy">
                                       <strong>Invoice PDF</strong>
-                                      <small>{invoiceDownloadingId === invoice.invoiceId ? 'Loading saved invoice…' : 'Download saved invoice'}</small>
+                                      <small>{invoiceDownloadingId === invoice.invoiceId ? <LoadingIndicator label="Loading saved invoice" compact /> : 'Download saved invoice'}</small>
                                     </span>
                                     <span className="patient-portal-pdf-action">
-                                      {invoiceDownloadingId === invoice.invoiceId ? 'Loading…' : 'Download'}
+                                      {invoiceDownloadingId === invoice.invoiceId ? <LoadingIndicator label="Downloading invoice" compact /> : 'Download'}
                                     </span>
                                   </button>
                                   {invoiceDownloadError?.invoiceId === invoice.invoiceId && (
@@ -712,7 +713,7 @@ export function PatientPortal() {
 
             {!hasTenant && (
               <label>Clinic ID
-                <input value={tenantId} onChange={(event) => updateTenantId(event.target.value)} placeholder="Enter the clinic ID from your portal link" required />
+                <input value={tenantId} maxLength={36} onChange={(event) => updateTenantId(event.target.value)} placeholder="Enter the clinic ID from your portal link" required />
               </label>
             )}
             {mode === 'login' && (

@@ -2,6 +2,7 @@ import '../../styles/pages/plan-modules.css'
 import { useEffect, useMemo, useState } from 'react'
 import { CatalogModule, PlanModuleLink, getModules, getPlanModules, setPlanModule } from '../../api'
 import { Combobox } from '../../components/Combobox'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { errorMessage, text } from '../../format'
 import { compareActiveThenName, useFlipMove } from '../../hooks/useFlipMove'
 import { useRows } from './support'
@@ -118,7 +119,7 @@ export function PlanModulesScreen() {
           <span className="count-pill">{included.filter((id) => activeIds.has(id)).length} included</span>
         </div>
         {loadError && <div className="alert error page-alert">{loadError}</div>}
-        {loading || plans.loading ? <div className="empty-state">Loading plans and modules…</div> : !selected || modules.length === 0 ? (
+        {loading || plans.loading ? <div className="empty-state"><LoadingIndicator label="Loading plans and modules" /></div> : !selected || modules.length === 0 ? (
           <div className="empty-state"><h3>Nothing to map</h3><p>Add an active plan and a module before assigning them.</p></div>
         ) : (
           <div className="module-card-grid">

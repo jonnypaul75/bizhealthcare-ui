@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { DoctorPrescriptionListRecord, JsonRecord, listDoctorPrescriptions, listRecords } from '../../api'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { errorMessage, money } from '../../format'
 import { lookupLabel, lookupValues } from '../../lookups'
 
@@ -159,7 +160,7 @@ export function DoctorReportsScreen() {
           <p>Your appointment activity and consultation fee overview.</p>
         </div>
         <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>
-          {loading ? 'Refreshing…' : 'Refresh'}
+          {loading ? <LoadingIndicator label="Refreshing reports" compact /> : 'Refresh'}
         </button>
       </section>
 
@@ -186,7 +187,7 @@ export function DoctorReportsScreen() {
               <p>Last 30 days · each series uses its own scale</p>
             </div>
           </div>
-          {loading ? <div className="empty-state">Loading report data…</div> : (
+          {loading ? <div className="empty-state"><LoadingIndicator label="Loading report data" /></div> : (
             <div className="bar-chart">
               <div className="chart-legend">
                 <span><i className="swatch" style={{ background: 'var(--chart-4)' }} />Appointments</span>
@@ -225,7 +226,7 @@ export function DoctorReportsScreen() {
               <p>Online visits compared with offline visits</p>
             </div>
           </div>
-          {loading ? <div className="empty-state">Loading report data…</div> : (
+          {loading ? <div className="empty-state"><LoadingIndicator label="Loading report data" /></div> : (
             <div className="ring-layout">
               <svg className="ring" viewBox="0 0 140 140" role="img" aria-label={`Appointment types: ${appointments.length - onlineAppointments} offline, ${onlineAppointments} online`}>
                 <circle cx="70" cy="70" r="54" fill="none" stroke="var(--surface-2)" strokeWidth="14" />

@@ -16,6 +16,7 @@ import {
   type TenantFeatureAccess,
 } from '../../api'
 import { isDoctorRole } from '../../doctorNav'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { buildAppointmentPrescriptionDocumentData } from '../../components/appointmentPrescriptionDocumentData'
 import { PrescriptionDocument, PrescriptionPdfDownloadButton, type PrescriptionDocumentData } from '../../components/PrescriptionPdf'
 import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
@@ -164,7 +165,7 @@ export function PatientAppointmentPrescription({ appointment, patient, doctor, d
       {expanded && (
         <section className="doctor-profile-prescription-panel" id={panelId}>
           {loading ? (
-            <div className="empty-state">Loading prescription…</div>
+            <div className="empty-state"><LoadingIndicator label="Loading prescription" /></div>
           ) : error ? (
             <div className="alert error" role="alert">Could not load prescription: {error}</div>
           ) : !prescription ? (

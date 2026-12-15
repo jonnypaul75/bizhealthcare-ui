@@ -8,6 +8,7 @@ import {
   type TenantRolePageAccess,
 } from '../../api'
 import { errorMessage } from '../../format'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import '../../styles/pages/tenant-page-access.css'
 
 export function TenantPageAccessScreen() {
@@ -148,7 +149,7 @@ export function TenantPageAccessScreen() {
       {error && <div className="alert error page-alert" role="alert">{error}</div>}
       {notice && <div className="alert success page-alert" role="status">{notice}</div>}
 
-      {loadingTenants ? <div className="empty-state">Loading clinics…</div> : tenants.length === 0 ? (
+      {loadingTenants ? <div className="empty-state"><LoadingIndicator label="Loading clinics" /></div> : tenants.length === 0 ? (
         <div className="empty-state"><h3>No clinics found</h3><p>Create a clinic before configuring its role access.</p></div>
       ) : (
         <>
@@ -164,7 +165,7 @@ export function TenantPageAccessScreen() {
                 <div className="tenant-page-access-selected-tenant">
                   <div>
                     <strong>{selectedTenant?.name ?? tenantId}</strong>
-                    <small>Plan: {access?.tenantId === tenantId ? access.planName ?? 'No active plan' : loadingAccess ? 'Loading…' : 'Unavailable'}</small>
+                    <small>Plan: {access?.tenantId === tenantId ? access.planName ?? 'No active plan' : loadingAccess ? <LoadingIndicator label="Loading plan" compact /> : 'Unavailable'}</small>
                   </div>
                   <button className="secondary-button" type="button" onClick={() => setTenantId('')}>Change tenant</button>
                 </div>
@@ -219,7 +220,7 @@ export function TenantPageAccessScreen() {
             </div>
           </section>
 
-          {loadingAccess ? <div className="empty-state">Loading tenant access…</div> : !tenantId ? (
+          {loadingAccess ? <div className="empty-state"><LoadingIndicator label="Loading tenant access" /></div> : !tenantId ? (
             <div className="empty-state"><h3>Select a tenant first</h3><p>Role page access will appear after you choose a tenant.</p></div>
           ) : !access ? (
             <div className="empty-state"><h3>Role access unavailable</h3><p>Choose another clinic or reload.</p></div>

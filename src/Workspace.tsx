@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { JsonRecord, MenuItem, getAccessMe, getMenu, getSessionProfile, getTenantFeatureAccess, getTenants, listRecords } from './api'
 import { AppShell, type NavSection } from './components/AppShell'
+import { LoadingIndicator } from './components/LoadingIndicator'
 import { doctorMenuFlat, doctorNavSections, isDoctorRole, myProfileMenuItem, mySupportMenuItem, myThemeMenuItem } from './doctorNav'
 import { errorMessage } from './format'
 import { normalizeCurrencyCode, setTenantCurrencyCode, subscribeTenantCurrency } from './lookups'
@@ -338,7 +339,7 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
 
   return (
     <AppShell consoleName={clinic || 'Workspace'} sections={sections} profileName={profile.name || profile.email || 'Your account'} profileHint={roleHint} searchPlaceholder={doctorMode ? 'Search patients, prescriptions…' : 'Search menu'} onLogout={onLogout}>
-      {loading ? <div className="empty-state">Loading…</div> : menuError ? <div className="alert error page-alert">{menuError}</div> : current || doctorExtra || builderOpen ? <WorkspacePage path={path} doctorMode={doctorMode} receptionistReadOnly={receptionistReadOnly} /> : (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading workspace" /></div> : menuError ? <div className="alert error page-alert">{menuError}</div> : current || doctorExtra || builderOpen ? <WorkspacePage path={path} doctorMode={doctorMode} receptionistReadOnly={receptionistReadOnly} /> : (
         <section className="panel">
           <div className="empty-state">
             <h3>You do not have access to this page</h3>

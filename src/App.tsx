@@ -1,6 +1,7 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react'
 import { getSessionKind, getTheme, hasLiveAccessToken, hasStoredSession, login, logout, onSessionExpired, platformLogin, register, restoreSession, saveTheme, verifyEmail } from './api'
 import { errorMessage } from './format'
+import { LoadingIndicator } from './components/LoadingIndicator'
 import { LookupGate } from './components/LookupGate'
 import { PlatformConsole } from './PlatformConsole'
 import { applyTheme, setThemePersist } from './theme'
@@ -177,7 +178,7 @@ export default function App() {
   if (restoring) {
     return (
       <main className="auth-shell">
-        <section className="auth-card-wrap"><p className="form-note">Signing you back in…</p></section>
+        <section className="auth-card-wrap"><LoadingIndicator label="Signing you back in" /></section>
       </main>
     )
   }
@@ -207,11 +208,11 @@ export default function App() {
             {notice && <p className="form-note">{notice}</p>}
             {authMode === 'register' && !awaitingEmailVerification && (
               <div className="form-grid two-col">
-                <label>First name<input value={firstName} onChange={(event) => setFirstName(event.target.value)} required /></label>
-                <label>Last name<input value={lastName} onChange={(event) => setLastName(event.target.value)} required /></label>
+                <label>First name<input value={firstName} maxLength={100} onChange={(event) => setFirstName(event.target.value)} required /></label>
+                <label>Last name<input value={lastName} maxLength={100} onChange={(event) => setLastName(event.target.value)} required /></label>
               </div>
             )}
-            {authMode !== 'platform' && !awaitingEmailVerification && <label>Tenant ID<input value={tenantId} onChange={(event) => setTenantId(event.target.value)} placeholder="00000000-0000-0000-0000-000000000000" required /></label>}
+            {authMode !== 'platform' && !awaitingEmailVerification && <label>Tenant ID<input value={tenantId} maxLength={36} onChange={(event) => setTenantId(event.target.value)} placeholder="00000000-0000-0000-0000-000000000000" required /></label>}
             {authMode === 'register' && awaitingEmailVerification ? (
               <>
                 <p className="form-note">Enter the 6-digit verification code sent to {email}.</p>
@@ -219,7 +220,7 @@ export default function App() {
               </>
             ) : (
               <>
-                <label>{authMode === 'platform' ? 'Email or username' : 'Email address'}<input type={authMode === 'platform' ? 'text' : 'email'} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={authMode === 'platform' ? 'superadmin' : 'you@clinic.com'} autoComplete={authMode === 'platform' ? 'username' : 'email'} maxLength={authMode === 'platform' ? undefined : 256} required /></label>
+                <label>{authMode === 'platform' ? 'Email or username' : 'Email address'}<input type={authMode === 'platform' ? 'text' : 'email'} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={authMode === 'platform' ? 'superadmin' : 'you@clinic.com'} autoComplete={authMode === 'platform' ? 'username' : 'email'} maxLength={256} required /></label>
                 <label>
                   Password
                   <span className="password-wrap">
@@ -243,7 +244,7 @@ export default function App() {
                 </label>
               </>
             )}
-            <button className="primary-button full-width" disabled={loading}>{loading ? 'Please wait…' : awaitingEmailVerification ? 'Verify email' : authMode === 'register' ? 'Create account' : 'Sign in'}<span>→</span></button>
+            <button className="primary-button full-width" disabled={loading}>{loading ? <LoadingIndicator label="Signing in" compact /> : <>{awaitingEmailVerification ? 'Verify email' : authMode === 'register' ? 'Create account' : 'Sign in'}<span>→</span></>}</button>
             {authMode === 'platform' ? (
               <p className="auth-switch">Clinic workspace? <button type="button" onClick={() => switchMode('login')}>Sign in</button></p>
             ) : awaitingEmailVerification ? (

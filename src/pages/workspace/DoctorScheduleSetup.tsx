@@ -16,6 +16,7 @@ import {
   type DoctorWeeklyUnavailableSlot,
 } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { Toast, type ToastTone } from '../../components/Toast'
 import { errorMessage } from '../../format'
 import { generateAppointmentSlots } from '../../schedule'
@@ -388,7 +389,7 @@ export function DoctorScheduleSetupScreen() {
           <p>Set your recurring hours and make appointment booking fit your clinic routine.</p>
         </div>
         <button type="button" className="secondary-button" onClick={() => void loadSchedule()} disabled={loading || saving}>
-          {loading ? 'Loading…' : 'Reload'}
+          {loading ? <LoadingIndicator label="Reloading schedule" compact /> : 'Reload'}
         </button>
       </header>
 
@@ -475,7 +476,7 @@ export function DoctorScheduleSetupScreen() {
             </section>
 
             {loading ? (
-              <div className="empty-state">Loading your saved schedule…</div>
+              <div className="empty-state"><LoadingIndicator label="Loading your saved schedule" /></div>
             ) : (
               <section className="doctor-schedule-selected-day">
                 <div className="doctor-schedule-selected-day-head">
@@ -587,7 +588,7 @@ export function DoctorScheduleSetupScreen() {
               <button type="submit" className="primary-button" disabled={saving}>{saving ? 'Saving…' : 'Block date'}</button>
             </form>
 
-            {loading ? <div className="empty-state">Loading blocked dates…</div> : blockedDates.length === 0 ? (
+            {loading ? <div className="empty-state"><LoadingIndicator label="Loading blocked dates" /></div> : blockedDates.length === 0 ? (
               <div className="doctor-schedule-empty">
                 <strong>No blocked dates yet</strong>
                 <p>Add leave or closure dates here. Your regular weekly hours will stay unchanged.</p>
@@ -635,7 +636,7 @@ export function DoctorScheduleSetupScreen() {
             </div>
 
             {loading || loadingDateSlots ? (
-              <div className="empty-state">Loading appointment slots…</div>
+              <div className="empty-state"><LoadingIndicator label="Loading appointment slots" /></div>
             ) : selectedDateIsBlocked ? (
               <div className="doctor-schedule-empty">
                 <strong>This date is blocked for the full day</strong>
@@ -858,7 +859,7 @@ function ScheduleCalendar({ weekly, blockedDates, effectiveFrom, effectiveThroug
       </div>
 
       {loading ? (
-        <div className="empty-state">Loading your calendar…</div>
+        <div className="empty-state"><LoadingIndicator label="Loading your calendar" /></div>
       ) : (
         <>
           {blockedSlotsError && <p className="doctor-schedule-calendar-error" role="alert">Could not load blocked time slots: {blockedSlotsError}</p>}
@@ -981,7 +982,7 @@ function ScheduleCalendar({ weekly, blockedDates, effectiveFrom, effectiveThroug
             </header>
 
             {loadingBlockedSlots ? (
-              <div className="empty-state">Loading appointment slots…</div>
+              <div className="empty-state"><LoadingIndicator label="Loading appointment slots" /></div>
             ) : blockedSlotsError ? (
               <p className="doctor-schedule-calendar-error" role="alert">Could not load blocked time slots: {blockedSlotsError}</p>
             ) : dateSlotError ? (

@@ -5,6 +5,7 @@ import { ActionIcon } from '../../components/ActionIcon'
 import { AadhaarScannerCamera } from '../../components/AadhaarScannerCamera'
 import { Combobox } from '../../components/Combobox'
 import { DataTable, type DataColumn } from '../../components/DataTable'
+import { databaseTextMaxLength } from '../../databaseTextLimits'
 import { Toast, type ToastTone } from '../../components/Toast'
 import { dayValue, errorMessage, formatDay, text } from '../../format'
 import { lookupChoices, lookupDefault, lookupLabel, lookupStatusClass, lookupSuccess, lookupText } from '../../lookups'
@@ -26,6 +27,7 @@ type Draft = {
   email: string
   addressLine1: string
   city: string
+  postalCode: string
   status: string
   notes: string
 }
@@ -98,6 +100,7 @@ function emptyDraft(): Draft {
     email: '',
     addressLine1: '',
     city: '',
+    postalCode: '',
     status: lookupDefault('patient.status'),
     notes: '',
   }
@@ -315,6 +318,7 @@ export function PatientsScreen() {
       email: fieldText(row.email),
       addressLine1: fieldText(row.addressLine1),
       city: fieldText(row.city),
+      postalCode: fieldText(row.postalCode),
       status: fieldText(row.status) || lookupDefault('patient.status'),
       notes: fieldText(row.notes),
     })
@@ -509,6 +513,7 @@ export function PatientsScreen() {
       email,
       addressLine1: draft.addressLine1 || null,
       city: draft.city || null,
+      postalCode: draft.postalCode || null,
       preferredBranchId: editing?.preferredBranchId ?? null,
       status: Number(draft.status),
       notes: draft.notes || null,
@@ -552,9 +557,11 @@ export function PatientsScreen() {
   }
 
   function setField<K extends keyof Draft>(key: K, value: Draft[K]) {
+    const maxLength = databaseTextMaxLength('/api/Patients', key)
+    const nextValue = typeof value === 'string' && maxLength ? value.slice(0, maxLength) as Draft[K] : value
     setDraft((current) => {
       if (!current) return current
-      const next = { ...current, [key]: value }
+      const next = { ...current, [key]: nextValue }
       if (key === 'firstName' || key === 'lastName') {
         const previousName = [current.firstName, current.lastName].filter(Boolean).join(' ')
         const nextName = [next.firstName, next.lastName].filter(Boolean).join(' ')
@@ -595,7 +602,7 @@ export function PatientsScreen() {
         />
       </section>
       {draft && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => !generatingNumber && !saving && event.target === event.currentTarget && closeDraft()}>
+        <div className="modal-backdrop">
           <form className="modal form-modal" onSubmit={(event) => void save(event)}>
             <div className="modal-heading">
               <h2>{editing ? 'Edit patient' : 'Add patient'}</h2>
@@ -732,10 +739,10 @@ export function PatientsScreen() {
                   )}
                 </section>
               )}
-              <label><span>Patient number<span className="required-mark"> *</span></span><input name="patientNumber" value={draft.patientNumber} placeholder={generatingNumber ? 'Generating…' : 'Assigned automatically'} required readOnly aria-readonly="true" /></label>
-              <label><span>First name<span className="required-mark"> *</span></span><input name="firstName" value={draft.firstName} required onChange={(event) => setField('firstName', event.target.value)} /></label>
-              <label>Last name<input value={draft.lastName} onChange={(event) => setField('lastName', event.target.value)} /></label>
-              <label className="span-2"><span>Display name<span className="required-mark"> *</span></span><input name="displayName" value={draft.displayName} placeholder="How the chart should read" required onChange={(event) => setField('displayName', event.target.value)} /></label>
+              <label><span>Patient number<span className="required-mark"> *</span></span><input name="patientNumber" value={draft.patientNumber} maxLength={50} placeholder={generatingNumber ? 'Generating…' : 'Assigned automatically'} required readOnly aria-readonly="true" /></label>
+              <label><span>First name<span className="required-mark"> *</span></span><input name="firstName" value={draft.firstName} maxLength={100} required onChange={(event) => setField('firstName', event.target.value)} /></label>
+              <label>Last name<input value={draft.lastName} maxLength={100} onChange={(event) => setField('lastName', event.target.value)} /></label>
+              <label className="span-2"><span>Display name<span className="required-mark"> *</span></span><input name="displayName" value={draft.displayName} maxLength={250} placeholder="How the chart should read" required onChange={(event) => setField('displayName', event.target.value)} /></label>
               <label><span>Date of birth<span className="required-mark"> *</span></span><input name="dateOfBirth" type="date" value={draft.dateOfBirth} required onChange={(event) => setField('dateOfBirth', event.target.value)} /></label>
               <label>Sex
                 <Combobox value={draft.sex} options={lookupChoices('patient.sex')} onChange={(next) => setField('sex', next)} placeholder="Select sex" />
@@ -749,16 +756,17 @@ export function PatientsScreen() {
                   onChange={(next) => setField('bloodGroup', next)}
                 />
               </label>
-              <label>Allergies<input value={draft.allergies} onChange={(event) => setField('allergies', event.target.value)} /></label>
-              <label>Chronic conditions<input value={draft.chronicConditions} onChange={(event) => setField('chronicConditions', event.target.value)} /></label>
+              <label>Allergies<input value={draft.allergies} maxLength={500} onChange={(event) => setField('allergies', event.target.value)} /></label>
+              <label>Chronic conditions<input value={draft.chronicConditions} maxLength={500} onChange={(event) => setField('chronicConditions', event.target.value)} /></label>
               <label><span>Phone (10 digits)<span className="required-mark"> *</span></span><input type="tel" name="phone" value={draft.phone} required maxLength={10} pattern="[0-9]{10}" title="Enter a 10-digit mobile number." onChange={(event) => setField('phone', event.target.value)} /></label>
               <label><span>Email<span className="required-mark"> *</span></span><input type="email" name="email" value={draft.email} required maxLength={256} title="Enter a valid email address." onChange={(event) => setField('email', event.target.value)} /></label>
               <label className="span-2">Address<textarea rows={3} maxLength={200} value={draft.addressLine1} onChange={(event) => setField('addressLine1', event.target.value)} /></label>
-              <label>City<input value={draft.city} onChange={(event) => setField('city', event.target.value)} /></label>
+              <label>City<input value={draft.city} maxLength={100} onChange={(event) => setField('city', event.target.value)} /></label>
+              <label>Pincode<input type="text" inputMode="numeric" value={draft.postalCode} maxLength={20} onChange={(event) => setField('postalCode', event.target.value)} /></label>
               <label>Status
                 <Combobox value={draft.status} options={lookupChoices('patient.status')} onChange={(next) => setField('status', next)} placeholder="Select status" />
               </label>
-              <label className="span-2">Notes<textarea value={draft.notes} onChange={(event) => setField('notes', event.target.value)} /></label>
+              <label className="span-2">Notes<textarea value={draft.notes} maxLength={1000} onChange={(event) => setField('notes', event.target.value)} /></label>
             </div>
             </div>
             <div className="modal-actions">
@@ -770,7 +778,7 @@ export function PatientsScreen() {
         document.body,
       )}
       {profileId != null && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileId(null) }}>
+        <div className="modal-backdrop">
           <div
             className="modal form-modal doctor-profile-modal"
             role="dialog"
@@ -799,7 +807,7 @@ export function PatientsScreen() {
         document.body,
       )}
       {whatsAppPatient && createPortal(
-        <div className="modal-backdrop patient-whatsapp-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setWhatsAppPatient(null) }}>
+        <div className="modal-backdrop patient-whatsapp-backdrop">
           <div
             className="patient-whatsapp-dialog"
             role="dialog"
@@ -829,7 +837,7 @@ export function PatientsScreen() {
         document.body,
       )}
       {pending && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPending(null)}>
+        <div className="modal-backdrop">
           <div className="modal confirm-dialog" role="alertdialog" aria-labelledby="patient-remove-title">
             <div className="modal-heading">
               <div>

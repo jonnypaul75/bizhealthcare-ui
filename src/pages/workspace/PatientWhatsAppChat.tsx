@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { getWhatsAppMedia, getWhatsAppMessages, sendWhatsAppMedia, sendWhatsAppMessage, type WhatsAppMessage } from '../../api'
 import { errorMessage } from '../../format'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import '../../styles/pages/whatsapp-chat.css'
 
 function formatMessageTime(value: string) {
@@ -56,7 +57,7 @@ function Attachment({ patientId, message }: { patientId: number; message: WhatsA
 
   return (
     <div ref={attachmentRef} className="patient-whatsapp-attachment">
-      {!url && !error && <span>Loading attachment…</span>}
+      {!url && !error && <LoadingIndicator label="Loading attachment" compact />}
       {url && message.mediaType?.startsWith('audio/') && <audio controls src={url}>Your browser cannot play this audio.</audio>}
       {url && message.mediaType?.startsWith('video/') && <video controls preload="metadata" src={url}>Your browser cannot play this video.</video>}
       {url && <a href={url} target="_blank" rel="noopener noreferrer" download={message.mediaType === 'application/pdf' ? undefined : (message.mediaFileName || 'attachment')}>{message.mediaType === 'application/pdf' ? 'Open PDF' : 'Download attachment'}</a>}
@@ -194,7 +195,7 @@ export function PatientWhatsAppChat({
               keepAtBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80
             }}
           >
-            {loading ? <div className="patient-whatsapp-empty">Loading conversation…</div> : messages.length === 0 ? (
+            {loading ? <div className="patient-whatsapp-empty"><LoadingIndicator label="Loading conversation" /></div> : messages.length === 0 ? (
               <div className="patient-whatsapp-empty">No WhatsApp messages yet. Send an approved template to start the conversation.</div>
             ) : messages.map((message) => (
               <article key={message.patientMessageId} className={`patient-whatsapp-message${message.direction === 2 ? ' outgoing' : ' incoming'}`}>

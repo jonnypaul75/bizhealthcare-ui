@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getModules, setModuleActive, type CatalogModule } from '../../api'
 import { SearchIcon } from '../../components/SearchIcon'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { Toast, type ToastTone } from '../../components/Toast'
 import { errorMessage } from '../../format'
 import { compareActiveThenName, useFlipMove } from '../../hooks/useFlipMove'
@@ -103,7 +104,7 @@ export function ModulesScreen() {
       </header>
       {error && <div className="alert error page-alert">{error}</div>}
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
-      {loading ? <div className="empty-state">Loading modules…</div> : modules.length === 0 ? (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading modules" /></div> : modules.length === 0 ? (
         <div className="empty-state"><h3>No modules yet</h3><p>Active modules appear in each clinic’s menu.</p></div>
       ) : (
         <>

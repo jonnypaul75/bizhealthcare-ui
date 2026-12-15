@@ -11,6 +11,7 @@ import {
   type TenantSummary,
 } from '../../api'
 import { Toast } from '../../components/Toast'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import {
   assistantWidgetAssetVersion,
   createAssistantWidgetEmbedSnippet,
@@ -278,7 +279,7 @@ export function AiAssistantScreen({ platformAdmin = false }: { platformAdmin?: b
           {notice && <Toast key={notice} message={notice} tone="ok" onClose={() => setNotice('')} />}
           {loading || !settings ? (
             <p className="ai-assistant-loading">
-              {loading ? 'Loading clinic settings…' : platformAdmin && !tenants.length ? 'No clinics are available to configure.' : 'Settings are unavailable.'}
+              {loading ? <LoadingIndicator label="Loading clinic settings" compact /> : platformAdmin && !tenants.length ? 'No clinics are available to configure.' : 'Settings are unavailable.'}
             </p>
           ) : (
             <>
@@ -591,7 +592,7 @@ export function AiAssistantScreen({ platformAdmin = false }: { platformAdmin?: b
           </div>
           <div className="ai-assistant-preview-stage">
             {loading ? (
-              <p className="ai-assistant-preview-message">Loading widget settings…</p>
+              <p className="ai-assistant-preview-message"><LoadingIndicator label="Loading widget settings" compact /></p>
             ) : settings?.config.enabled ? (
               previewHtml ? (
                 <iframe

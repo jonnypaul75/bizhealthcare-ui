@@ -429,7 +429,7 @@ export function FinanceScreen() {
       </section>
 
       {formOpen && createPortal(
-        <div className="modal-backdrop finance-expense-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setFormOpen(false)}>
+        <div className="modal-backdrop finance-expense-backdrop">
           <form className="modal form-modal finance-expense-modal" onSubmit={(event) => void saveExpense(event)}>
             <div className="modal-heading">
               <div><p className="eyebrow">NEW ENTRY</p><h2>{editing ? 'Edit Expense' : 'Add Expense'}</h2></div>
@@ -459,7 +459,7 @@ export function FinanceScreen() {
       )}
 
       {viewing && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setViewing(null)}>
+        <div className="modal-backdrop">
           <section className="modal finance-details-modal" role="dialog" aria-labelledby="finance-details-title">
             <div className="modal-heading"><div><p className="eyebrow">{viewing.tab === 'expenses' ? 'EXPENSE' : 'REVENUE'}</p><h2 id="finance-details-title">Transaction details</h2></div><button type="button" className="close-button" onClick={() => setViewing(null)} aria-label="Close">×</button></div>
             <dl className="finance-details-list">
@@ -479,7 +479,7 @@ export function FinanceScreen() {
       )}
 
       {pendingDelete && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPendingDelete(null)}>
+        <div className="modal-backdrop">
           <section className="modal confirm-dialog" role="alertdialog" aria-labelledby="finance-delete-title">
             <div className="modal-heading"><div><p className="eyebrow">PLEASE CONFIRM</p><h2 id="finance-delete-title">Remove this expense?</h2></div></div>
             <p className="form-note">{text(pendingDelete.title, text(pendingDelete.description, 'This expense'))} will be removed from the Finance list.</p>

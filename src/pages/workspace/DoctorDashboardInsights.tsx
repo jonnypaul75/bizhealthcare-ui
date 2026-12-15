@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { listRecords, type JsonRecord } from '../../api'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { errorMessage, formatTimeRange, text } from '../../format'
 import { lookupKind, lookupLabel, lookupRows, lookupStatusTone } from '../../lookups'
 import '../../styles/doctor-dashboard-insights.css'
@@ -149,7 +150,7 @@ export function DoctorDashboardInsights({ calendar }: { calendar?: ReactNode }) 
           <span className="doctor-insight-count">{loading ? '…' : error ? '—' : upcomingAppointments.length}</span>
         </div>
         {loading ? (
-          <div className="empty-state">Loading appointments…</div>
+          <div className="empty-state"><LoadingIndicator label="Loading appointments" /></div>
         ) : error ? (
           <div className="doctor-insight-empty">Appointment details are unavailable.</div>
         ) : upcomingAppointments.length === 0 ? (
@@ -182,7 +183,7 @@ export function DoctorDashboardInsights({ calendar }: { calendar?: ReactNode }) 
           <span className="doctor-insight-count">{loading ? '…' : error ? '—' : todaysAppointments.length}</span>
         </div>
         {loading ? (
-          <div className="empty-state">Loading status breakdown…</div>
+          <div className="empty-state"><LoadingIndicator label="Loading status breakdown" /></div>
         ) : error ? (
           <div className="doctor-insight-empty">Appointment details are unavailable.</div>
         ) : statusBreakdown.length === 0 ? (
@@ -208,7 +209,7 @@ export function DoctorDashboardInsights({ calendar }: { calendar?: ReactNode }) 
           <span className="doctor-insight-count">{loading ? '…' : error ? '—' : recentPatients.length}</span>
         </div>
         {loading ? (
-          <div className="empty-state">Loading recent patients…</div>
+          <div className="empty-state"><LoadingIndicator label="Loading recent patients" /></div>
         ) : error ? (
           <div className="doctor-insight-empty">Patient details are unavailable.</div>
         ) : recentPatients.length === 0 ? (
@@ -243,7 +244,7 @@ export function DoctorDashboardInsights({ calendar }: { calendar?: ReactNode }) 
             </div>
           </div>
           {loading ? (
-            <div className="empty-state">Loading appointment trend…</div>
+            <div className="empty-state"><LoadingIndicator label="Loading appointment trend" /></div>
           ) : error ? (
             <div className="doctor-insight-empty">Appointment trend is unavailable.</div>
           ) : (
@@ -283,7 +284,7 @@ export function DoctorDashboardInsights({ calendar }: { calendar?: ReactNode }) 
             <span className="doctor-insight-count">{loading ? '…' : error ? '—' : totalStatusMix}</span>
           </div>
           {loading ? (
-            <div className="empty-state">Loading status mix…</div>
+            <div className="empty-state"><LoadingIndicator label="Loading status mix" /></div>
           ) : error ? (
             <div className="doctor-insight-empty">Appointment status mix is unavailable.</div>
           ) : pieSlices.length === 0 ? (

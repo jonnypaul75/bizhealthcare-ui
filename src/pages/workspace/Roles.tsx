@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { AccessCatalog, getAccess, saveRoleAccess } from '../../api'
 import { errorMessage, initials } from '../../format'
 import { SearchIcon } from '../../components/SearchIcon'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { Toast, type ToastTone } from '../../components/Toast'
 import '../../styles/pages/roles.css'
 
@@ -122,7 +123,7 @@ export function RolesScreen() {
       </header>
 
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
-      {loading ? <div className="empty-state">Loading roles…</div> : !catalog?.roles.length ? (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading roles" /></div> : !catalog?.roles.length ? (
         <div className="empty-state"><h3>No roles available</h3><p>Ask your administrator to configure clinic roles.</p></div>
       ) : (
         <section className="panel role-assignment-panel">
@@ -217,10 +218,7 @@ export function RolesScreen() {
         </section>
       )}
       {confirmSave && selected && createPortal(
-        <div
-          className="modal-backdrop"
-          onMouseDown={(event) => event.target === event.currentTarget && !saving && setConfirmSave(false)}
-        >
+        <div className="modal-backdrop">
           <div
             className="modal confirm-dialog"
             role="alertdialog"

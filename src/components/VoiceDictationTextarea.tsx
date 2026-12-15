@@ -390,12 +390,7 @@ export function VoiceDictationTextarea({
         </div>
       )}
       {audioEnabled && translationOpen && (
-        <div
-          className="voice-translation-overlay"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setTranslationOpen(false)
-          }}
-        >
+        <div className="voice-translation-overlay">
           <section className="voice-translation-card" role="dialog" aria-modal="true" aria-labelledby={translationTitleId} aria-describedby={`${translationFieldId} ${translationTextId}`}>
             <div className="voice-translation-top">
               <div>

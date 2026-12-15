@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getAccessProfile, saveAccessProfile, type AccessProfile, type SaveAccessProfile } from '../api'
 import { Toast, type ToastTone } from '../components/Toast'
+import { LoadingIndicator } from '../components/LoadingIndicator'
 import { errorMessage } from '../format'
 
 const emptyDraft: SaveAccessProfile = {
@@ -88,7 +89,7 @@ export function ProfileScreen() {
           </div>
         </div>
         {loading ? (
-          <div className="empty-state">Loading your profile…</div>
+          <div className="empty-state"><LoadingIndicator label="Loading your profile" /></div>
         ) : !profile ? (
           <div className="empty-state">
             <h3>Profile unavailable</h3>

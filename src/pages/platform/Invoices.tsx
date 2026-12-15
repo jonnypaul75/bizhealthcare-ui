@@ -4,6 +4,7 @@ import { JsonRecord, createPlatformInvoice, deletePlatformInvoice, setPlatformIn
 import { errorMessage, formatDay, initials, money, text } from '../../format'
 import { Combobox } from '../../components/Combobox'
 import { Toast, type ToastTone } from '../../components/Toast'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { lookupChoices, lookupDefault, lookupKind, lookupLabel, lookupStatusClass } from '../../lookups'
 import { currentSubscription, raw, useRows } from './support'
 
@@ -164,7 +165,7 @@ export function InvoicesScreen() {
         </form>
       )}
       {error && <div className="alert error page-alert">{error}</div>}
-      {records.loading || tenants.loading ? <div className="empty-state">Loading…</div> : invoices.length === 0 ? (
+      {records.loading || tenants.loading ? <div className="empty-state"><LoadingIndicator label="Loading invoices" /></div> : invoices.length === 0 ? (
         <div className="empty-state"><h3>No invoices yet</h3><p>Raise an invoice when a clinic is billed for its plan. A new clinic gets one automatically.</p></div>
       ) : (
         <div className="contact-list">
@@ -190,7 +191,7 @@ export function InvoicesScreen() {
         </div>
       )}
       {pendingDelete && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && deletingId === 0) setPendingDelete(null) }}>
+        <div className="modal-backdrop">
           <div className="modal confirm-dialog" role="alertdialog" aria-labelledby="invoice-delete-title" aria-describedby="invoice-delete-copy">
             <div className="confirm-mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16" /><path d="M9 7V5h6v2" /><path d="M8 7l1 12h6l1-12" /></svg>

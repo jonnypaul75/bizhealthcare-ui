@@ -3,6 +3,7 @@ import { JsonRecord, listRecords } from '../../api'
 import { lookupValues } from '../../lookups'
 import { errorMessage, formatDay, initials, money, text } from '../../format'
 import { DataTable, type DataColumn } from '../../components/DataTable'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { useRoute } from '../../routing'
 
 export type Rows = { rows: JsonRecord[]; loading: boolean; error: string; reload: () => void }
@@ -14,7 +15,7 @@ export function Directory({ records, count, eyebrow, title, emptyTitle, emptyCop
         <div><p className="eyebrow">{eyebrow}</p><h2>{title}</h2>{!records.loading && <p className="result-count">{count} {count === 1 ? 'item' : 'items'}</p>}</div>
       </div>
       {records.error && <div className="alert error page-alert">{records.error}</div>}
-      {records.loading ? <div className="empty-state">Loading…</div> : count === 0 ? (
+      {records.loading ? <div className="empty-state"><LoadingIndicator label="Loading support records" /></div> : count === 0 ? (
         <div className="empty-state">
           <h3>{emptyTitle}</h3>
           <p>{emptyCopy}</p>

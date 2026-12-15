@@ -540,6 +540,10 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
 .danger-button { color: white; background-color: #b42318; background-image: none; box-shadow: none; }
 .empty-state { padding: 48px 20px; color: var(--muted); text-align: center; }
 .empty-state h3 { margin: 0 0 6px; color: var(--ink); }
+.loading-indicator { display: flex; min-height: 100px; align-items: center; justify-content: center; }
+.loading-indicator img { display: block; width: 48px; height: 48px; }
+.loading-indicator.compact { min-height: 0; }
+.loading-indicator.compact img { width: 28px; height: 28px; }
 .modal-backdrop { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 20px; background: rgba(5, 8, 18, .62); }
 .modal { width: min(560px, 100%); max-height: min(640px, calc(100dvh - 40px)); overflow: auto; padding: 24px; }
 .form-modal { display: flex; flex-direction: column; overflow: hidden; padding: 0; }

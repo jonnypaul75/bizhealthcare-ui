@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { JsonRecord, getAccessMe, getSessionProfile, listRecords } from '../../api'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { errorMessage, formatTimeRange, text } from '../../format'
 import { lookupLabel, lookupRows, lookupStatusTone, lookupText, lookupValues } from '../../lookups'
 import { useRoute } from '../../routing'
@@ -222,7 +223,7 @@ export function DoctorTodayScreen() {
                 <input type="date" value={day} onChange={(event) => setDay(event.target.value || dayKey(new Date()))} aria-label="Schedule date" />
                 <button type="button" className="icon-button" aria-label="Next day" onClick={() => shift(1)}><Chevron dir="right" /></button>
               </div>
-              <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+              <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>{loading ? <LoadingIndicator label="Refreshing schedule" compact /> : 'Refresh'}</button>
             </div>
           </div>
 
@@ -241,7 +242,7 @@ export function DoctorTodayScreen() {
           </div>
 
           {loading ? (
-            <div className="empty-state">Loading schedule…</div>
+            <div className="empty-state"><LoadingIndicator label="Loading schedule" /></div>
           ) : dayAppointments.length === 0 ? (
             <div className="empty-state doctor-empty">
               <div className="doctor-empty-icon" aria-hidden="true">

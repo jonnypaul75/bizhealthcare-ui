@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRecord, deleteRecord, emailInvoicePdf, getInvoicePdf, JsonRecord, listRecords, saveInvoicePdf } from '../../api'
 import { DataTable, type DataColumn } from '../../components/DataTable'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { generateAndSaveInvoicePdf, InvoiceDocument, renderInvoicePdf } from '../../components/InvoiceDocument'
 import type { EnrichedInvoice, InvoiceClinic } from '../../components/InvoiceDocument'
@@ -492,7 +493,7 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
             setDate(today)
             setAppliedDate(today)
           }}>Today</button>
-          <button type="button" className="invoice-queue-button" onClick={() => void load()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+          <button type="button" className="invoice-queue-button" onClick={() => void load()} disabled={loading}>{loading ? <LoadingIndicator label="Refreshing invoices" compact /> : 'Refresh'}</button>
         </div>
       </header>
 
@@ -570,9 +571,7 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
       </section>
 
       {billInvoice && (
-        <div className="invoice-dialog-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget && !collecting) setBillInvoice(null)
-        }}>
+        <div className="invoice-dialog-backdrop" role="presentation">
           <section className="invoice-bill-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-bill-title">
             <header className="invoice-dialog-header">
               <span className="invoice-dialog-mark" aria-hidden="true">▤</span>
@@ -606,7 +605,7 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
                   <div className="invoice-extra-charge">
                     <strong>＋ &nbsp; ADD EXTRA CHARGE</strong>
                     <div>
-                      <input value={chargeName} onChange={(event) => setChargeName(event.target.value)} placeholder="Charge name (e.g. Dressing)" aria-label="Extra charge name" />
+                      <input value={chargeName} maxLength={500} onChange={(event) => setChargeName(event.target.value)} placeholder="Charge name (e.g. Dressing)" aria-label="Extra charge name" />
                       <input type="number" min="0" step="1" value={chargeQuantity} onChange={(event) => setChargeQuantity(event.target.value)} aria-label="Extra charge quantity" />
                       <input type="number" min="0" step="0.01" value={chargeRate} onChange={(event) => setChargeRate(event.target.value)} placeholder="₹ Rate" aria-label="Extra charge rate" />
                       <button type="button" onClick={() => {
@@ -657,9 +656,7 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
       )}
 
       {viewInvoice && (
-        <div className="invoice-dialog-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setViewInvoice(null)
-        }}>
+        <div className="invoice-dialog-backdrop" role="presentation">
           <section className="invoice-view-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-view-title">
             <header className="invoice-dialog-header">
               <span className="invoice-dialog-mark" aria-hidden="true">▤</span>

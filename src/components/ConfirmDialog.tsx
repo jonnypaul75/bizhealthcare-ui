@@ -42,12 +42,7 @@ export function ConfirmDialog({
   }, [])
 
   return createPortal(
-    <div
-      className="modal-backdrop confirm-dialog-backdrop"
-      onMouseDown={(event) => {
-        if (!busy && event.target === event.currentTarget) onCancel()
-      }}
-    >
+    <div className="modal-backdrop confirm-dialog-backdrop">
       <section
         className="modal confirm-dialog confirm-dialog-polished"
         role="alertdialog"

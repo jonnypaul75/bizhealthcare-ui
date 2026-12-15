@@ -571,7 +571,7 @@ export function DoctorAppointmentsScreen() {
       </section>
 
       {profileId != null && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setProfileId(null)}>
+        <div className="modal-backdrop">
           <div className="modal form-modal doctor-profile-modal" role="dialog" aria-modal="true" aria-label={lookupText('patient.profile', 'modal-title')}>
             <div className="modal-heading">
               <h2>{lookupText('patient.profile', 'modal-title')}</h2>
@@ -586,12 +586,7 @@ export function DoctorAppointmentsScreen() {
       )}
 
       {emailAppointment != null && createPortal(
-        <div
-          className="modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && emailingId == null) setEmailAppointment(null)
-          }}
-        >
+        <div className="modal-backdrop">
           <div className="modal form-modal doctor-appts-email-modal" role="dialog" aria-modal="true" aria-labelledby="doctor-appts-email-title">
             <div className="modal-heading">
               <h2 id="doctor-appts-email-title">Email prescription package</h2>

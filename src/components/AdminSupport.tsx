@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getTenants, listRecords, type JsonRecord } from '../api'
 import { errorMessage } from '../format'
+import { LoadingIndicator } from './LoadingIndicator'
 import '../styles/admin-support.css'
 
 type SupportDetails = {
@@ -83,7 +84,7 @@ export function AdminSupportScreen() {
         <div className="admin-support-content">
           <p className="admin-support-intro">Contact your clinic using the details configured for your organization.</p>
           {loading ? (
-            <p className="admin-support-status">Loading clinic contacts…</p>
+            <div className="admin-support-status"><LoadingIndicator label="Loading clinic contacts" compact /></div>
           ) : error ? (
             <p className="admin-support-status error" role="alert">{error}</p>
           ) : hasContactInfo && details ? (

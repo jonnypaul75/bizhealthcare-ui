@@ -4,6 +4,7 @@ import { JsonRecord, createRecord, deleteRecord, listRecords, updateRecord } fro
 import { ActionIcon } from './components/ActionIcon'
 import { Combobox } from './components/Combobox'
 import { DataTable, type DataColumn } from './components/DataTable'
+import { databaseTextMaxLength } from './databaseTextLimits'
 import { errorMessage, formatDay, formatWhen, nowInput, text, todayInput } from './format'
 import { lookupChoices, lookupDefault, lookupLabel } from './lookups'
 
@@ -28,6 +29,7 @@ export type Field = {
   emptyLabel?: string
   captionCode?: string
   captionValue?: number
+  maxLength?: number
 }
 
 type Pill = { text: string; tone?: 'green' | 'gold' | 'red' | 'blue' | 'user-active' | 'user-inactive' }
@@ -337,7 +339,7 @@ export function RecordPanel(config: RecordConfig) {
         )}
       </section>
       {showForm && config.payload && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && closeForm()}>
+        <div className="modal-backdrop">
           <form className="modal form-modal" onSubmit={(event) => void handleSave(event)}>
             <div className="modal-heading">
               <h2>{editing ? `Edit ${config.panelTitle.toLowerCase()}` : (config.action ?? 'Add')}</h2>
@@ -346,7 +348,7 @@ export function RecordPanel(config: RecordConfig) {
             <div className="modal-body">
             <p className="form-note">{blocked ? `Add a ${blockedField?.label.toLowerCase() ?? 'related record'} before saving this.` : 'Fields marked with a star are required. Press Escape to close.'}</p>
             <div className="form-grid two-col">
-              {fields.map((field) => <FieldControl key={field.name} field={field} value={form[field.name] ?? ''} lookups={lookupRows} sources={config.lookups ?? {}} onChange={update} />)}
+              {fields.map((field) => <FieldControl key={field.name} field={{ ...field, maxLength: field.maxLength ?? databaseTextMaxLength(config.endpoint, field.name) }} value={form[field.name] ?? ''} lookups={lookupRows} sources={config.lookups ?? {}} onChange={update} />)}
             </div>
             </div>
             <div className="modal-actions">
@@ -358,7 +360,7 @@ export function RecordPanel(config: RecordConfig) {
         document.body,
       )}
       {pendingDelete && createPortal(
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPendingDelete(null)}>
+        <div className="modal-backdrop">
           <div className="modal confirm-dialog" role="alertdialog" aria-labelledby="confirm-title">
             <div className="modal-heading">
               <div>
@@ -406,7 +408,7 @@ function FieldControl({ field, value, lookups, sources, onChange }: { field: Fie
     <label className={className}>
       <span>{fieldCaption(field)}{field.required && <span className="required-mark"> *</span>}</span>
       {field.type === 'textarea' ? (
-        <textarea value={value} placeholder={field.placeholder} required={field.required} onChange={(event) => onChange(field.name, event.target.value)} />
+        <textarea value={value} placeholder={field.placeholder} required={field.required} maxLength={field.maxLength} onChange={(event) => onChange(field.name, event.target.value.slice(0, field.maxLength))} />
       ) : field.type === 'select' ? (
         <Combobox
           value={value}
@@ -426,7 +428,7 @@ function FieldControl({ field, value, lookups, sources, onChange }: { field: Fie
           onChange={(next) => onChange(field.name, next)}
         />
       ) : (
-        <input type={field.type === 'datetime' ? 'datetime-local' : field.type} step={field.step} value={value} placeholder={field.placeholder} required={field.required} onChange={(event) => onChange(field.name, event.target.value)} />
+        <input type={field.type === 'datetime' ? 'datetime-local' : field.type} step={field.step} value={value} placeholder={field.placeholder} required={field.required} maxLength={field.type === 'number' ? undefined : field.maxLength} onChange={(event) => onChange(field.name, field.maxLength ? event.target.value.slice(0, field.maxLength) : event.target.value)} />
       )}
     </label>
   )

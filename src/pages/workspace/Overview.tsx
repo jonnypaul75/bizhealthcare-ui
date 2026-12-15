@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { Dashboard, DashboardTrend, RoleHome, getDashboard } from '../../api'
 import { lookupRows, lookupText } from '../../lookups'
 import { errorMessage, formatTimeRange, money, text } from '../../format'
@@ -8,7 +9,7 @@ import { DoctorDashboardClock, DoctorDashboardInsights } from './DoctorDashboard
 const blankHome: RoleHome = {
   roleKey: '',
   title: 'Dashboard',
-  subtitle: 'Loading your clinic workspace…',
+  subtitle: '',
   metrics: [],
   queue: [],
   actions: [],
@@ -66,8 +67,8 @@ export function OverviewScreen() {
     return (
       <section className="panel" role={error ? 'alert' : 'status'} aria-live="polite">
         <div className="empty-state">
-          <h3>{error ? 'Dashboard unavailable' : 'Loading your dashboard…'}</h3>
-          {error ? <><p>{error}</p><button className="secondary-button" type="button" onClick={() => void load()}>Try again</button></> : <p>Preparing your role-specific workspace.</p>}
+          {error ? <h3>Dashboard unavailable</h3> : <LoadingIndicator label="Loading your dashboard" />}
+          {error && <><p>{error}</p><button className="secondary-button" type="button" onClick={() => void load()}>Try again</button></>}
         </div>
       </section>
     )
@@ -97,7 +98,7 @@ export function OverviewScreen() {
             {topActions.map((action) => (
               <button key={action.route + action.label} className="secondary-button" type="button" onClick={() => navigate(financeRoute(action.route))}>{action.label}</button>
             ))}
-            <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+            <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>{loading ? <LoadingIndicator label="Refreshing dashboard" compact /> : 'Refresh'}</button>
           </div>
           {home.roleKey === 'Doctor' && <DoctorDashboardClock />}
         </div>
@@ -137,7 +138,7 @@ export function OverviewScreen() {
             <span className="count-pill">{home.queue.length}</span>
           </div>
           {loading && !updated ? (
-            <div className="empty-state">Loading work queue…</div>
+            <div className="empty-state"><LoadingIndicator label="Loading work queue" /></div>
           ) : home.queue.length === 0 ? (
             <div className="empty-state"><h3>Queue is clear</h3><p>Nothing waiting in your lane right now.</p></div>
           ) : isReceptionist ? (
@@ -181,7 +182,7 @@ export function OverviewScreen() {
                   <span><i className="swatch" style={{ background: 'var(--chart-2)' }} />New patients</span>
                 </div>
               </div>
-              {loading && !updated ? <div className="empty-state">Loading chart…</div> : dashboard.trends.length === 0 ? <div className="empty-state">No visit history yet.</div> : <TrendChart points={dashboard.trends} />}
+              {loading && !updated ? <div className="empty-state"><LoadingIndicator label="Loading chart" /></div> : dashboard.trends.length === 0 ? <div className="empty-state">No visit history yet.</div> : <TrendChart points={dashboard.trends} />}
             </div>
           )}
         </section>
