@@ -1,4 +1,4 @@
-export type ActionIconName = 'profile' | 'whatsapp' | 'email' | 'edit' | 'remove'
+export type ActionIconName = 'view' | 'profile' | 'whatsapp' | 'email' | 'edit' | 'remove'
 
 export function ActionIcon({ name }: { name: ActionIconName }) {
   return (
@@ -12,6 +12,12 @@ export function ActionIcon({ name }: { name: ActionIconName }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
+      {name === 'view' && (
+        <>
+          <path d="M2 10s2.8-5 8-5 8 5 8 5-2.8 5-8 5-8-5-8-5Z" />
+          <circle cx="10" cy="10" r="2" />
+        </>
+      )}
       {name === 'profile' && (
         <>
           <circle cx="10" cy="6" r="3" />

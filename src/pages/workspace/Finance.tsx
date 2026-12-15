@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { createRecord, deleteRecord, getAccessMe, getSessionProfile, JsonRecord, listRecords, updateRecord } from '../../api'
+import { ActionIcon } from '../../components/ActionIcon'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { errorMessage, formatDay, money, text, todayInput } from '../../format'
 import { lookupChoices, lookupDefault, lookupKind, lookupLabel } from '../../lookups'
@@ -290,9 +291,9 @@ export function FinanceScreen() {
       value: () => '',
       render: (row) => (
         <span className="finance-actions">
-          <button type="button" className="finance-action view" aria-label="View expense" title="View" onClick={() => setViewing({ row, tab: 'expenses' })}>◉</button>
-          <button type="button" className="finance-action edit" aria-label="Edit expense" title="Edit" onClick={() => openEdit(row)}>✎</button>
-          <button type="button" className="finance-action remove" aria-label="Remove expense" title="Remove" onClick={() => setPendingDelete(row)}>▣</button>
+          <button type="button" className="row-action action-view" aria-label="View expense" title="View expense" onClick={() => setViewing({ row, tab: 'expenses' })}><ActionIcon name="view" /></button>
+          <button type="button" className="row-action action-edit" aria-label="Edit expense" title="Edit expense" onClick={() => openEdit(row)}><ActionIcon name="edit" /></button>
+          <button type="button" className="row-action action-remove" aria-label="Remove expense" title="Remove expense" onClick={() => setPendingDelete(row)}><ActionIcon name="remove" /></button>
         </span>
       ),
     },
@@ -335,7 +336,7 @@ export function FinanceScreen() {
       value: () => '',
       render: (row) => (
         <span className="finance-actions">
-          <button type="button" className="finance-action view" aria-label="View revenue" title="View" onClick={() => setViewing({ row, tab: 'revenue' })}>◉</button>
+          <button type="button" className="row-action action-view" aria-label="View revenue" title="View revenue" onClick={() => setViewing({ row, tab: 'revenue' })}><ActionIcon name="view" /></button>
         </span>
       ),
     },
