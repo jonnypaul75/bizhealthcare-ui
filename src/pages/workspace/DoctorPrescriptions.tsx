@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ActionIcon } from '../../components/ActionIcon'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
 import { PaymentLockInfo } from '../../components/PaymentLockInfo'
@@ -116,8 +117,14 @@ export function DoctorPrescriptionsScreen() {
         const tone = lookupStatusTone('appointment.status', row.appointmentStatus)
         return (
           <div className="doctor-appts-actions">
-            <button className="primary-button" type="button" onClick={() => navigate(`/doctor/rx/${row.appointmentId}?from=prescriptions`)}>
-              Open
+            <button
+              className="row-action action-view"
+              type="button"
+              title="Open prescription"
+              aria-label="Open prescription"
+              onClick={() => navigate(`/doctor/rx/${row.appointmentId}?from=prescriptions`)}
+            >
+              <ActionIcon name="view" />
             </button>
             {row.hasPayment && <PaymentLockInfo kind="appointment" number={row.appointmentNumber} iconOnly />}
             <select
