@@ -405,6 +405,9 @@ export function DoctorAppointmentsScreen() {
         const consultLabel = lookupText('appointment.page', 'cta-consult') || 'Consult'
         return (
           <div className="doctor-appts-actions">
+            {row.hasPayment === true && (
+              <PaymentLockInfo kind="appointment" number={text(row.appointmentNumber, '')} iconOnly />
+            )}
             <button
               type="button"
               className="primary-button doctor-appts-consult"
@@ -473,7 +476,6 @@ export function DoctorAppointmentsScreen() {
                 <option key={option.itemValue} value={String(option.itemValue)}>{option.label}</option>
               ))}
             </select>
-            {row.hasPayment === true && <PaymentLockInfo kind="appointment" number={text(row.appointmentNumber, '')} />}
           </div>
         )
       },

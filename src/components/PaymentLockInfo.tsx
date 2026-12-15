@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-export function PaymentLockInfo({ number, kind }: { number: string; kind: 'appointment' | 'lab booking' }) {
+export function PaymentLockInfo({ number, kind, iconOnly = false }: { number: string; kind: 'appointment' | 'lab booking'; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const titleId = useId()
@@ -13,8 +13,20 @@ export function PaymentLockInfo({ number, kind }: { number: string; kind: 'appoi
 
   return (
     <>
-      <button ref={button} type="button" className="booking-info-button" onClick={() => setOpen(true)}>
-        Payment done
+      <button
+        ref={button}
+        type="button"
+        className={`booking-info-button${iconOnly ? ' is-icon-only' : ''}`}
+        title="Payment done"
+        aria-label="Payment done"
+        onClick={() => setOpen(true)}
+      >
+        {iconOnly ? (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M3 9h18m-13 5 2 2 4-4" />
+          </svg>
+        ) : 'Payment done'}
       </button>
       {open && createPortal(
         <div className="modal-backdrop" onMouseDown={(event) => {
