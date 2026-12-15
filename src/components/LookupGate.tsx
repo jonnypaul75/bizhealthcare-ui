@@ -17,7 +17,7 @@ export function LookupGate({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [])
 
-  if (!ready) return <div className="empty-state"><LoadingIndicator label="Loading options" /></div>
+  if (!ready) return <div className="empty-state"><LoadingIndicator label="Loading options" centered /></div>
   if (error) return <div className="alert error page-alert">{error}</div>
   return children
 }

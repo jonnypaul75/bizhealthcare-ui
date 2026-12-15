@@ -38,7 +38,7 @@ function AppointmentsRoute() {
       .catch(() => { if (active) setDoctor(false) })
     return () => { active = false }
   }, [])
-  if (doctor == null) return <div className="empty-state"><LoadingIndicator label="Loading workspace" /></div>
+  if (doctor == null) return <div className="empty-state"><LoadingIndicator label="Loading workspace" centered /></div>
   return doctor ? <DoctorAppointmentsScreen /> : <AppointmentsScreen />
 }
 

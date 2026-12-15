@@ -151,7 +151,7 @@ function PlatformShell({ onLogout }: { onLogout: () => Promise<void> }) {
 
   return (
     <AppShell consoleName="Platform Console" sections={[{ label: 'Platform', items: menu }]} profileName={name} profileHint="Super Admin" onLogout={onLogout}>
-      {loading ? <div className="empty-state"><LoadingIndicator label="Loading platform" /></div> : menuError ? <div className="alert error page-alert">{menuError}</div> : current ? path === '/profile' ? <ProfileScreen /> : <PlatformPage path={path} /> : (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading platform" centered /></div> : menuError ? <div className="alert error page-alert">{menuError}</div> : current ? path === '/profile' ? <ProfileScreen /> : <PlatformPage path={path} /> : (
         <section className="panel">
           <div className="empty-state">
             <h3>You do not have access to this page</h3>

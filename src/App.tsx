@@ -178,7 +178,7 @@ export default function App() {
   if (restoring) {
     return (
       <main className="auth-shell">
-        <section className="auth-card-wrap"><LoadingIndicator label="Signing you back in" /></section>
+        <section className="auth-card-wrap"><LoadingIndicator label="Signing you back in" centered /></section>
       </main>
     )
   }
