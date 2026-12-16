@@ -195,7 +195,7 @@ textarea { min-height: 90px; resize: vertical; }
 .header-loader i::after { content: ''; position: absolute; top: -1px; right: 0; width: 28px; height: 5px; background: linear-gradient(90deg, transparent, #fff); box-shadow: 0 0 10px var(--accent); }
 .header-loader.done { background: transparent; }
 .header-loader.done i { opacity: 0; }
-.topbar-title { grid-column: 1; justify-self: start; max-width: min(320px, 34vw); margin: 0; overflow: hidden; color: var(--accent); font-size: 18px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; text-overflow: ellipsis; }
+.topbar-title { grid-column: 1; justify-self: start; max-width: min(320px, 34vw); margin: 0; overflow: hidden; background: var(--accent-gradient); -webkit-background-clip: text; background-clip: text; color: var(--accent); -webkit-text-fill-color: transparent; font-size: 18px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; text-overflow: ellipsis; }
 .menu-search, .search { position: relative; display: flex; align-items: center; margin: 0; }
 .menu-search { grid-column: 2; width: 100%; font-size: 14px; }
 .search { width: min(280px, 100%); flex: none; }
