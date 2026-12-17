@@ -32,13 +32,13 @@
 
 .doctor-medicine-assistant-header {
   display: flex;
-  min-height: 68px;
+  min-height: 52px;
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   border-bottom: 1px solid #e8eaf1;
-  padding: 10px 14px;
+  padding: 8px 12px;
   color: #25283b;
   background: #fff;
 }
@@ -46,7 +46,7 @@
 .doctor-medicine-assistant-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .doctor-medicine-assistant-brand > span:last-child {
@@ -68,15 +68,15 @@
 
 .doctor-medicine-assistant-mark {
   display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
   place-items: center;
   border: 0;
   border-radius: 10px;
   color: #fff;
   background: var(--accent-gradient);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1;
 }
@@ -98,9 +98,9 @@
 
 .doctor-medicine-assistant-close {
   display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
   place-items: center;
   border: 0;
   border-radius: 8px;
@@ -118,21 +118,21 @@
 .doctor-medicine-assistant-welcome {
   flex: 0 0 auto;
   border-bottom: 1px solid #e8eaf1;
-  padding: 12px 12px 10px;
+  padding: 8px 10px;
   text-align: center;
 }
 
 .doctor-medicine-assistant-welcome h2 {
-  margin: 0 0 7px;
+  margin: 0 0 4px;
   color: #25283b;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 750;
 }
 
 .doctor-medicine-assistant-welcome p {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   margin: 0;
   color: #85899a;
   font-size: 10px;
@@ -143,14 +143,14 @@
 .doctor-medicine-assistant-voice {
   display: grid;
   justify-items: center;
-  gap: 5px;
-  margin-top: 8px;
+  gap: 3px;
+  margin-top: 5px;
 }
 
 .doctor-medicine-assistant-mic {
   display: grid;
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  height: 36px;
   place-items: center;
   border: 0;
   border-radius: 50%;
@@ -160,7 +160,7 @@
   transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
 }
 
-.doctor-medicine-assistant-mic svg { width: 19px; height: 19px; }
+.doctor-medicine-assistant-mic svg { width: 16px; height: 16px; }
 .doctor-medicine-assistant-mic:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 9px 22px color-mix(in srgb, var(--accent) 36%, transparent); }
 .doctor-medicine-assistant-mic:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 35%, #fff); outline-offset: 3px; }
 .doctor-medicine-assistant-mic:disabled { opacity: .48; cursor: not-allowed; }
