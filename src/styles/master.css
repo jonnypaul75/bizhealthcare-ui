@@ -1870,13 +1870,16 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   gap: 0;
   overflow: visible;
 }
-.doctor-prescription-back {
+.doctor-prescription-sticky-head {
   position: sticky;
   top: 0;
   z-index: 40;
-  align-self: flex-start;
-  height: 34px;
-  margin: 4px 0 12px;
+  display: grid;
+  gap: 12px;
+  padding: 4px 0 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  background: var(--page);
+  box-shadow: 0 12px 24px -18px rgba(8, 15, 35, .9);
 }
 .doctor-prescription-toolbar {
   display: flex;

@@ -641,14 +641,11 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
 
   return (
     <div className="doctor-prescription">
-      <button
-        type="button"
-        className="secondary-button doctor-prescription-back"
-        onClick={() => navigate(backPath)}
-      >
-        ← Back
-      </button>
-      <header className="doctor-prescription-toolbar">
+      <div className="doctor-prescription-sticky-head">
+        <header className="doctor-prescription-toolbar">
+        <button type="button" className="secondary-button" onClick={() => navigate(backPath)}>
+          ← Back
+        </button>
         <div className="doctor-prescription-heading">
           <strong>Consultation</strong>
           <span>
@@ -750,6 +747,7 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
             <div><span>Doctor</span><strong>{text(doctor?.name, '—')}</strong></div>
           </div>
         </CollapsibleCard>
+      </div>
 
       <div className="doctor-prescription-layout">
         <main className="doctor-prescription-main">
