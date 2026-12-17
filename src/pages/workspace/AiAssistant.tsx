@@ -53,6 +53,8 @@ function createWidgetPreviewHtml(config: AiAssistantWidgetConfig, tenantId: stri
     h1 { margin: 18px 0 10px; font-size: 27px; }
     p { color: #526174; line-height: 1.6; }
     .preview-card { margin-top: 30px; padding: 18px; border: 1px solid #dce5ef; border-radius: 14px; background: rgba(255,255,255,.82); }
+    #bizsuite-voice-chat .bizsuite-voice-chat-launcher { bottom: calc(100vh - 620px + 25px) !important; }
+    #bizsuite-voice-chat .bizsuite-voice-chat-launcher[aria-expanded="true"] { bottom: 25px !important; }
   </style>
 </head>
 <body>
