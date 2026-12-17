@@ -634,6 +634,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
               </button>
             </>
           )}
+          <DoctorMedicineAssistantWidget />
         </div>
         </header>
 
@@ -970,7 +971,6 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
       <div className="doctor-prescription-pdf-source" aria-hidden="true">
         <PrescriptionDocument ref={pdfDocumentRef} data={prescriptionPdfData} />
       </div>
-      <DoctorMedicineAssistantWidget />
     </div>
   )
 }
