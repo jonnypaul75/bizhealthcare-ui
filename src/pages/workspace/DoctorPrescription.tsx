@@ -661,34 +661,34 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
         </div>
       )}
 
+      <CollapsibleCard
+        title={name}
+        className="doctor-prescription-patient"
+        headerContent={
+          <div className="doctor-prescription-patient-heading">
+            <div className="doctor-prescription-avatar">{name.charAt(0).toUpperCase()}</div>
+            <div className="doctor-prescription-patient-name">
+              <h2>{name}</h2>
+              <p>
+                {patientNumber && <span>{patientNumber}</span>}
+                {sex && <span>{sex}</span>}
+                {patientPhone && <span>{patientPhone}</span>}
+              </p>
+            </div>
+          </div>
+        }
+      >
+        <div className="doctor-prescription-facts">
+          <div><span>Date</span><strong>{date}</strong></div>
+          <div><span>Time</span><strong>{time}</strong></div>
+          <div><span>Type</span><strong>{lookupLabel('appointment.type', appointment.appointmentType) || text(appointment.appointmentType)}</strong></div>
+          <div><span>Doctor</span><strong>{text(doctor?.name, '—')}</strong></div>
+        </div>
+      </CollapsibleCard>
+
       <div className="doctor-prescription-layout">
         <main className="doctor-prescription-main">
           <fieldset disabled={paymentLocked} className="doctor-prescription-fields">
-          <CollapsibleCard
-            title={name}
-            className="doctor-prescription-patient"
-            headerContent={
-              <div className="doctor-prescription-patient-heading">
-                <div className="doctor-prescription-avatar">{name.charAt(0).toUpperCase()}</div>
-                <div className="doctor-prescription-patient-name">
-                  <h2>{name}</h2>
-                  <p>
-                    {patientNumber && <span>{patientNumber}</span>}
-                    {sex && <span>{sex}</span>}
-                    {patientPhone && <span>{patientPhone}</span>}
-                  </p>
-                </div>
-              </div>
-            }
-          >
-            <div className="doctor-prescription-facts">
-              <div><span>Date</span><strong>{date}</strong></div>
-              <div><span>Time</span><strong>{time}</strong></div>
-              <div><span>Type</span><strong>{lookupLabel('appointment.type', appointment.appointmentType) || text(appointment.appointmentType)}</strong></div>
-              <div><span>Doctor</span><strong>{text(doctor?.name, '—')}</strong></div>
-            </div>
-          </CollapsibleCard>
-
           <CollapsibleCard title="Vitals" icon="♥">
             {featureAccess?.audioEnabled && <div className="doctor-prescription-vitals-tools">
               <VoiceDictationVitals
