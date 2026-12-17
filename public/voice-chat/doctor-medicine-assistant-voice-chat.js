@@ -2507,6 +2507,7 @@
         clearButton.appendChild(icon);
 
         clearButton.addEventListener("click", () => {
+            if (!window.confirm("Clear this conversation? This cannot be undone.")) return;
             void clearDoctorConversation(clearButton);
         });
         headerActions.insertBefore(clearButton, themeButton);
