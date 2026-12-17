@@ -114,7 +114,7 @@
         RECONNECT_DELAY: 3000,
         MAX_RECONNECT_ATTEMPTS: 8,
 
-        THEME_KEY: "bizsuite_voice_theme"
+        THEME_KEY: "bizsuite_doctor_voice_theme"
     };
 
     if (!currentScriptUrl) {
@@ -2207,7 +2207,7 @@
         if (!card || !button) return;
 
         const savedTheme =
-            localStorage.getItem(CONFIG.THEME_KEY) || "dark";
+            localStorage.getItem(CONFIG.THEME_KEY) || "light";
 
         card.classList.toggle(
             "bizsuite-voice-chat-dark",

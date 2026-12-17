@@ -432,9 +432,14 @@
 #bizsuite-voice-chat.doctor-medicine-assistant .bizsuite-voice-chat-launcher {
   position: relative;
   inset: auto;
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   pointer-events: auto;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .bizsuite-voice-chat-launcher-icon {
+  font-size: 16px;
 }
 
 #bizsuite-voice-chat.doctor-medicine-assistant .bizsuite-voice-chat-app-card {
@@ -444,9 +449,9 @@
   bottom: auto;
   left: auto;
   width: min(390px, calc(100vw - 32px));
-  height: min(620px, calc(100dvh - 150px));
+  height: min(740px, calc(100dvh - 120px));
   max-width: calc(100vw - 32px);
-  max-height: calc(100dvh - 150px);
+  max-height: calc(100dvh - 120px);
   transform: none;
   pointer-events: auto;
 }
@@ -460,8 +465,8 @@
 @media (max-width: 540px) {
   #bizsuite-voice-chat.doctor-medicine-assistant .bizsuite-voice-chat-app-card {
     width: calc(100vw - 24px);
-    height: min(600px, calc(100dvh - 140px));
+    height: min(640px, calc(100dvh - 120px));
     max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - 140px);
+    max-height: calc(100dvh - 120px);
   }
 }

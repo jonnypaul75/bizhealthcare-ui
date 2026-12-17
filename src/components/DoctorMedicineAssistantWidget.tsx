@@ -44,7 +44,7 @@ export function DoctorMedicineAssistantWidget() {
       poweredByName: 'BizSuite AI',
       accentColor: '#991B1B',
       widgetWidth: 390,
-      widgetHeight: 620,
+      widgetHeight: 740,
       launcherPosition: 'bottom-right',
       enableTextChat: true,
       enableVoiceChat: true,
