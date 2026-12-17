@@ -2633,6 +2633,15 @@
 
             root.innerHTML = html;
 
+            const footerDisclaimer = root.querySelector(
+                ".bizsuite-voice-chat-footer-note > span:first-child"
+            );
+            if (!footerDisclaimer) {
+                throw new Error("Required assistant footer disclaimer is missing.");
+            }
+            footerDisclaimer.textContent =
+                "AI assistant. Avoid sharing health details; not for emergencies.";
+
             initializeWidget();
 
         } catch (error) {

@@ -37,7 +37,7 @@ export function DoctorMedicineAssistantWidget() {
     const script = document.createElement('script')
     const assetBaseUrl = new URL(import.meta.env.BASE_URL, window.location.origin)
     const scriptUrl = new URL('voice-chat/doctor-medicine-assistant-voice-chat.js', assetBaseUrl)
-    scriptUrl.searchParams.set('v', '2')
+    scriptUrl.searchParams.set('v', '3')
     script.src = scriptUrl.toString()
     script.dataset.apiBaseUrl = API_URL
     script.dataset.widgetHtmlUrl = `${API_URL}/voice-chat/voice-chat.html`
@@ -48,7 +48,7 @@ export function DoctorMedicineAssistantWidget() {
       poweredByName: 'BizSuite AI',
       accentColor,
       widgetWidth: 390,
-      widgetHeight: 740,
+      widgetHeight: 720,
       launcherPosition: 'bottom-right',
       enableTextChat: true,
       enableVoiceChat: true,
