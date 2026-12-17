@@ -587,7 +587,8 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
 
   return (
     <div className="doctor-prescription">
-      <header className="doctor-prescription-toolbar">
+      <div className="doctor-prescription-sticky-head">
+        <header className="doctor-prescription-toolbar">
         <button type="button" className="secondary-button" onClick={() => navigate(backPath)}>
           ← Back
         </button>
@@ -634,57 +635,58 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
             </>
           )}
         </div>
-      </header>
+        </header>
 
-      {toast && (
-        <Toast
-          key={toast.id}
-          message={toast.message}
-          tone={toast.tone}
-          onClose={() => setToast((current) => current?.id === toast.id ? null : current)}
-        />
-      )}
-      {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
-      {paymentLocked && (
-        <div className="doctor-prescription-payment-notice" role="status" aria-live="polite">
-          <span className="doctor-prescription-payment-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M7 10V7a5 5 0 0 1 10 0v3" />
-              <rect x="4" y="10" width="16" height="11" rx="2" />
-              <path d="m9 15 2 2 4-4" />
-            </svg>
-          </span>
-          <span className="doctor-prescription-payment-copy">
-            <strong>Payment completed</strong>
-            <span>Payment has already been made. This appointment and prescription cannot be updated.</span>
-          </span>
-        </div>
-      )}
-
-      <CollapsibleCard
-        title={name}
-        className="doctor-prescription-patient"
-        headerContent={
-          <div className="doctor-prescription-patient-heading">
-            <div className="doctor-prescription-avatar">{name.charAt(0).toUpperCase()}</div>
-            <div className="doctor-prescription-patient-name">
-              <h2>{name}</h2>
-              <p>
-                {patientNumber && <span>{patientNumber}</span>}
-                {sex && <span>{sex}</span>}
-                {patientPhone && <span>{patientPhone}</span>}
-              </p>
-            </div>
+        {toast && (
+          <Toast
+            key={toast.id}
+            message={toast.message}
+            tone={toast.tone}
+            onClose={() => setToast((current) => current?.id === toast.id ? null : current)}
+          />
+        )}
+        {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
+        {paymentLocked && (
+          <div className="doctor-prescription-payment-notice" role="status" aria-live="polite">
+            <span className="doctor-prescription-payment-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M7 10V7a5 5 0 0 1 10 0v3" />
+                <rect x="4" y="10" width="16" height="11" rx="2" />
+                <path d="m9 15 2 2 4-4" />
+              </svg>
+            </span>
+            <span className="doctor-prescription-payment-copy">
+              <strong>Payment completed</strong>
+              <span>Payment has already been made. This appointment and prescription cannot be updated.</span>
+            </span>
           </div>
-        }
-      >
-        <div className="doctor-prescription-facts">
-          <div><span>Date</span><strong>{date}</strong></div>
-          <div><span>Time</span><strong>{time}</strong></div>
-          <div><span>Type</span><strong>{lookupLabel('appointment.type', appointment.appointmentType) || text(appointment.appointmentType)}</strong></div>
-          <div><span>Doctor</span><strong>{text(doctor?.name, '—')}</strong></div>
-        </div>
-      </CollapsibleCard>
+        )}
+
+        <CollapsibleCard
+          title={name}
+          className="doctor-prescription-patient"
+          headerContent={
+            <div className="doctor-prescription-patient-heading">
+              <div className="doctor-prescription-avatar">{name.charAt(0).toUpperCase()}</div>
+              <div className="doctor-prescription-patient-name">
+                <h2>{name}</h2>
+                <p>
+                  {patientNumber && <span>{patientNumber}</span>}
+                  {sex && <span>{sex}</span>}
+                  {patientPhone && <span>{patientPhone}</span>}
+                </p>
+              </div>
+            </div>
+          }
+        >
+          <div className="doctor-prescription-facts">
+            <div><span>Date</span><strong>{date}</strong></div>
+            <div><span>Time</span><strong>{time}</strong></div>
+            <div><span>Type</span><strong>{lookupLabel('appointment.type', appointment.appointmentType) || text(appointment.appointmentType)}</strong></div>
+            <div><span>Doctor</span><strong>{text(doctor?.name, '—')}</strong></div>
+          </div>
+        </CollapsibleCard>
+      </div>
 
       <div className="doctor-prescription-layout">
         <main className="doctor-prescription-main">
