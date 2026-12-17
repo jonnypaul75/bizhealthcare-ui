@@ -31,12 +31,6 @@ type SpeechRecognitionWindow = Window & {
   webkitSpeechRecognition?: SpeechRecognitionConstructor
 }
 
-const introMessage: ChatMessage = {
-  id: 0,
-  role: 'assistant',
-  text: 'Ask general clinical questions, including about medicines, diagnostic tests, and imaging such as X-rays. Do not include patient-identifying details or ask for patient-specific diagnosis or treatment.',
-}
-
 function getSpeechRecognitionConstructor() {
   if (typeof window === 'undefined') return null
   const speechWindow = window as SpeechRecognitionWindow
@@ -46,7 +40,7 @@ function getSpeechRecognitionConstructor() {
 export function DoctorMedicineAssistantWidget() {
   const [open, setOpen] = useState(false)
   const [question, setQuestion] = useState('')
-  const [messages, setMessages] = useState<ChatMessage[]>([introMessage])
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [voiceChatEnabled, setVoiceChatEnabled] = useState<boolean | null>(null)

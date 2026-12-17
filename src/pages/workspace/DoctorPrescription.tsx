@@ -202,7 +202,7 @@ function CollapsibleCard({
   )
 }
 
-export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: number }) {
+export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { appointmentId: number; showAssistant: boolean }) {
   const { navigate } = useRoute()
   const backPath = new URLSearchParams(window.location.search).get('from') === 'prescriptions'
     ? '/doctor/rx'
@@ -634,7 +634,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
               </button>
             </>
           )}
-          <DoctorMedicineAssistantWidget />
+          {showAssistant && <DoctorMedicineAssistantWidget />}
         </div>
         </header>
 

@@ -76,7 +76,7 @@ export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly =
   const profileId = patientProfileId(path)
   if (profileId != null) return <DoctorPatientProfile patientId={profileId} />
   const prescriptionMatch = path.match(/^\/doctor\/rx\/(\d+)$/)
-  if (prescriptionMatch) return <DoctorPrescriptionScreen appointmentId={Number(prescriptionMatch[1])} />
+  if (prescriptionMatch) return <DoctorPrescriptionScreen appointmentId={Number(prescriptionMatch[1])} showAssistant={doctorMode} />
   const render = pages[path]
   if (render) return render()
   const screen = screens.find((item) => item.path === path)
