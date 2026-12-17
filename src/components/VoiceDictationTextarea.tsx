@@ -18,6 +18,7 @@ type VoiceDictationTextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaEleme
   onBusyChange?: (busy: boolean) => void
   recordingDisabled?: boolean
   audioEnabled?: boolean
+  maxRecordingSeconds?: number
   showAudioPlayback?: boolean
 }
 
@@ -30,6 +31,7 @@ export function VoiceDictationTextarea({
   onBusyChange,
   recordingDisabled = false,
   audioEnabled = true,
+  maxRecordingSeconds = 200,
   showAudioPlayback = true,
   ...textareaProps
 }: VoiceDictationTextareaProps) {
@@ -82,7 +84,11 @@ export function VoiceDictationTextarea({
   }
 
   function updateTimer() {
-    setElapsedMs(accumulatedMsRef.current + Date.now() - startedAtRef.current)
+    const elapsedMs = accumulatedMsRef.current + Date.now() - startedAtRef.current
+    setElapsedMs(elapsedMs)
+    if (elapsedMs >= maxRecordingSeconds * 1000 && recorderRef.current?.state === 'recording') {
+      stopRecording()
+    }
   }
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { JsonRecord, createRecord, deleteRecord, getNextPatientNumber, listRecords, recordPatientViews, updateRecord } from '../../api'
+import { JsonRecord, createRecord, deleteRecord, getNextPatientNumber, getTenantFeatureAccess, listRecords, recordPatientViews, updateRecord } from '../../api'
 import { ActionIcon } from '../../components/ActionIcon'
 import { AadhaarScannerCamera } from '../../components/AadhaarScannerCamera'
 import { Combobox } from '../../components/Combobox'
@@ -112,6 +112,8 @@ export function PatientsScreen() {
   const [saving, setSaving] = useState(false)
   const [generatingNumber, setGeneratingNumber] = useState(false)
   const [error, setError] = useState('')
+  const [featureAccessError, setFeatureAccessError] = useState('')
+  const [isIndia, setIsIndia] = useState(true)
   const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
   const toastId = useRef(0)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -155,6 +157,12 @@ export function PatientsScreen() {
   }
 
   useEffect(() => { void load() }, [])
+
+  useEffect(() => {
+    getTenantFeatureAccess()
+      .then((access) => setIsIndia(access.isIndia))
+      .catch((cause: unknown) => setFeatureAccessError(`Tenant settings could not be loaded: ${errorMessage(cause)}`))
+  }, [])
 
   useEffect(() => {
     if (!draft && !pending) return
@@ -580,6 +588,7 @@ export function PatientsScreen() {
         </div>
       </section>
       {error && !draft && <div className="alert error page-alert">{error}</div>}
+      {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
       <section className="panel">
         <div className="panel-heading">
@@ -615,7 +624,7 @@ export function PatientsScreen() {
               <button type="button" className="secondary-button" onClick={() => void generatePatientNumber()}>Retry number</button>
             )}
             <div className="form-grid two-col">
-              {!editing && (
+              {!editing && isIndia && (
                 <section className="span-2 aadhaar-scan" aria-label="Aadhaar scan">
                   <h3>Aadhaar card scanner</h3>
                   <p className="aadhaar-scan-note">The camera feed is processed in your browser and nothing is uploaded. Check the extracted values before using them.</p>

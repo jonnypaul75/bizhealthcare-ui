@@ -636,6 +636,8 @@ export type AiAssistantWidgetConfig = {
   widgetWidth: number
   widgetHeight: number
   dailyMessageLimit: number
+  doctorMedicineAssistantDailyMessageLimit: number
+  maxAudioRecordingSeconds: number
   enableTextChat: boolean
   enableVoiceChat: boolean
   enableBooking: boolean
@@ -715,6 +717,8 @@ export type TenantFeatureAccess = {
   aiAssistantWidgetEnabled: boolean
   dailyMessageLimit: number | null
   dailyBookingLimit: number | null
+  maxAudioRecordingSeconds: number
+  isIndia: boolean
   allowedPageRoutes: string[]
 }
 
@@ -1090,6 +1094,7 @@ export type PlatformTenantInput = {
   status: number
   planId: number
   billingCycle: number
+  isIndia: boolean
 }
 
 export function createPlatformTenant(input: PlatformTenantInput) {
@@ -1157,6 +1162,13 @@ export function getAppointmentPrescription(appointmentId: number) {
 
 export function searchMedicines(query: string) {
   return request<string[]>(`/api/InventoryItems/medicine-search?q=${encodeURIComponent(query.trim())}`)
+}
+
+export function askDoctorMedicineAssistant(question: string) {
+  return request<{ answer: string }>('/api/doctor/medicine-assistant/ask', {
+    method: 'POST',
+    body: JSON.stringify({ question }),
+  })
 }
 
 export function listDoctorPrescriptions() {

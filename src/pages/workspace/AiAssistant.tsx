@@ -136,6 +136,12 @@ export function AiAssistantScreen({ platformAdmin = false }: { platformAdmin?: b
             widgetWidth: Number.isInteger(saved.config.widgetWidth) ? saved.config.widgetWidth : 450,
             widgetHeight: Number.isInteger(saved.config.widgetHeight) ? saved.config.widgetHeight : 720,
             dailyMessageLimit: Number.isInteger(saved.config.dailyMessageLimit) ? saved.config.dailyMessageLimit : 0,
+            doctorMedicineAssistantDailyMessageLimit: Number.isInteger(saved.config.doctorMedicineAssistantDailyMessageLimit)
+              ? saved.config.doctorMedicineAssistantDailyMessageLimit
+              : 20,
+            maxAudioRecordingSeconds: Number.isInteger(saved.config.maxAudioRecordingSeconds)
+              ? saved.config.maxAudioRecordingSeconds
+              : 200,
           },
         }
         setSettings(normalizedSettings)
@@ -489,6 +495,39 @@ export function AiAssistantScreen({ platformAdmin = false }: { platformAdmin?: b
                           onChange={(event) => update('dailyMessageLimit', event.target.valueAsNumber || 0)}
                         />
                         <small>0 = unlimited. Counts visitor turns across Chat and voice for the whole clinic each day.</small>
+                      </label>
+
+                      <label className="ai-assistant-field">
+                        <span>Doctor medicine assistant daily limit</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100000}
+                          step={1}
+                          required
+                          value={settings.config.doctorMedicineAssistantDailyMessageLimit}
+                          disabled={saving || !platformAdmin}
+                          onChange={(event) => update(
+                            'doctorMedicineAssistantDailyMessageLimit',
+                            Number.isNaN(event.target.valueAsNumber) ? 20 : event.target.valueAsNumber,
+                          )}
+                        />
+                        <small>0 = unlimited. Counts doctor questions per clinic-local day, separately from website assistant messages.</small>
+                      </label>
+
+                      <label className="ai-assistant-field">
+                        <span>Maximum audio recording duration (seconds)</span>
+                        <input
+                          type="number"
+                          min={60}
+                          max={900}
+                          step={1}
+                          required
+                          value={settings.config.maxAudioRecordingSeconds}
+                          disabled={saving || !platformAdmin}
+                          onChange={(event) => update('maxAudioRecordingSeconds', event.target.valueAsNumber || 200)}
+                        />
+                        <small>Recordings stop and process automatically at this limit. Default: 200 seconds.</small>
                       </label>
                     </>
                   )}

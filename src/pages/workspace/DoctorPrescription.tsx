@@ -25,6 +25,7 @@ import { generateAndSaveInvoicePdfForAppointment } from '../../components/Invoic
 import { VoiceDictationTextarea, type DictationAudioField } from '../../components/VoiceDictationTextarea'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { VoiceDictationVitals, type VitalsValues } from '../../components/VoiceDictationVitals'
+import { DoctorMedicineAssistantWidget } from '../../components/DoctorMedicineAssistantWidget'
 import {
   PrescriptionDocument,
   PrescriptionPdfDownloadButton,
@@ -239,7 +240,6 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
   const [consultationFee, setConsultationFee] = useState('')
   const [consultationFeeOverride, setConsultationFeeOverride] = useState(false)
   const [privateNotes, setPrivateNotes] = useState('')
-  const [sideTab, setSideTab] = useState<'suggestions' | 'history'>('suggestions')
   const pdfDocumentRef = useRef<HTMLElement>(null)
   const toastId = useRef(0)
   const pendingAudioRef = useRef<DictationAudioMap>({})
@@ -678,6 +678,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
           <CollapsibleCard title="Vitals" icon="♥">
             {featureAccess?.audioEnabled && <div className="doctor-prescription-vitals-tools">
               <VoiceDictationVitals
+                maxRecordingSeconds={featureAccess.maxAudioRecordingSeconds}
                 onVitalsChange={(updates) => setVitals((current) => ({ ...current, ...updates }))}
               />
             </div>}
@@ -707,6 +708,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
               onBusyChange={(busy) => setDictationBusy('chiefComplaint', busy)}
               recordingDisabled={savingAction !== null}
               audioEnabled={featureAccess?.audioEnabled === true}
+              maxRecordingSeconds={featureAccess?.maxAudioRecordingSeconds}
               showAudioPlayback={false}
               aria-label="Chief complaint"
               rows={4}
@@ -726,6 +728,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
               onBusyChange={(busy) => setDictationBusy('prescriptionNotes', busy)}
               recordingDisabled={savingAction !== null}
               audioEnabled={featureAccess?.audioEnabled === true}
+              maxRecordingSeconds={featureAccess?.maxAudioRecordingSeconds}
               showAudioPlayback={false}
             />
           </CollapsibleCard>
@@ -743,6 +746,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
               onBusyChange={(busy) => setDictationBusy('diagnosis', busy)}
               recordingDisabled={savingAction !== null}
               audioEnabled={featureAccess?.audioEnabled === true}
+              maxRecordingSeconds={featureAccess?.maxAudioRecordingSeconds}
               showAudioPlayback={false}
             />
           </CollapsibleCard>
@@ -897,6 +901,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
                 onBusyChange={(busy) => setDictationBusy('advice', busy)}
                 recordingDisabled={savingAction !== null}
                 audioEnabled={featureAccess?.audioEnabled === true}
+                maxRecordingSeconds={featureAccess?.maxAudioRecordingSeconds}
               />
             </CollapsibleCard>
             <CollapsibleCard title="Follow-up" icon="◷">
@@ -937,6 +942,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
                 onBusyChange={(busy) => setDictationBusy('privateNotes', busy)}
                 recordingDisabled={savingAction !== null}
                 audioEnabled={featureAccess?.audioEnabled === true}
+                maxRecordingSeconds={featureAccess?.maxAudioRecordingSeconds}
                 showAudioPlayback={false}
               />
             </CollapsibleCard>
@@ -944,49 +950,11 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
           </fieldset>
         </main>
 
-        <aside className="doctor-prescription-side">
-          <CollapsibleCard
-            title="Consultation assistant"
-            headerContent={
-              <div className="doctor-prescription-tabs" role="tablist" aria-label="Consultation sidebar">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={sideTab === 'suggestions'}
-                className={sideTab === 'suggestions' ? 'on' : ''}
-                onClick={() => setSideTab('suggestions')}
-              >
-                Suggestions
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={sideTab === 'history'}
-                className={sideTab === 'history' ? 'on' : ''}
-                onClick={() => setSideTab('history')}
-              >
-                History
-              </button>
-              </div>
-            }
-          >
-            {sideTab === 'suggestions' ? (
-              <div className="doctor-prescription-side-empty">
-                <strong>Clinical review</strong>
-                <p>No automated diagnosis or medication suggestions are available here. Review the patient record and use your clinical judgment.</p>
-              </div>
-            ) : (
-              <div className="doctor-prescription-side-empty">
-                <strong>Visit history</strong>
-                <p>Previous prescription history is not available in this view.</p>
-              </div>
-            )}
-          </CollapsibleCard>
-        </aside>
       </div>
       <div className="doctor-prescription-pdf-source" aria-hidden="true">
         <PrescriptionDocument ref={pdfDocumentRef} data={prescriptionPdfData} />
       </div>
+      <DoctorMedicineAssistantWidget />
     </div>
   )
 }

@@ -16,6 +16,7 @@ type TenantDraft = {
   status: string
   planId: string
   billingCycle: string
+  isIndia: boolean
 }
 
 export function TenantsScreen() {
@@ -32,11 +33,12 @@ export function TenantsScreen() {
   function openNew() {
     const starter = activePlans.find((plan) => String(plan.code).toUpperCase() === 'STARTER') ?? activePlans[0]
     setFormError('')
-    setDraft({ tenantId: '', name: '', subdomain: '', contactEmail: '', status: '1', planId: starter ? raw(starter.planId) : '', billingCycle: '1' })
+    setDraft({ tenantId: '', name: '', subdomain: '', contactEmail: '', status: '1', planId: starter ? raw(starter.planId) : '', billingCycle: '1', isIndia: true })
   }
 
   function openExisting(tenant: JsonRecord) {
     const subscription = currentSubscription(subscriptions.rows, tenant.tenantId)
+    const country = typeof tenant.country === 'string' ? tenant.country.trim().toLowerCase() : ''
     setFormError('')
     setDraft({
       tenantId: raw(tenant.tenantId),
@@ -46,6 +48,7 @@ export function TenantsScreen() {
       status: raw(tenant.status || 1),
       planId: subscription ? raw(subscription.planId) : '',
       billingCycle: subscription ? raw(subscription.billingCycle) : '1',
+      isIndia: !country || country === 'india',
     })
   }
 
@@ -61,6 +64,7 @@ export function TenantsScreen() {
       status: Number(draft.status),
       planId: Number(draft.planId),
       billingCycle: Number(draft.billingCycle),
+      isIndia: draft.isIndia,
     }
     try {
       if (draft.tenantId) await updatePlatformTenant(draft.tenantId, body)
@@ -102,6 +106,10 @@ export function TenantsScreen() {
             </label>
             <label>Billing
               <Combobox value={draft.billingCycle} options={lookupChoices('billing.cycle')} onChange={(next) => setDraft({ ...draft, billingCycle: next })} placeholder="Select billing" />
+            </label>
+            <label className="checkbox">
+              <input type="checkbox" checked={draft.isIndia} onChange={(event) => setDraft({ ...draft, isIndia: event.target.checked })} />
+              <span>India-based clinic (enable Aadhaar scanning for patient registration)</span>
             </label>
           </div>
           <div className="editor-actions">

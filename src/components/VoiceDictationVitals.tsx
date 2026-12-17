@@ -14,6 +14,7 @@ export type VitalsValues = {
 
 type VoiceDictationVitalsProps = {
   onVitalsChange: (updates: Partial<VitalsValues>) => void
+  maxRecordingSeconds?: number
 }
 
 const VITAL_ALIASES: Array<{ key: keyof VitalsValues; pattern: RegExp }> = [
@@ -64,7 +65,7 @@ export function parseVitalsTranscript(transcript: string): Partial<VitalsValues>
   return updates
 }
 
-export function VoiceDictationVitals({ onVitalsChange }: VoiceDictationVitalsProps) {
+export function VoiceDictationVitals({ onVitalsChange, maxRecordingSeconds = 200 }: VoiceDictationVitalsProps) {
   const [recording, setRecording] = useState(false)
   const [starting, setStarting] = useState(false)
   const [paused, setPaused] = useState(false)
@@ -97,7 +98,11 @@ export function VoiceDictationVitals({ onVitalsChange }: VoiceDictationVitalsPro
   }
 
   function updateTimer() {
-    setElapsedMs(accumulatedMsRef.current + Date.now() - startedAtRef.current)
+    const elapsedMs = accumulatedMsRef.current + Date.now() - startedAtRef.current
+    setElapsedMs(elapsedMs)
+    if (elapsedMs >= maxRecordingSeconds * 1000 && recorderRef.current?.state === 'recording') {
+      stopRecording()
+    }
   }
 
   useEffect(() => {
