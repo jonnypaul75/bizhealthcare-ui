@@ -96,9 +96,24 @@ export function OverviewScreen() {
         <div className="doctor-dashboard-toolbar">
           <div className="role-actions">
             {topActions.map((action) => (
-              <button key={action.route + action.label} className="secondary-button" type="button" onClick={() => navigate(financeRoute(action.route))}>{action.label}</button>
+              <button
+                key={action.route + action.label}
+                className={`secondary-button${isReceptionist ? ' receptionist-quick-action' : ''}`}
+                data-receptionist-action={isReceptionist ? action.label : undefined}
+                type="button"
+                onClick={() => navigate(financeRoute(action.route))}
+              >
+                {action.label}
+              </button>
             ))}
-            <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>{loading ? <LoadingIndicator label="Refreshing dashboard" compact /> : 'Refresh'}</button>
+            <button
+              className={`secondary-button${isReceptionist ? ' receptionist-quick-action is-refresh' : ''}`}
+              type="button"
+              onClick={() => void load()}
+              disabled={loading}
+            >
+              {loading ? <LoadingIndicator label="Refreshing dashboard" compact /> : 'Refresh'}
+            </button>
           </div>
           {home.roleKey === 'Doctor' && <DoctorDashboardClock />}
         </div>

@@ -188,7 +188,7 @@ textarea { min-height: 90px; resize: vertical; }
 .avatar { width: 34px; height: 34px; display: grid; flex-shrink: 0; place-items: center; border-radius: 50%; color: white; background: var(--accent-gradient); font-size: 12px; font-weight: 700; }
 
 .workspace { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.topbar { position: relative; display: grid; grid-template-columns: 1fr minmax(220px, 480px) 1fr; align-items: center; column-gap: 16px; padding: 16px 28px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+.topbar { position: relative; display: grid; grid-template-columns: 1fr minmax(220px, 480px) 1fr; align-items: center; column-gap: 16px; padding: 10px 28px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
 .header-loader { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, var(--line) 70%, transparent); }
 .header-loader i { position: relative; display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left center; background: var(--accent-gradient); }
 .header-loader.running i { transform: scaleX(1); transition: transform .9s cubic-bezier(.22, .8, .2, 1), opacity .3s var(--ease); }
@@ -202,6 +202,7 @@ textarea { min-height: 90px; resize: vertical; }
 .search-icon { position: absolute; left: 14px; top: 50%; width: 16px; height: 16px; display: block; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .menu-search input, .search input { height: 40px; padding: 0 16px 0 38px; border-radius: 999px; }
 .menu-search input { background: var(--surface); }
+.topbar .menu-search input { height: 36px; }
 .topbar-actions { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 10px; }
 .note-menu { position: relative; }
 .note-menu svg { display: block; }
@@ -209,6 +210,7 @@ textarea { min-height: 90px; resize: vertical; }
 .note-panel strong { display: block; margin-bottom: 4px; font-size: 13px; }
 .note-panel p { margin: 0; color: var(--muted); font-size: 12px; }
 .icon-button { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface); }
+.topbar .icon-button { width: 34px; height: 34px; border-radius: 9px; }
 .icon-button.menu-toggle { color: var(--action-utility); }
 .icon-button.theme-toggle { color: var(--action-edit); }
 .note-menu > .icon-button { color: var(--action-alert); }
@@ -355,6 +357,17 @@ textarea { min-height: 90px; resize: vertical; }
 .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .metrics.dash-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .role-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.role-actions .receptionist-quick-action {
+  border: 1px solid transparent;
+  color: #fff;
+  font-weight: 750;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .14);
+}
+.role-actions .receptionist-quick-action:hover:not(:disabled) { filter: brightness(1.08); }
+.role-actions [data-receptionist-action="Book visit"] { background: linear-gradient(120deg, #047857, #065f46); }
+.role-actions [data-receptionist-action="Register patient"] { background: linear-gradient(120deg, #1d4ed8, #1e40af); }
+.role-actions [data-receptionist-action="Take payment"] { background: linear-gradient(120deg, #c2410c, #9a3412); }
+.role-actions .receptionist-quick-action.is-refresh { background: linear-gradient(120deg, #6d28d9, #5b21b6); }
 .role-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .role-queue { display: grid; gap: 0; padding: 0 8px 12px; }
 .role-queue-row {
@@ -634,7 +647,7 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
   .app-shell.nav-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
   .content { padding: 20px 16px calc(48px + env(safe-area-inset-bottom)); }
   .page-head, .welcome-row, .panel-heading { align-items: flex-start; flex-wrap: wrap; }
-  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: max(12px, env(safe-area-inset-top)) 16px 12px; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 16px 8px; }
   .topbar-title { flex: 1 1 0; min-width: 0; max-width: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .topbar-actions { flex: none; }
   .page-head h1, .welcome-row h2 { font-size: 26px; }
