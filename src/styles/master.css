@@ -215,6 +215,7 @@ textarea { min-height: 90px; resize: vertical; }
 .close-button { color: var(--action-remove); }
 .menu-toggle { display: none; }
 .content { width: 100%; flex: 1; min-height: 0; padding: 28px 28px 64px; overflow-x: hidden; overflow-y: auto; }
+.content.doctor-prescription-scroll { padding-top: 0; }
 .content.lock-scroll {
   display: flex;
   flex-direction: column;

@@ -40,6 +40,7 @@ export function AppShell({ consoleName, sections, profileName, profileHint, onLo
   const icons = assignMenuIcons(filtered.flatMap((section) => section.items))
   const loading = usePageLoad(path)
   const menuReady = sections.some((section) => section.items.length > 0)
+  const doctorPrescriptionPage = /^\/doctor\/rx\/\d+$/.test(path)
   const lockContentScroll = path === '/web-builder'
   const sectionsRef = useRef(sections)
   sectionsRef.current = sections
@@ -108,7 +109,7 @@ export function AppShell({ consoleName, sections, profileName, profileHint, onLo
             <span className="avatar">{initials(profileName)}</span>
           </div>
         </header>
-        <main className={`content${lockContentScroll ? ' lock-scroll' : ''}`}><div key={path} className="page-stage">{children}</div></main>
+        <main className={`content${lockContentScroll ? ' lock-scroll' : ''}${doctorPrescriptionPage ? ' doctor-prescription-scroll' : ''}`}><div key={path} className="page-stage">{children}</div></main>
       </div>
     </div>
   )
