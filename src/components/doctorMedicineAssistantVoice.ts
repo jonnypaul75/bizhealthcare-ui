@@ -134,6 +134,31 @@ export class DoctorMedicineAssistantVoiceSession {
     }
   }
 
+  async sendText(text: string) {
+    const normalizedText = text.trim()
+    if (!normalizedText) throw new Error('Enter a clinical question.')
+    if (this.closed) throw new Error('Voice chat has been closed.')
+
+    const playbackContext = this.getPlaybackContext()
+    await this.connect()
+    await playbackContext
+
+    const socket = this.socket
+    if (!socket || socket.readyState !== WebSocket.OPEN || !this.setupReady) {
+      throw new Error('The voice assistant connection is not ready.')
+    }
+
+    socket.send(JSON.stringify({
+      clientContent: {
+        turns: [{
+          role: 'user',
+          parts: [{ text: normalizedText }],
+        }],
+        turnComplete: true,
+      },
+    }))
+  }
+
   async stop() {
     if (!this.microphoneActive && !this.microphoneStarting) return
     this.microphoneActive = false

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { askDoctorMedicineAssistant } from '../api'
 import { DoctorMedicineAssistantVoiceSession } from './doctorMedicineAssistantVoice'
 import '../styles/doctor-medicine-assistant.css'
 
@@ -73,20 +72,15 @@ export function DoctorMedicineAssistantWidget() {
       text: normalizedQuestion,
     }])
     setSending(true)
+    setVoiceResponding(true)
     try {
-      const result = await askDoctorMedicineAssistant(normalizedQuestion)
-      const assistantMessage: ChatMessage = {
-        id: nextId.current++,
-        role: 'assistant',
-        text: result.answer,
-      }
-      setMessages((current) => [...current, assistantMessage])
+      await getVoiceSession().sendText(normalizedQuestion)
     } catch (requestError) {
       const message = requestError instanceof Error ? requestError.message : 'Could not get a clinical information response.'
       setError(message)
       if (message.toLowerCase().includes('daily clinical assistant message limit')) setDailyLimitReached(true)
-    } finally {
       setSending(false)
+      setVoiceResponding(false)
     }
   }
 
@@ -133,6 +127,7 @@ export function DoctorMedicineAssistantWidget() {
         voiceUserMessageIdRef.current = null
         voiceAssistantMessageIdRef.current = null
         restoreQuestionDraft()
+        setSending(false)
         setVoiceResponding(false)
         const voiceSession = voiceSessionRef.current
         if (voiceSession) {
@@ -145,6 +140,7 @@ export function DoctorMedicineAssistantWidget() {
       onError: (message) => {
         setError(message)
         restoreQuestionDraft()
+        setSending(false)
         setVoiceResponding(false)
         if (message.toLowerCase().includes('daily clinical assistant message limit')) {
           setDailyLimitReached(true)
@@ -160,6 +156,7 @@ export function DoctorMedicineAssistantWidget() {
       onConnectionClosed: () => {
         setListening(false)
         setVoiceConnecting(false)
+        setSending(false)
         setVoiceResponding(false)
         restoreQuestionDraft()
       },
@@ -219,7 +216,7 @@ export function DoctorMedicineAssistantWidget() {
           </header>
           <section className="doctor-medicine-assistant-welcome">
             <h2>How can I help today?</h2>
-            <p><span className={`doctor-medicine-assistant-status-dot${listening ? ' is-listening' : ''}`} />{voiceConnecting ? 'Connecting to voice assistant' : listening ? 'Listening to your question' : voiceResponding ? 'Preparing your voice response' : 'Ready for general clinical questions'}</p>
+            <p><span className={`doctor-medicine-assistant-status-dot${listening ? ' is-listening' : ''}`} />{voiceConnecting ? 'Connecting to voice assistant' : listening ? 'Listening to your question' : 'Ready for general clinical questions'}</p>
             <div className="doctor-medicine-assistant-voice">
               <button
                 type="button"
@@ -235,13 +232,13 @@ export function DoctorMedicineAssistantWidget() {
                   <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" />
                 </svg>
               </button>
-              <span>{voiceConnecting ? 'Connecting…' : listening ? 'Listening… tap to stop' : voiceResponding ? 'Preparing response…' : dailyLimitReached ? 'Daily question limit reached' : voiceInputSupported ? 'Start talking' : 'Microphone is not supported in this browser'}</span>
+              <span>{voiceConnecting ? 'Connecting…' : listening ? 'Listening… tap to stop' : dailyLimitReached ? 'Daily question limit reached' : voiceResponding ? 'Connected — ready to help' : voiceInputSupported ? 'Start talking' : 'Microphone is not supported in this browser'}</span>
             </div>
           </section>
           <section className="doctor-medicine-assistant-conversation" aria-label="Conversation">
             <div className="doctor-medicine-assistant-conversation-heading">
               <strong>Conversation</strong>
-              <span>{voiceConnecting ? 'Connecting' : listening ? 'Listening' : voiceResponding ? 'Responding' : 'Online'}</span>
+              <span>{voiceConnecting ? 'Connecting' : listening ? 'Listening' : 'Online'}</span>
             </div>
             <div className="doctor-medicine-assistant-log" ref={logRef} role="log" aria-live="polite" aria-relevant="additions">
               {messages.map((message) => (
@@ -250,7 +247,7 @@ export function DoctorMedicineAssistantWidget() {
                   <p>{message.text}</p>
                 </div>
               ))}
-              {sending && <p className="doctor-medicine-assistant-thinking" role="status">Preparing clinical information…</p>}
+              {sending && <p className="doctor-medicine-assistant-thinking" role="status">Thinking</p>}
             </div>
             {error && <p className="doctor-medicine-assistant-error" role="alert">{error}</p>}
             <form className="doctor-medicine-assistant-form" onSubmit={(event) => void submitQuestion(event)}>
