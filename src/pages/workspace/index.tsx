@@ -1,33 +1,41 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { getAccessMe } from '../../api'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { isDoctorRole } from '../../doctorNav'
-import { ThemeScreen } from '../Theme'
 import { RecordPanel } from '../../RecordPanel'
 import { screens, SettingsScreen, UsersScreen } from './catalog'
-import { OverviewScreen } from './Overview'
-import { AppointmentsScreen } from './Appointments'
-import { LabBookingsScreen } from './LabBookings'
-import { DoctorAppointmentsScreen } from './DoctorAppointments'
-import { PatientsScreen } from './Patients'
-import { DoctorPatientProfile } from './DoctorPatientProfile'
-import { RolesScreen } from './Roles'
-import { DoctorTodayScreen } from './DoctorPages'
-import { DoctorScheduleSetupScreen } from './DoctorScheduleSetup'
-import { DoctorPrescriptionScreen } from './DoctorPrescription'
-import { DoctorPrescriptionSettingsScreen } from './DoctorPrescriptionSettings'
-import { DoctorAttendanceScreen } from './DoctorAttendance'
-import { DoctorPrescriptionsScreen } from './DoctorPrescriptions'
-import { DoctorReportsScreen } from './DoctorReports'
-import { DoctorSupportScreen } from '../../components/DoctorSupport'
-import { AdminSupportScreen } from '../../components/AdminSupport'
-import { InvoicesScreen } from './Invoices'
-import { FinanceScreen } from './Finance'
-import { WebBuilderScreen } from './WebBuilder'
-import { AiAssistantScreen } from './AiAssistant'
-import { ProfileScreen } from '../Profile'
 import { patientProfileId } from '../../routing'
-import { generateAndSaveInvoicePdf, generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
+
+const ThemeScreen = lazy(() => import('../Theme').then((module) => ({ default: module.ThemeScreen })))
+const OverviewScreen = lazy(() => import('./Overview').then((module) => ({ default: module.OverviewScreen })))
+const AppointmentsScreen = lazy(() => import('./Appointments').then((module) => ({ default: module.AppointmentsScreen })))
+const LabBookingsScreen = lazy(() => import('./LabBookings').then((module) => ({ default: module.LabBookingsScreen })))
+const DoctorAppointmentsScreen = lazy(() => import('./DoctorAppointments').then((module) => ({ default: module.DoctorAppointmentsScreen })))
+const PatientsScreen = lazy(() => import('./Patients').then((module) => ({ default: module.PatientsScreen })))
+const DoctorPatientProfile = lazy(() => import('./DoctorPatientProfile').then((module) => ({ default: module.DoctorPatientProfile })))
+const RolesScreen = lazy(() => import('./Roles').then((module) => ({ default: module.RolesScreen })))
+const DoctorTodayScreen = lazy(() => import('./DoctorPages').then((module) => ({ default: module.DoctorTodayScreen })))
+const DoctorScheduleSetupScreen = lazy(() => import('./DoctorScheduleSetup').then((module) => ({ default: module.DoctorScheduleSetupScreen })))
+const DoctorPrescriptionScreen = lazy(() => import('./DoctorPrescription').then((module) => ({ default: module.DoctorPrescriptionScreen })))
+const DoctorPrescriptionSettingsScreen = lazy(() => import('./DoctorPrescriptionSettings').then((module) => ({ default: module.DoctorPrescriptionSettingsScreen })))
+const DoctorAttendanceScreen = lazy(() => import('./DoctorAttendance').then((module) => ({ default: module.DoctorAttendanceScreen })))
+const DoctorPrescriptionsScreen = lazy(() => import('./DoctorPrescriptions').then((module) => ({ default: module.DoctorPrescriptionsScreen })))
+const DoctorReportsScreen = lazy(() => import('./DoctorReports').then((module) => ({ default: module.DoctorReportsScreen })))
+const DoctorSupportScreen = lazy(() => import('../../components/DoctorSupport').then((module) => ({ default: module.DoctorSupportScreen })))
+const AdminSupportScreen = lazy(() => import('../../components/AdminSupport').then((module) => ({ default: module.AdminSupportScreen })))
+const InvoicesScreen = lazy(() => import('./Invoices').then((module) => ({ default: module.InvoicesScreen })))
+const FinanceScreen = lazy(() => import('./Finance').then((module) => ({ default: module.FinanceScreen })))
+const WebBuilderScreen = lazy(() => import('./WebBuilder').then((module) => ({ default: module.WebBuilderScreen })))
+const AiAssistantScreen = lazy(() => import('./AiAssistant').then((module) => ({ default: module.AiAssistantScreen })))
+const ProfileScreen = lazy(() => import('../Profile').then((module) => ({ default: module.ProfileScreen })))
+
+function SuspendedPage({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<div className="empty-state"><LoadingIndicator label="Loading page" centered /></div>}>
+      {children}
+    </Suspense>
+  )
+}
 
 function AppointmentsRoute() {
   const [doctor, setDoctor] = useState<boolean | null>(null)
@@ -67,22 +75,26 @@ const pages: Record<string, () => React.ReactNode> = {
 }
 
 export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly = false }: { path: string; doctorMode?: boolean; receptionistReadOnly?: boolean }) {
-  if (/^\/dashboard\/[a-z0-9-]+$/.test(path)) return <OverviewScreen />
-  if (doctorMode && path === '/reports') return <DoctorReportsScreen />
+  if (/^\/dashboard\/[a-z0-9-]+$/.test(path)) return <SuspendedPage><OverviewScreen /></SuspendedPage>
+  if (doctorMode && path === '/reports') return <SuspendedPage><DoctorReportsScreen /></SuspendedPage>
   if (path === '/invoices') {
     const role = doctorMode ? 'doctor' : receptionistReadOnly ? 'receptionist' : 'admin'
-    return <InvoicesScreen role={role} />
+    return <SuspendedPage><InvoicesScreen role={role} /></SuspendedPage>
   }
   const profileId = patientProfileId(path)
-  if (profileId != null) return <DoctorPatientProfile patientId={profileId} />
+  if (profileId != null) return <SuspendedPage><DoctorPatientProfile patientId={profileId} /></SuspendedPage>
   const prescriptionMatch = path.match(/^\/doctor\/rx\/(\d+)$/)
   if (prescriptionMatch) {
     const showAssistant = prescriptionMatch[1] === '50'
       && new URLSearchParams(window.location.search).get('from') === 'prescriptions'
-    return <DoctorPrescriptionScreen appointmentId={Number(prescriptionMatch[1])} showAssistant={showAssistant} />
+    return (
+      <SuspendedPage>
+        <DoctorPrescriptionScreen appointmentId={Number(prescriptionMatch[1])} showAssistant={showAssistant} />
+      </SuspendedPage>
+    )
   }
   const render = pages[path]
-  if (render) return render()
+  if (render) return <SuspendedPage>{render()}</SuspendedPage>
   const screen = screens.find((item) => item.path === path)
   if (screen) {
     const panel = receptionistReadOnly && path === '/doctors'
@@ -90,22 +102,29 @@ export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly =
       : screen.panel
     async function saveRelatedInvoicePdf(row: Record<string, unknown>, action: 'created' | 'updated') {
       if (panel.endpoint === '/api/Invoices') {
+        const { generateAndSaveInvoicePdf } = await import('../../components/InvoiceDocument')
         await generateAndSaveInvoicePdf(Number(row.invoiceId), action === 'updated')
       } else if (panel.endpoint === '/api/InvoiceLines') {
+        const { generateAndSaveInvoicePdf } = await import('../../components/InvoiceDocument')
         await generateAndSaveInvoicePdf(Number(row.invoiceId), true)
       } else if (panel.endpoint === '/api/Appointments' && Number(row.status) === 4) {
+        const { generateAndSaveInvoicePdfForAppointment } = await import('../../components/InvoiceDocument')
         await generateAndSaveInvoicePdfForAppointment(Number(row.appointmentId), action === 'updated')
       }
     }
     async function updateRelatedInvoicePdf(row: Record<string, unknown>) {
-      if (panel.endpoint === '/api/InvoiceLines')
+      if (panel.endpoint === '/api/InvoiceLines') {
+        const { generateAndSaveInvoicePdf } = await import('../../components/InvoiceDocument')
         await generateAndSaveInvoicePdf(Number(row.invoiceId), true)
+      }
     }
     return (
-      <>
+      <SuspendedPage>
+        <>
         <section className="welcome-row"><div><h2>{screen.title}</h2><p>{screen.copy}</p></div></section>
         <RecordPanel {...panel} onSaved={saveRelatedInvoicePdf} onDeleted={updateRelatedInvoicePdf} />
-      </>
+        </>
+      </SuspendedPage>
     )
   }
   return (

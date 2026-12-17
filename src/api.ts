@@ -235,7 +235,7 @@ async function request<T>(path: string, init: RequestInit = {}, authenticated = 
     const message = isDeleteConflict
       ? "This record can't be deleted because it is still linked to other data."
       : responseMessage || messages[response.status] || 'The request could not be completed. Please try again.'
-    throw new Error(message)
+    throw new ApiRequestError(response.status, message)
   }
 
   if (response.status === 204) return undefined as T
@@ -1143,6 +1143,15 @@ export function deletePlatformInvoice(invoiceId: number) {
 
 export function updateRecord(path: string, body: unknown) {
   return request<void>(path, { method: 'PUT', body: JSON.stringify(body) })
+}
+
+export async function getRecordById(path: string) {
+  try {
+    return await request<JsonRecord>(path)
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return null
+    throw error
+  }
 }
 
 export function updateAppointmentStatus(appointmentId: number, status: number) {

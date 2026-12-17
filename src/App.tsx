@@ -1,13 +1,14 @@
-import { FormEvent, ReactNode, useEffect, useState } from 'react'
+import { FormEvent, lazy, ReactNode, Suspense, useEffect, useState } from 'react'
 import { getSessionKind, getTheme, hasLiveAccessToken, hasStoredSession, login, logout, onSessionExpired, platformLogin, register, restoreSession, saveTheme, verifyEmail } from './api'
 import { errorMessage } from './format'
 import { LoadingIndicator } from './components/LoadingIndicator'
 import { LookupGate } from './components/LookupGate'
-import { PlatformConsole } from './PlatformConsole'
 import { applyTheme, setThemePersist } from './theme'
-import { Workspace } from './Workspace'
-import { PatientPortal } from './pages/PatientPortal'
 import { appUrl, getAppPathname } from './routing'
+
+const PlatformConsole = lazy(() => import('./PlatformConsole').then((module) => ({ default: module.PlatformConsole })))
+const Workspace = lazy(() => import('./Workspace').then((module) => ({ default: module.Workspace })))
+const PatientPortal = lazy(() => import('./pages/PatientPortal').then((module) => ({ default: module.PatientPortal })))
 
 type AuthMode = 'login' | 'register' | 'platform'
 
@@ -152,7 +153,13 @@ export default function App() {
     }
   }, [authenticated])
 
-  if (isPatientPortalRoute) return <PatientPortal />
+  if (isPatientPortalRoute) {
+    return (
+      <Suspense fallback={<div className="empty-state"><LoadingIndicator label="Loading portal" centered /></div>}>
+        <PatientPortal />
+      </Suspense>
+    )
+  }
 
   async function handleLogout() {
     setThemePersist(null)
@@ -288,9 +295,19 @@ export default function App() {
     )
   }
 
-  if (getSessionKind() === 'platform') return <LookupGate><PlatformConsole onLogout={handleLogout} /></LookupGate>
+  if (getSessionKind() === 'platform') {
+    return (
+      <Suspense fallback={<div className="empty-state"><LoadingIndicator label="Loading workspace" centered /></div>}>
+        <LookupGate><PlatformConsole onLogout={handleLogout} /></LookupGate>
+      </Suspense>
+    )
+  }
 
-  return <LookupGate><Workspace onLogout={handleLogout} /></LookupGate>
+  return (
+    <Suspense fallback={<div className="empty-state"><LoadingIndicator label="Loading workspace" centered /></div>}>
+      <LookupGate><Workspace onLogout={handleLogout} /></LookupGate>
+    </Suspense>
+  )
 }
 
 function AuthSlides({ slide, mobile = false }: { slide: number; mobile?: boolean }) {

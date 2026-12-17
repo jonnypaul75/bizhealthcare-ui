@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   getAccessProfile,
+  getRecordById,
   getDoctorPrescriptionLetterhead,
   getDoctorPrescriptionSignature,
   getDoctorPrescriptionTemplate,
@@ -211,11 +212,15 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
   const [patient, setPatient] = useState<JsonRecord>()
   const [doctor, setDoctor] = useState<JsonRecord>()
   const [profile, setProfile] = useState<AccessProfile | null>(null)
+  const [pdfSettingsLoading, setPdfSettingsLoading] = useState(true)
+  const [pdfSettingsError, setPdfSettingsError] = useState('')
   const [letterhead, setLetterhead] = useState<DoctorPrescriptionLetterhead | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
   const [template, setTemplate] = useState<PrescriptionTemplate>('normal')
   const [accentColor, setAccentColor] = useState<string | null>(null)
   const [labCatalog, setLabCatalog] = useState<JsonRecord[]>([])
+  const [labCatalogLoading, setLabCatalogLoading] = useState(true)
+  const [labCatalogError, setLabCatalogError] = useState('')
   const [featureAccess, setFeatureAccess] = useState<TenantFeatureAccess | null>(null)
   const [featureAccessError, setFeatureAccessError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -392,61 +397,86 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
       setError('')
       setFeatureAccess(null)
       setFeatureAccessError('')
+      setPdfSettingsLoading(true)
+      setPdfSettingsError('')
       setAudioBlobs({})
+      setAppointment(null)
+      setPatient(undefined)
+      setDoctor(undefined)
+      setLabCatalog([])
+      setLabCatalogLoading(true)
+      setLabCatalogError('')
       pendingAudioRef.current = {}
       setActiveDictations(new Set())
       try {
-        const [appointments, patients, doctors, testRows, clinicLetterhead, savedSignature, savedTemplate, accessProfile] = await Promise.all([
-          listRecords('/api/Appointments'),
-          listRecords('/api/Patients'),
-          listRecords('/api/Doctors'),
-          listRecords('/api/Tests'),
-          getDoctorPrescriptionLetterhead(),
-          getDoctorPrescriptionSignature(),
-          getDoctorPrescriptionTemplate(),
-          getAccessProfile(),
-        ])
-        let currentFeatureAccess: TenantFeatureAccess | null = null
-        try {
-          currentFeatureAccess = await getTenantFeatureAccess()
-        } catch (cause) {
-          if (active) setFeatureAccessError(`Feature access could not be loaded: ${errorMessage(cause)}`)
+        function recordSettingsError(label: string, cause: unknown) {
+          if (!active) return
+          const message = `${label}: ${errorMessage(cause)}`
+          setPdfSettingsError((current) => current ? `${current} ${message}` : message)
         }
-        const foundAppointment = appointments.find((row) =>
-          Number(row.appointmentId) === appointmentId && row.isDeleted !== true,
-        ) ?? null
-        const savedPrescription = foundAppointment
-          ? await getAppointmentPrescription(appointmentId)
-          : null
-        const audioResults = await Promise.all(
-          (currentFeatureAccess?.audioEnabled ? DICTATION_AUDIO_FIELDS : [])
-            .filter(({ field }) => Boolean(savedPrescription?.data?.audioFiles?.[field]))
-            .map(async ({ field, label }) => {
-              try {
-                return { field, label, blob: await getAppointmentPrescriptionAudio(appointmentId, field), error: '' }
-              } catch (cause) {
-                return { field, label, blob: null, error: errorMessage(cause) }
-              }
-            }),
-        )
+
+        const settingsRequests = [
+          getDoctorPrescriptionLetterhead()
+            .then((value) => { if (active) setLetterhead(value) })
+            .catch((cause: unknown) => recordSettingsError('Clinic details', cause)),
+          getDoctorPrescriptionSignature()
+            .then((value) => { if (active) setSignature(value.dataUrl) })
+            .catch((cause: unknown) => recordSettingsError('Signature', cause)),
+          getDoctorPrescriptionTemplate()
+            .then((value) => {
+              if (!active) return
+              setTemplate(value.template)
+              setAccentColor(value.accentColor ?? null)
+            })
+            .catch((cause: unknown) => recordSettingsError('PDF template', cause)),
+          getAccessProfile()
+            .then((value) => { if (active) setProfile(value) })
+            .catch((cause: unknown) => recordSettingsError('Doctor profile', cause)),
+        ]
+        void Promise.all(settingsRequests).then(() => {
+          if (active) setPdfSettingsLoading(false)
+        })
+
+        const featureAccessRequest = getTenantFeatureAccess()
+          .then((value) => {
+            if (active) {
+              setFeatureAccess(value)
+              setFeatureAccessError('')
+            }
+            return value
+          })
+          .catch((cause: unknown) => {
+            if (active) setFeatureAccessError(`Feature access could not be loaded: ${errorMessage(cause)}`)
+            return null
+          })
+
+        const appointmentRecord = await getRecordById(`/api/Appointments/${appointmentId}`)
+        const foundAppointment = appointmentRecord?.isDeleted === true ? null : appointmentRecord
+        if (!foundAppointment) {
+          if (active) setAppointment(null)
+          return
+        }
+
+        const patientId = Number(foundAppointment.patientId)
+        const doctorId = Number(foundAppointment.doctorId)
+        const patientRequest = Number.isSafeInteger(patientId) && patientId > 0
+          ? getRecordById(`/api/Patients/${patientId}`)
+          : Promise.resolve(null)
+        const doctorRequest = Number.isSafeInteger(doctorId) && doctorId > 0
+          ? getRecordById(`/api/Doctors/${doctorId}`)
+          : Promise.resolve(null)
+        const [patientRecord, doctorRecord, savedPrescription] = await Promise.all([
+          patientRequest,
+          doctorRequest,
+          getAppointmentPrescription(appointmentId),
+        ])
         if (!active) return
-        const loadedAudio = Object.fromEntries(
-          audioResults.filter((item) => item.blob).map((item) => [item.field, item.blob]),
-        ) as DictationAudioMap
-        const audioLoadErrors = audioResults
-          .filter((item) => item.error)
-          .map((item) => `${item.label}: ${item.error}`)
-        setAudioBlobs(loadedAudio)
-        pendingAudioRef.current = {}
+
         setAppointment(foundAppointment)
-        setFeatureAccess(currentFeatureAccess)
-        setProfile(accessProfile)
-        setLetterhead(clinicLetterhead)
-        setSignature(savedSignature.dataUrl)
-        setTemplate(savedTemplate.template)
-        setAccentColor(savedTemplate.accentColor ?? null)
+        setPatient(patientRecord?.isDeleted === true ? undefined : patientRecord ?? undefined)
+        setDoctor(doctorRecord?.isDeleted === true ? undefined : doctorRecord ?? undefined)
         setConsultationStatus(savedPrescription?.status ?? null)
-        setChiefComplaint(savedPrescription?.chiefComplaint ?? text(foundAppointment?.reason, ''))
+        setChiefComplaint(savedPrescription?.chiefComplaint ?? text(foundAppointment.reason, ''))
         setVitals({ ...emptyVitals(), ...(savedPrescription?.data?.vitals ?? {}) })
         setPrescriptionNotes(savedPrescription?.data?.prescriptionNotes ?? '')
         setDiagnosis(savedPrescription?.data?.diagnosis ?? '')
@@ -460,26 +490,50 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
         setFollowUpDate(savedPrescription?.followUpDate ?? '')
         setFollowUpNotes(savedPrescription?.data?.followUpNotes ?? '')
         setPrivateNotes(savedPrescription?.data?.privateNotes ?? '')
+        setConsultationFeeOverride(savedPrescription?.data?.consultationFeeOverride === true)
+        const currentDoctorFee = doctorRecord?.consultationFee == null ? '' : String(doctorRecord.consultationFee)
+        setConsultationFee(savedPrescription?.data?.consultationFeeOverride === true
+          ? savedPrescription.data.consultationFee ?? currentDoctorFee
+          : currentDoctorFee)
         setToast(null)
-        if (foundAppointment) {
-          setPatient(patients.find((row) =>
-            Number(row.patientId) === Number(foundAppointment.patientId) && row.isDeleted !== true,
-          ))
-          const foundDoctor = doctors.find((row) =>
-            Number(row.doctorId) === Number(foundAppointment.doctorId) && row.isDeleted !== true,
-          )
-          setDoctor(foundDoctor)
-          const currentDoctorFee = foundDoctor?.consultationFee == null ? '' : String(foundDoctor.consultationFee)
-          const hasSavedOverride = savedPrescription?.data?.consultationFeeOverride === true
-          setConsultationFeeOverride(hasSavedOverride)
-          setConsultationFee(hasSavedOverride
-            ? savedPrescription?.data?.consultationFee ?? currentDoctorFee
-            : currentDoctorFee)
-        }
-        setLabCatalog(testRows.filter((row) => row.isDeleted !== true && row.isActive !== false))
-        if (audioLoadErrors.length) {
-          showToast(`Some saved recordings could not be loaded. ${audioLoadErrors.join(' ')}`, 'error')
-        }
+        pendingAudioRef.current = {}
+
+        void listRecords('/api/Tests')
+          .then((testRows) => {
+            if (active) setLabCatalog(testRows.filter((row) => row.isDeleted !== true && row.isActive !== false))
+          })
+          .catch((cause: unknown) => {
+            if (active) setLabCatalogError(errorMessage(cause))
+          })
+          .finally(() => {
+            if (active) setLabCatalogLoading(false)
+          })
+
+        void featureAccessRequest.then((currentFeatureAccess) => {
+          const audioFields = (currentFeatureAccess?.audioEnabled ? DICTATION_AUDIO_FIELDS : [])
+            .filter(({ field }) => Boolean(savedPrescription?.data?.audioFiles?.[field]))
+          return Promise.all(
+            audioFields.map(async ({ field, label }) => {
+              try {
+                return { field, label, blob: await getAppointmentPrescriptionAudio(appointmentId, field), error: '' }
+              } catch (cause) {
+                return { field, label, blob: null, error: errorMessage(cause) }
+              }
+            }),
+          ).then((audioResults) => {
+            if (!active) return
+            const loadedAudio = Object.fromEntries(
+              audioResults.filter((item) => item.blob).map((item) => [item.field, item.blob]),
+            ) as DictationAudioMap
+            const audioLoadErrors = audioResults
+              .filter((item) => item.error)
+              .map((item) => `${item.label}: ${item.error}`)
+            setAudioBlobs(loadedAudio)
+            if (audioLoadErrors.length) {
+              showToast(`Some saved recordings could not be loaded. ${audioLoadErrors.join(' ')}`, 'error')
+            }
+          })
+        })
       } catch (loadError) {
         if (active) setError(errorMessage(loadError))
       } finally {
@@ -606,6 +660,7 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
             onError={(message) => showToast(message, 'error')}
             translationOptions={featureAccess?.multilingualPdfEnabled ? PRESCRIPTION_PDF_TRANSLATION_OPTIONS : []}
             translatePdf={(language) => translatePrescriptionPdf(prescriptionPdfData, language)}
+            disabled={pdfSettingsLoading}
           />
           {appointmentCompleted ? (
             <span className={`doctor-appts-status-pill ${lookupStatusClass('appointment.status', appointment.status)}`} role="status">Completed</span>
@@ -647,6 +702,11 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
           />
         )}
         {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
+        {pdfSettingsError && (
+          <div className="alert error page-alert" role="alert">
+            Some PDF details could not be loaded: {pdfSettingsError}
+          </div>
+        )}
         {paymentLocked && (
           <div className="doctor-prescription-payment-notice" role="status" aria-live="polite">
             <span className="doctor-prescription-payment-icon" aria-hidden="true">
@@ -855,6 +915,11 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
                 </button>
             }
           >
+              {labCatalogError && (
+                <div className="alert error" role="alert">
+                  Lab tests could not be loaded: {labCatalogError}
+                </div>
+              )}
               {labTests.length === 0 ? (
                 <p className="doctor-prescription-hint">No lab tests added.</p>
               ) : (
@@ -866,9 +931,11 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
                           aria-label={`Lab test ${index + 1}`}
                           value={item.testId}
                           onChange={(event) => updateLabTest(item.id, 'testId', event.target.value)}
-                          disabled={labCatalog.length === 0}
+                          disabled={labCatalogLoading || labCatalog.length === 0}
                         >
-                          <option value="">{labCatalog.length ? 'Select lab test' : 'No lab tests available'}</option>
+                          <option value="">
+                            {labCatalogLoading ? 'Loading lab tests…' : labCatalog.length ? 'Select lab test' : 'No lab tests available'}
+                          </option>
                           {labCatalog.map((test) => (
                             <option key={String(test.testId)} value={String(test.testId)}>
                               {text(test.name, 'Lab test')}

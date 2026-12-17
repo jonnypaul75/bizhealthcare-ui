@@ -270,12 +270,14 @@ export function PrescriptionPdfDownloadButton({
   onError,
   translationOptions,
   translatePdf,
+  disabled = false,
 }: {
   targetRef: RefObject<HTMLElement | null>
   fileName: string
   onError: (message: string) => void
   translationOptions?: Array<{ value: string; label: string }>
   translatePdf?: (language: string) => Promise<PrescriptionDocumentData>
+  disabled?: boolean
 }) {
   const [downloading, setDownloading] = useState(false)
   const [selectedLanguage, setSelectedLanguage] = useState('en')
@@ -337,7 +339,7 @@ export function PrescriptionPdfDownloadButton({
             aria-label="PDF language"
             value={selectedLanguage}
             onChange={(event) => setSelectedLanguage(event.target.value)}
-            disabled={downloading}
+            disabled={downloading || disabled}
           >
             <option value="en">English</option>
             {translationOptions.map((option) => (
@@ -349,14 +351,14 @@ export function PrescriptionPdfDownloadButton({
           type="button"
           className="secondary-button doctor-rx-download-button"
           onClick={() => void downloadPdf()}
-          disabled={downloading}
+          disabled={downloading || disabled}
         >
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M10 2.5v9m0 0 3.3-3.3M10 11.5 6.7 8.2M3.5 13.5v2A1.5 1.5 0 0 0 5 17h10a1.5 1.5 0 0 0 1.5-1.5v-2" />
           </svg>
           {downloading
             ? selectedLanguage === 'en' ? 'Preparing PDF…' : 'Translating & preparing…'
-            : 'Download PDF'}
+            : disabled ? 'Loading PDF details…' : 'Download PDF'}
         </button>
       </div>
       {translatedData && (

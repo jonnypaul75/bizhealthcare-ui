@@ -24,7 +24,7 @@ type ComboboxProps = {
   'aria-label'?: string
 }
 
-type MenuBox = { top: number; left: number; width: number }
+type MenuBox = { top: number; left: number; width: number; maxHeight: number }
 
 function normalize(text: string) {
   return text.trim().toLowerCase()
@@ -84,13 +84,19 @@ export function Combobox({
     const root = rootRef.current
     if (!root) return
     const rect = root.getBoundingClientRect()
-    const maxHeight = 240
-    const spaceBelow = window.innerHeight - rect.bottom - 8
-    const openUp = spaceBelow < Math.min(maxHeight, 160) && rect.top > spaceBelow
+    const estimatedHeight = menuOptions.length === 0 || !canShowOptions
+      ? 60
+      : Math.min(240, menuOptions.length * 34 + 14)
+    const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - 8)
+    const spaceAbove = Math.max(0, rect.top - 8)
+    const openUp = spaceBelow < estimatedHeight && spaceAbove > spaceBelow
+    const availableSpace = openUp ? spaceAbove : spaceBelow
+    const menuHeight = Math.min(estimatedHeight, Math.max(0, availableSpace - 4))
     setBox({
-      top: openUp ? Math.max(8, rect.top - Math.min(maxHeight, filtered.length * 36 + 8) - 4) : rect.bottom + 4,
+      top: openUp ? rect.top - menuHeight - 4 : rect.bottom + 4,
       left: rect.left,
       width: rect.width,
+      maxHeight: Math.max(0, availableSpace - 4),
     })
   }
 
@@ -104,7 +110,7 @@ export function Combobox({
       window.removeEventListener('resize', onScroll)
       window.removeEventListener('scroll', onScroll, true)
     }
-  }, [open, menuOptions.length])
+  }, [open, menuOptions.length, canShowOptions, loading])
 
   useEffect(() => {
     if (!open) return
@@ -254,7 +260,7 @@ export function Combobox({
           id={listId}
           className="combobox-menu"
           role="listbox"
-          style={{ top: box.top, left: box.left, width: box.width }}
+          style={{ top: box.top, left: box.left, width: box.width, maxHeight: box.maxHeight }}
         >
           {menuOptions.length === 0 || !canShowOptions ? (
             <div className="combobox-empty">{loading ? <LoadingIndicator label="Searching options" compact /> : emptyHint}</div>
