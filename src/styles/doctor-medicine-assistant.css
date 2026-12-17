@@ -479,3 +479,121 @@
     max-height: calc(100dvh - 120px);
   }
 }
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-conversation-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-clear-conversation {
+  padding: 3px 8px;
+  border: 1px solid var(--vc-border);
+  border-radius: 6px;
+  color: var(--vc-text);
+  background: var(--vc-surface);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-clear-conversation:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-pending .doctor-medicine-assistant-response-actions {
+  display: none;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response {
+  position: relative;
+  padding-right: 34px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-actions {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response:hover .doctor-medicine-assistant-response-actions,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response:focus-within .doctor-medicine-assistant-response-actions,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-actions.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-menu-trigger {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: var(--vc-text);
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-menu-trigger:hover,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-menu-trigger:focus-visible {
+  background: color-mix(in srgb, var(--vc-text) 10%, transparent);
+  outline: none;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: none;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--vc-border);
+  border-radius: 8px;
+  background: var(--vc-surface);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-actions:hover .doctor-medicine-assistant-response-menu,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-actions:focus-within .doctor-medicine-assistant-response-menu,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-actions.is-open .doctor-medicine-assistant-response-menu {
+  display: grid;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-menu-item {
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--vc-text);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-menu-item:hover,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-menu-item:focus-visible {
+  background: color-mix(in srgb, var(--vc-text) 10%, transparent);
+  outline: none;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-status {
+  display: block;
+  margin-top: 5px;
+  color: var(--vc-text);
+  font-size: 10px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-status[hidden] {
+  display: none;
+}

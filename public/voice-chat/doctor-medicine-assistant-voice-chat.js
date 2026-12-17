@@ -162,6 +162,8 @@
     let currentUserContent = null;
 
     let responseHasStarted = false;
+    let isClearingConversation = false;
+    let clearingSocket = null;
 
     /* =====================================================
        MICROPHONE + AUDIO STATE
@@ -169,6 +171,7 @@
 
     let microphoneActive = false;
     let microphoneStarting = false;
+    let microphoneStartGeneration = 0;
 
     let microphoneStream = null;
     let captureContext = null;
@@ -1135,7 +1138,107 @@
        MESSAGE UI
     ===================================================== */
 
-    function addMessage(text, speaker, allowEmpty = false) {
+    function createDoctorResponseActions(message, content) {
+        const actions = document.createElement("div");
+        actions.className = "doctor-medicine-assistant-response-actions";
+
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "doctor-medicine-assistant-response-menu-trigger";
+        trigger.textContent = "⋮";
+        trigger.setAttribute("aria-label", "Response actions");
+        trigger.setAttribute("aria-haspopup", "menu");
+        trigger.setAttribute("aria-expanded", "false");
+
+        const menu = document.createElement("div");
+        menu.className = "doctor-medicine-assistant-response-menu";
+        menu.setAttribute("role", "menu");
+
+        const status = document.createElement("span");
+        status.className = "doctor-medicine-assistant-response-status";
+        status.setAttribute("role", "status");
+        status.setAttribute("aria-live", "polite");
+        status.hidden = true;
+
+        function syncMenuExpanded() {
+            const expanded = actions.classList.contains("is-open") ||
+                actions.matches(":hover") ||
+                actions.matches(":focus-within");
+            trigger.setAttribute("aria-expanded", String(expanded));
+        }
+
+        function closeMenu() {
+            actions.classList.remove("is-open");
+            syncMenuExpanded();
+        }
+
+        function addMenuAction(label, action) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "doctor-medicine-assistant-response-menu-item";
+            button.setAttribute("role", "menuitem");
+            button.textContent = label;
+            button.addEventListener("click", async () => {
+                const text = content.textContent.trim();
+                if (!text) {
+                    status.textContent = "There is no response to copy.";
+                    status.hidden = false;
+                    closeMenu();
+                    return;
+                }
+
+                try {
+                    await action(text);
+                } catch (error) {
+                    console.error("[BizSuite Voice Chat] Response action failed:", error);
+                    status.textContent = error.message || "This action could not be completed.";
+                    status.hidden = false;
+                }
+                closeMenu();
+            });
+            menu.appendChild(button);
+        }
+
+        addMenuAction("Copy", async text => {
+            if (!navigator.clipboard?.writeText) {
+                throw new Error("Clipboard access is unavailable in this browser.");
+            }
+            await navigator.clipboard.writeText(text);
+            status.textContent = "Copied to clipboard.";
+            status.hidden = false;
+        });
+
+        addMenuAction("Copy to prescription", text => {
+            const assistantBridge = window.bizSuiteDoctorMedicineAssistant;
+            if (!assistantBridge?.copyToPrescription) {
+                throw new Error("Prescription notes are unavailable.");
+            }
+            if (!assistantBridge.copyToPrescription(text)) {
+                throw new Error("Prescription notes could not be updated.");
+            }
+            status.textContent = "Added to prescription notes.";
+            status.hidden = false;
+        });
+
+        trigger.addEventListener("click", () => {
+            const open = !actions.classList.contains("is-open");
+            actions.classList.toggle("is-open", open);
+            syncMenuExpanded();
+        });
+        actions.addEventListener("mouseenter", syncMenuExpanded);
+        actions.addEventListener("mouseleave", syncMenuExpanded);
+        actions.addEventListener("focusin", syncMenuExpanded);
+        actions.addEventListener("focusout", () => {
+            window.setTimeout(syncMenuExpanded, 0);
+        });
+
+        actions.appendChild(trigger);
+        actions.appendChild(menu);
+        message.appendChild(actions);
+        message.appendChild(status);
+    }
+
+    function addMessage(text, speaker, allowEmpty = false, withDoctorActions = false) {
         if (!allowEmpty && (!text || !text.trim())) {
             return null;
         }
@@ -1171,6 +1274,10 @@
 
         message.appendChild(label);
         message.appendChild(content);
+        if (withDoctorActions && speaker === "assistant") {
+            message.classList.add("doctor-medicine-assistant-response", "doctor-medicine-assistant-response-pending");
+            createDoctorResponseActions(message, content);
+        }
 
         conversation.appendChild(message);
 
@@ -1211,7 +1318,7 @@
         hideThinking();
 
         if (!currentAssistantContent) {
-            const result = addMessage("", "assistant", true);
+            const result = addMessage("", "assistant", true, CONFIG.WIDGET.doctorMedicineAssistant);
 
             if (!result) return;
 
@@ -1415,8 +1522,9 @@
     }
 
     async function startMicrophone() {
-        if (microphoneActive || microphoneStarting) return;
+        if (isClearingConversation || microphoneActive || microphoneStarting) return;
 
+        const startGeneration = ++microphoneStartGeneration;
         microphoneStarting = true;
 
         try {
@@ -1440,6 +1548,7 @@
 
             // Unlock assistant playback from the microphone click.
             await getPlaybackContext();
+            if (isClearingConversation || startGeneration !== microphoneStartGeneration) return;
 
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: {
@@ -1452,16 +1561,13 @@
 
             // If connection was lost while permission was requested,
             // do not leave the microphone running.
-            if (
-                !socket ||
-                socket.readyState !== WebSocket.OPEN ||
-                !isSetupReady
-            ) {
+            if (isClearingConversation || startGeneration !== microphoneStartGeneration) {
                 stream.getTracks().forEach(track => track.stop());
-
-                throw new Error(
-                    "AI connection was lost. Please try again."
-                );
+                return;
+            }
+            if (!socket || socket.readyState !== WebSocket.OPEN || !isSetupReady) {
+                stream.getTracks().forEach(track => track.stop());
+                throw new Error("AI connection was lost. Please try again.");
             }
 
             microphoneStream = stream;
@@ -1474,6 +1580,10 @@
             });
 
             await captureContext.resume();
+            if (isClearingConversation || startGeneration !== microphoneStartGeneration) {
+                await stopMicrophone();
+                return;
+            }
 
             microphoneSource =
                 captureContext.createMediaStreamSource(microphoneStream);
@@ -1548,6 +1658,9 @@
 
             log("Microphone started.");
 
+        } catch (error) {
+            if (isClearingConversation || startGeneration !== microphoneStartGeneration) return;
+            throw error;
         } finally {
             microphoneStarting = false;
         }
@@ -1990,6 +2103,7 @@
 
     function handleServerMessage(raw, ws) {
         if (ws !== socket) return;
+        if (isClearingConversation && ws === clearingSocket) return;
 
         let data;
 
@@ -2094,10 +2208,14 @@
         if (serverContent.interrupted) {
             hideThinking();
             stopAssistantAudio();
+            currentAssistantMessage?.classList.remove("doctor-medicine-assistant-response-pending");
+            currentAssistantMessage?.classList.add("doctor-medicine-assistant-response-complete");
         }
 
         if (serverContent.turnComplete) {
             hideThinking();
+            currentAssistantMessage?.classList.remove("doctor-medicine-assistant-response-pending");
+            currentAssistantMessage?.classList.add("doctor-medicine-assistant-response-complete");
 
             currentAssistantMessage = null;
             currentAssistantContent = null;
@@ -2117,7 +2235,7 @@
         const input = $("textInput");
         const sendButton = $("sendButton");
 
-        if (!input) return;
+        if (!input || isClearingConversation) return;
 
         const text = input.value.trim();
 
@@ -2181,7 +2299,7 @@
                 "error"
             );
 
-            if (!error._bizsuiteServerError) {
+            if (!isClearingConversation && !error._bizsuiteServerError) {
                 addMessage(
                     `Unable to send your message: ${error.message}`,
                     "assistant"
@@ -2190,10 +2308,10 @@
 
         } finally {
             if (sendButton) {
-                sendButton.disabled = false;
+                sendButton.disabled = isClearingConversation;
             }
 
-            input.focus();
+            if (!isClearingConversation) input.focus();
         }
     }
 
@@ -2276,6 +2394,100 @@
        WIDGET INITIALIZATION
     ===================================================== */
 
+    async function clearDoctorConversation(button) {
+        if (isClearingConversation) return;
+
+        isClearingConversation = true;
+        microphoneStartGeneration++;
+        clearingSocket = socket;
+
+        const controls = [
+            button,
+            $("textInput"),
+            $("sendButton"),
+            $("micButton"),
+            $("connectionButton")
+        ].filter(Boolean);
+        const wasDisabled = controls.map(control => control.disabled);
+        controls.forEach(control => {
+            control.disabled = true;
+        });
+
+        stopAssistantAudio();
+        const conversation = $("conversation");
+        const thinking = $("thinkingMessage");
+        if (conversation) {
+            Array.from(conversation.children).forEach(message => {
+                if (message !== thinking) message.remove();
+            });
+        }
+        hideThinking();
+
+        currentAssistantMessage = null;
+        currentAssistantContent = null;
+        currentUserMessage = null;
+        currentUserContent = null;
+        responseHasStarted = false;
+
+        const input = $("textInput");
+        if (input) input.value = "";
+
+        try {
+            if (microphoneActive || microphoneStarting) {
+                await stopMicrophone();
+            }
+            await connectVoiceChat(true, activeModality);
+        } catch (error) {
+            log(`Could not reset the conversation: ${error.message}`, "error");
+            setStatus(
+                "Conversation cleared, but a new session could not be started. Use reconnect to continue.",
+                "offline"
+            );
+        } finally {
+            isClearingConversation = false;
+            clearingSocket = null;
+            controls.forEach((control, index) => {
+                control.disabled = wasDisabled[index];
+            });
+        }
+    }
+
+    function initializeDoctorAssistantConversationControls() {
+        if (!CONFIG.WIDGET.doctorMedicineAssistant) return;
+
+        const heading = root.querySelector(".bizsuite-voice-chat-conversation-heading");
+        const conversationState = $("conversationState");
+        if (!heading || !conversationState) {
+            throw new Error("The doctor assistant conversation controls are unavailable.");
+        }
+
+        const controls = document.createElement("div");
+        controls.className = "doctor-medicine-assistant-conversation-controls";
+        controls.appendChild(conversationState);
+
+        const clearButton = document.createElement("button");
+        clearButton.type = "button";
+        clearButton.className = "doctor-medicine-assistant-clear-conversation";
+        clearButton.textContent = "Clear";
+        clearButton.setAttribute("aria-label", "Clear conversation");
+        clearButton.addEventListener("click", () => {
+            void clearDoctorConversation(clearButton);
+        });
+        controls.appendChild(clearButton);
+        heading.appendChild(controls);
+
+        root.addEventListener("click", event => {
+            const target = event.target instanceof Element ? event.target : null;
+            if (target?.closest(".doctor-medicine-assistant-response-actions")) return;
+
+            root.querySelectorAll(".doctor-medicine-assistant-response-actions.is-open").forEach(actions => {
+                actions.classList.remove("is-open");
+                actions.querySelector(".doctor-medicine-assistant-response-menu-trigger")
+                    ?.setAttribute("aria-expanded", "false");
+            });
+        });
+    }
+
     function initializeWidget() {
         const launcher = $("chatLauncher");
         const card = $("chatCard");
@@ -2307,6 +2519,8 @@
                 "Required HTML elements are missing. Check voice-chat.html IDs."
             );
         }
+        initializeDoctorAssistantConversationControls();
+        initializeDoctorAssistantConversationControls();
 
         function fitCardToViewport() {
             if (card.classList.contains("bizsuite-voice-chat-chat-hidden")) return;
@@ -2563,6 +2777,8 @@
                     await startMicrophone();
                 }
             } catch (error) {
+                if (isClearingConversation) return;
+
                 log(
                     `Microphone error: ${error.message}`,
                     "error"
@@ -2570,7 +2786,7 @@
 
                 await stopMicrophone();
 
-                if (!error._bizsuiteServerError) {
+                if (!isClearingConversation && !error._bizsuiteServerError) {
                     addMessage(
                         `Microphone error: ${error.message}`,
                         "assistant"

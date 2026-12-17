@@ -256,6 +256,25 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
     setToast({ id: ++toastId.current, message, tone })
   }
 
+  function copyAssistantResponseToPrescription(response: string) {
+    if (paymentLocked) {
+      showToast('This prescription cannot be updated because payment is complete.', 'error')
+      return false
+    }
+
+    const text = response.trim()
+    if (!text) {
+      showToast('There is no assistant response to add.', 'error')
+      return false
+    }
+
+    setPrescriptionNotes((current) => current.trim()
+      ? `${current.trimEnd()}\n\n${text}`
+      : text)
+    showToast('AI response added to prescription notes.')
+    return true
+  }
+
   function updatePendingAudio(field: DictationAudioField, audio: Blob | null) {
     const updated = { ...pendingAudioRef.current }
     if (audio) updated[field] = audio
@@ -689,7 +708,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
               </button>
             </>
           )}
-          <DoctorMedicineAssistantWidget />
+          <DoctorMedicineAssistantWidget onCopyToPrescription={copyAssistantResponseToPrescription} />
         </div>
       </header>
 

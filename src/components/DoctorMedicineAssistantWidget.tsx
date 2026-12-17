@@ -6,12 +6,20 @@ declare global {
   interface Window {
     bizSuiteDoctorMedicineAssistant?: {
       createVoiceTicket: () => Promise<string>
+      copyToPrescription: (text: string) => boolean
     }
   }
 }
 
-export function DoctorMedicineAssistantWidget() {
+export function DoctorMedicineAssistantWidget({ onCopyToPrescription }: {
+  onCopyToPrescription: (text: string) => boolean
+}) {
   const rootRef = useRef<HTMLDivElement>(null)
+  const onCopyToPrescriptionRef = useRef(onCopyToPrescription)
+
+  useEffect(() => {
+    onCopyToPrescriptionRef.current = onCopyToPrescription
+  }, [onCopyToPrescription])
 
   useEffect(() => {
     const root = rootRef.current
@@ -26,6 +34,7 @@ export function DoctorMedicineAssistantWidget() {
         const result = await createDoctorMedicineAssistantVoiceTicket()
         return result.ticket
       },
+      copyToPrescription: (text: string) => onCopyToPrescriptionRef.current(text),
     }
     window.bizSuiteDoctorMedicineAssistant = ticketProvider
 
@@ -37,7 +46,7 @@ export function DoctorMedicineAssistantWidget() {
     const script = document.createElement('script')
     const assetBaseUrl = new URL(import.meta.env.BASE_URL, window.location.origin)
     const scriptUrl = new URL('voice-chat/doctor-medicine-assistant-voice-chat.js', assetBaseUrl)
-    scriptUrl.searchParams.set('v', '4')
+    scriptUrl.searchParams.set('v', '5')
     script.src = scriptUrl.toString()
     script.dataset.apiBaseUrl = API_URL
     script.dataset.widgetHtmlUrl = `${API_URL}/voice-chat/voice-chat.html`
