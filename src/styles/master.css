@@ -1732,9 +1732,9 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--ok) 32%, var(--line));
   border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  background: var(--ok-bg);
 }
 .doctor-prescription-payment-icon {
   display: grid;
@@ -1743,8 +1743,8 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   flex: 0 0 40px;
   place-items: center;
   border-radius: 12px;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, var(--ok-bg));
 }
 .doctor-prescription-payment-icon svg { width: 21px; height: 21px; }
 .doctor-prescription-payment-copy { display: grid; min-width: 0; gap: 3px; }

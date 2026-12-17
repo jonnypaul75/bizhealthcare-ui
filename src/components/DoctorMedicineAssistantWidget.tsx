@@ -31,7 +31,7 @@ export function DoctorMedicineAssistantWidget() {
   }, [open])
 
   useEffect(() => {
-    if (open) logRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
+    if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
   }, [messages, sending, open])
 
   useEffect(() => {
@@ -124,67 +124,81 @@ export function DoctorMedicineAssistantWidget() {
         <section className="doctor-medicine-assistant-window" role="dialog" aria-modal="false" aria-labelledby="doctor-medicine-assistant-title">
           <header className="doctor-medicine-assistant-header">
             <div className="doctor-medicine-assistant-brand">
-              <span className="doctor-medicine-assistant-mark" aria-hidden="true">+</span>
+              <span className="doctor-medicine-assistant-mark" aria-hidden="true">✦</span>
               <span>
-                <strong id="doctor-medicine-assistant-title">Clinical assistant</strong>
-                <small>General clinical reference for clinicians</small>
+                <strong id="doctor-medicine-assistant-title">BIZSUITE AI</strong>
+                <small>Clinical assistant</small>
               </span>
             </div>
-            <button type="button" className="doctor-medicine-assistant-close" onClick={() => setOpen(false)} aria-label="Close clinical assistant">×</button>
+            <div className="doctor-medicine-assistant-header-actions">
+              <span className="doctor-medicine-assistant-online-dot" aria-label="Ready" title="Ready" />
+              <button type="button" className="doctor-medicine-assistant-close" onClick={() => setOpen(false)} aria-label="Minimize clinical assistant">−</button>
+            </div>
           </header>
-          <div className="doctor-medicine-assistant-disclaimer">
-            AI-generated reference only. Verify against current clinical guidelines, imaging protocols, and prescribing information.
-          </div>
-          <div className="doctor-medicine-assistant-log" ref={logRef} role="log" aria-live="polite" aria-relevant="additions">
-            {messages.map((message) => (
-              <div className={`doctor-medicine-assistant-message is-${message.role}`} key={message.id}>
-                <span>{message.role === 'doctor' ? 'You' : 'Clinical assistant'}</span>
-                <p>{message.text}</p>
-                {message.role === 'assistant' && 'speechSynthesis' in window && (
-                  <button
-                    type="button"
-                    className="doctor-medicine-assistant-speak"
-                    onClick={() => toggleSpeech(message)}
-                    aria-label={speakingMessageId === message.id ? 'Stop speaking response' : 'Speak response aloud'}
-                    aria-pressed={speakingMessageId === message.id}
-                  >
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M11 5 6 9H3v6h3l5 4z" />
-                      {speakingMessageId === message.id
-                        ? <><path d="m17 9-5 6" /><path d="m12 9 5 6" /></>
-                        : <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></>}
-                    </svg>
-                    {speakingMessageId === message.id ? 'Stop' : 'Speak'}
-                  </button>
-                )}
-              </div>
-            ))}
-            {sending && <p className="doctor-medicine-assistant-thinking" role="status">Preparing clinical information…</p>}
-          </div>
-          {error && <p className="doctor-medicine-assistant-error" role="alert">{error}</p>}
-          <form className="doctor-medicine-assistant-form" onSubmit={(event) => void submitQuestion(event)}>
-            <label className="sr-only" htmlFor="doctor-medicine-assistant-question">Ask a clinical question</label>
-            <textarea
-              id="doctor-medicine-assistant-question"
-              ref={inputRef}
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter' || event.shiftKey || event.repeat || event.nativeEvent.isComposing) return
-                event.preventDefault()
-                event.currentTarget.form?.requestSubmit()
-              }}
-              placeholder="Ask a general clinical question…"
-              maxLength={1200}
-              rows={2}
-              disabled={sending}
-            />
-            <button type="submit" disabled={sending || !question.trim()} aria-label="Send question">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M22 2 11 13" /><path d="m22 2-7 20-4-9-9-4Z" />
-              </svg>
-            </button>
-          </form>
+          <section className="doctor-medicine-assistant-welcome">
+            <h2>How can I help today?</h2>
+            <p><span className="doctor-medicine-assistant-status-dot" />Ready for general clinical questions</p>
+          </section>
+          <section className="doctor-medicine-assistant-conversation" aria-label="Conversation">
+            <div className="doctor-medicine-assistant-conversation-heading">
+              <strong>Conversation</strong>
+              <span>Online</span>
+            </div>
+            <div className="doctor-medicine-assistant-log" ref={logRef} role="log" aria-live="polite" aria-relevant="additions">
+              {messages.map((message) => (
+                <div className={`doctor-medicine-assistant-message is-${message.role}`} key={message.id}>
+                  <span>{message.role === 'doctor' ? 'You' : 'Clinical assistant'}</span>
+                  <p>{message.text}</p>
+                  {message.role === 'assistant' && 'speechSynthesis' in window && (
+                    <button
+                      type="button"
+                      className="doctor-medicine-assistant-speak"
+                      onClick={() => toggleSpeech(message)}
+                      aria-label={speakingMessageId === message.id ? 'Stop speaking response' : 'Speak response aloud'}
+                      aria-pressed={speakingMessageId === message.id}
+                    >
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M11 5 6 9H3v6h3l5 4z" />
+                        {speakingMessageId === message.id
+                          ? <><path d="m17 9-5 6" /><path d="m12 9 5 6" /></>
+                          : <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></>}
+                      </svg>
+                      {speakingMessageId === message.id ? 'Stop' : 'Speak'}
+                    </button>
+                  )}
+                </div>
+              ))}
+              {sending && <p className="doctor-medicine-assistant-thinking" role="status">Preparing clinical information…</p>}
+            </div>
+            {error && <p className="doctor-medicine-assistant-error" role="alert">{error}</p>}
+            <form className="doctor-medicine-assistant-form" onSubmit={(event) => void submitQuestion(event)}>
+              <label className="sr-only" htmlFor="doctor-medicine-assistant-question">Ask a clinical question</label>
+              <textarea
+                id="doctor-medicine-assistant-question"
+                ref={inputRef}
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || event.shiftKey || event.repeat || event.nativeEvent.isComposing) return
+                  event.preventDefault()
+                  event.currentTarget.form?.requestSubmit()
+                }}
+                placeholder="Type your clinical question…"
+                maxLength={1200}
+                rows={1}
+                disabled={sending}
+              />
+              <button type="submit" disabled={sending || !question.trim()} aria-label="Send question">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M22 2 11 13" /><path d="m22 2-7 20-4-9-9-4Z" />
+                </svg>
+              </button>
+            </form>
+            <footer className="doctor-medicine-assistant-footer">
+              <span>General clinical reference only. Verify with authoritative sources.</span>
+              <span>✦ Powered by <strong>BizSuite AI</strong></span>
+            </footer>
+          </section>
         </section>
       )}
       <button

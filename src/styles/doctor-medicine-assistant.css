@@ -1,20 +1,17 @@
 .doctor-medicine-assistant {
   position: fixed;
+  top: 16px;
   right: 24px;
-  bottom: 24px;
   z-index: 1100;
-  display: grid;
-  justify-items: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 12px;
   pointer-events: none;
 }
 
 .doctor-medicine-assistant.is-open {
-  position: static;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  padding: 12px 0;
+  flex-direction: column-reverse;
 }
 
 .doctor-medicine-assistant-window,
@@ -22,45 +19,32 @@
   pointer-events: auto;
 }
 
-.doctor-medicine-assistant.is-open .doctor-medicine-assistant-window {
-  height: auto;
-  min-height: 0;
-  overflow: visible;
-}
-
-.doctor-medicine-assistant.is-open .doctor-medicine-assistant-log {
-  flex: 0 0 auto;
-  overflow: visible;
-}
-
-.doctor-medicine-assistant.is-open .doctor-medicine-assistant-launcher {
-  display: none;
-}
-
 .doctor-medicine-assistant-window {
   display: flex;
   width: min(390px, calc(100vw - 32px));
-  height: min(560px, calc(100dvh - 112px));
+  height: min(500px, calc(100dvh - 112px));
   min-height: 340px;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid #e8eaf1;
   border-radius: 18px;
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: 0 20px 60px rgba(15, 23, 42, .24);
-  animation: doctor-medicine-assistant-enter .18s ease-out;
+  color: #25283b;
+  background: #fff;
+  box-shadow: 0 15px 55px rgba(20, 20, 50, .2);
+  animation: doctor-medicine-assistant-enter .22s cubic-bezier(.2, .8, .2, 1);
 }
 
 .doctor-medicine-assistant-header {
   display: flex;
   min-height: 68px;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  color: #fff;
-  background: var(--accent-gradient);
+  border-bottom: 1px solid #e8eaf1;
+  padding: 10px 14px;
+  color: #25283b;
+  background: #fff;
 }
 
 .doctor-medicine-assistant-brand {
@@ -75,12 +59,14 @@
 }
 
 .doctor-medicine-assistant-brand strong {
-  font-size: 14px;
-  font-weight: 750;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .6px;
 }
 
 .doctor-medicine-assistant-brand small {
-  color: rgba(255, 255, 255, .86);
+  margin-top: 2px;
+  color: #85899a;
   font-size: 11px;
 }
 
@@ -90,59 +76,127 @@
   height: 34px;
   flex: 0 0 34px;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, .42);
-  border-radius: 11px;
+  border: 0;
+  border-radius: 10px;
   color: #fff;
-  background: rgba(255, 255, 255, .16);
-  font-size: 24px;
-  font-weight: 500;
+  background: var(--accent-gradient);
+  font-size: 22px;
+  font-weight: 700;
   line-height: 1;
+}
+
+.doctor-medicine-assistant-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.doctor-medicine-assistant-online-dot,
+.doctor-medicine-assistant-status-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #20b879;
 }
 
 .doctor-medicine-assistant-close {
   display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, .35);
-  border-radius: 9px;
-  color: #fff;
-  background: rgba(255, 255, 255, .12);
-  font-size: 22px;
+  border: 0;
+  border-radius: 8px;
+  color: #596175;
+  background: #f5f6fb;
+  font-size: 19px;
   line-height: 1;
 }
 
-.doctor-medicine-assistant-disclaimer {
-  border-bottom: 1px solid var(--line);
-  padding: 9px 14px;
-  color: var(--muted);
-  background: var(--surface-2);
+.doctor-medicine-assistant-close:hover {
+  color: #25283b;
+  background: #eceef5;
+}
+
+.doctor-medicine-assistant-welcome {
+  flex: 0 0 auto;
+  border-bottom: 1px solid #e8eaf1;
+  padding: 19px 12px 16px;
+  text-align: center;
+}
+
+.doctor-medicine-assistant-welcome h2 {
+  margin: 0 0 7px;
+  color: #25283b;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.doctor-medicine-assistant-welcome p {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #85899a;
   font-size: 10px;
-  line-height: 1.45;
+}
+
+.doctor-medicine-assistant-status-dot {
+  width: 7px;
+  height: 7px;
+  flex-basis: 7px;
+}
+
+.doctor-medicine-assistant-conversation {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 11px 13px 7px;
+}
+
+.doctor-medicine-assistant-conversation-heading {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: #25283b;
+  font-size: 12px;
+}
+
+.doctor-medicine-assistant-conversation-heading > span {
+  color: #20a879;
+  font-size: 9px;
+  font-weight: 700;
 }
 
 .doctor-medicine-assistant-log {
   display: flex;
-  flex: 1 1 auto;
+  min-height: 0;
+  flex: 1 1 0;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   overflow-y: auto;
-  padding: 16px 14px;
+  padding: 3px 2px;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
 }
 
 .doctor-medicine-assistant-message {
   max-width: 90%;
-  border: 1px solid var(--line);
-  border-radius: 13px;
+  border: 1px solid #e8eaf1;
+  border-radius: 12px;
   padding: 9px 11px;
-  background: var(--surface-2);
+  background: #f5f6fb;
 }
 
 .doctor-medicine-assistant-message.is-doctor {
   align-self: flex-end;
-  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 22%, #e8eaf1);
+  background: color-mix(in srgb, var(--accent) 8%, #fff);
 }
 
 .doctor-medicine-assistant-message > span {
@@ -155,7 +209,7 @@
 
 .doctor-medicine-assistant-message p {
   margin: 0;
-  color: var(--ink);
+  color: #25283b;
   font-size: 12px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -187,43 +241,53 @@
 
 .doctor-medicine-assistant-thinking {
   margin: 0;
-  color: var(--muted);
+  color: #85899a;
   font-size: 11px;
 }
 
 .doctor-medicine-assistant-error {
-  margin: 0 14px 8px;
-  color: var(--danger);
+  flex: 0 0 auto;
+  margin: 6px 2px 0;
+  color: #b4232a;
   font-size: 11px;
 }
 
 .doctor-medicine-assistant-form {
+  position: relative;
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  border-top: 1px solid var(--line);
-  padding: 12px;
-  background: var(--surface);
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 8px 0 3px;
+  background: transparent;
 }
 
 .doctor-medicine-assistant-form textarea {
+  width: 100%;
+  min-width: 0;
   min-height: 42px;
-  max-height: 110px;
-  resize: vertical;
-  border-radius: 12px;
+  max-height: 88px;
+  resize: none;
+  border: 1px solid #e8eaf1;
+  border-radius: 10px;
+  padding: 11px 43px 9px 12px;
+  color: #25283b;
+  background: #f5f6fb;
   font-size: 12px;
 }
 
 .doctor-medicine-assistant-form button {
+  position: absolute;
+  top: 50%;
+  right: 7px;
   display: grid;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 30px;
+  height: 30px;
   place-items: center;
   border: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   color: #fff;
   background: var(--accent-gradient);
+  transform: translateY(-50%);
 }
 
 .doctor-medicine-assistant-form button:disabled {
@@ -232,45 +296,105 @@
 }
 
 .doctor-medicine-assistant-launcher {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  width: 52px;
-  min-height: 52px;
+  width: 64px;
+  height: 64px;
   place-items: center;
   border: 0;
   border-radius: 999px;
   padding: 0;
   color: #fff;
   background: var(--accent-gradient);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--accent) 42%, transparent);
   font-weight: 750;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.doctor-medicine-assistant-launcher::before {
+  position: absolute;
+  z-index: -1;
+  inset: -5px;
+  border: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: inherit;
+  content: "";
+  animation: doctor-medicine-assistant-pulse 2s infinite;
+}
+
+.doctor-medicine-assistant-launcher:hover {
+  transform: scale(1.06);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.doctor-medicine-assistant-launcher:active {
+  transform: scale(.96);
+}
+
+.doctor-medicine-assistant-launcher:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 40%, #fff);
+  outline-offset: 4px;
 }
 
 .doctor-medicine-assistant-launcher.is-open {
-  font-size: 26px;
+  font-size: 28px;
+}
+
+.doctor-medicine-assistant-launcher.is-open::before {
+  animation: none;
+  opacity: 0;
 }
 
 .doctor-medicine-assistant-ai-icon {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
+}
+
+.doctor-medicine-assistant-footer {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 5px 4px 2px;
+  color: #85899a;
+  font-size: 9px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.doctor-medicine-assistant-footer > span:last-child {
+  color: #85899a;
+  font-size: 10px;
+}
+
+.doctor-medicine-assistant-footer strong {
+  color: #25283b;
 }
 
 @keyframes doctor-medicine-assistant-enter {
-  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes doctor-medicine-assistant-pulse {
+  0% { transform: scale(.9); opacity: .8; }
+  100% { transform: scale(1.35); opacity: 0; }
 }
 
 @media (max-width: 540px) {
   .doctor-medicine-assistant {
-    right: 14px;
-    bottom: max(14px, env(safe-area-inset-bottom));
+    top: 12px;
+    right: 12px;
   }
 
   .doctor-medicine-assistant-window {
-    width: calc(100vw - 28px);
-    height: min(560px, calc(100dvh - 104px));
+    width: calc(100vw - 24px);
+    height: min(500px, calc(100dvh - 104px));
+    min-height: min(340px, calc(100dvh - 104px));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .doctor-medicine-assistant-window { animation: none; }
+  .doctor-medicine-assistant-launcher,
+  .doctor-medicine-assistant-launcher::before { transition: none; animation: none; }
 }
