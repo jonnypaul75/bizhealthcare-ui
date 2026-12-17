@@ -85,11 +85,9 @@ export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly =
   if (profileId != null) return <SuspendedPage><DoctorPatientProfile patientId={profileId} /></SuspendedPage>
   const prescriptionMatch = path.match(/^\/doctor\/rx\/(\d+)$/)
   if (prescriptionMatch) {
-    const showAssistant = prescriptionMatch[1] === '50'
-      && new URLSearchParams(window.location.search).get('from') === 'prescriptions'
     return (
       <SuspendedPage>
-        <DoctorPrescriptionScreen appointmentId={Number(prescriptionMatch[1])} showAssistant={showAssistant} />
+        <DoctorPrescriptionScreen appointmentId={Number(prescriptionMatch[1])} />
       </SuspendedPage>
     )
   }
