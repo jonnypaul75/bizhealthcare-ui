@@ -442,6 +442,10 @@
   font-size: 16px;
 }
 
+#bizsuite-voice-chat.doctor-medicine-assistant .bizsuite-voice-chat-launcher-pulse {
+  border-color: color-mix(in srgb, var(--voice-chat-accent) 50%, transparent);
+}
+
 #bizsuite-voice-chat.doctor-medicine-assistant .bizsuite-voice-chat-app-card {
   position: absolute;
   top: calc(100% + 12px);

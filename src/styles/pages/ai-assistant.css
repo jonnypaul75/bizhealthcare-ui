@@ -351,6 +351,14 @@
   .ai-assistant-preview-frame {
     height: 520px;
   }
+
+  .ai-assistant-preview-stage.has-widget-preview {
+    min-height: 780px;
+  }
+
+  .ai-assistant-preview-stage.has-widget-preview .ai-assistant-preview-frame {
+    height: 780px;
+  }
 }
 
 @media (min-width: 1001px) {
@@ -367,6 +375,11 @@
   .ai-assistant-preview-stage {
     height: min(620px, calc(100vh - 250px));
     min-height: 360px;
+  }
+
+  .ai-assistant-preview-stage.has-widget-preview {
+    height: 780px;
+    min-height: 780px;
   }
 
   .ai-assistant-preview-frame {

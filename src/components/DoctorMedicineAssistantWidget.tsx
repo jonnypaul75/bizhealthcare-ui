@@ -17,6 +17,10 @@ export function DoctorMedicineAssistantWidget() {
     const root = rootRef.current
     if (!root) return
 
+    const themeAccentColor = getComputedStyle(root).getPropertyValue('--accent').trim()
+    const accentColor = /^#[0-9a-f]{6}$/i.test(themeAccentColor)
+      ? themeAccentColor
+      : '#991B1B'
     const ticketProvider = {
       createVoiceTicket: async () => {
         const result = await createDoctorMedicineAssistantVoiceTicket()
@@ -42,7 +46,7 @@ export function DoctorMedicineAssistantWidget() {
       assistantName: 'BIZSUITE AI',
       greeting: 'How can I help today?',
       poweredByName: 'BizSuite AI',
-      accentColor: '#991B1B',
+      accentColor,
       widgetWidth: 390,
       widgetHeight: 740,
       launcherPosition: 'bottom-right',

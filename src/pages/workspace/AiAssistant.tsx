@@ -32,8 +32,12 @@ function escapeHtmlAttribute(value: string) {
 function createWidgetPreviewHtml(config: AiAssistantWidgetConfig, tenantId: string, tenantName: string) {
   const apiBaseUrl = getAssistantWidgetApiBaseUrl(config)
   const widgetBaseUrl = `${apiBaseUrl}/voice-chat`
+  const previewConfig = {
+    ...createPublicAssistantWidgetConfig(config, tenantId, tenantName, { previewOnly: true }),
+    widgetHeight: 640,
+  }
   const widgetConfig = escapeHtmlAttribute(JSON.stringify(
-    createPublicAssistantWidgetConfig(config, tenantId, tenantName, { previewOnly: true }),
+    previewConfig,
   ))
 
   return `<!doctype html>
@@ -629,7 +633,7 @@ export function AiAssistantScreen({ platformAdmin = false }: { platformAdmin?: b
               {settings?.config.enabled ? 'Enabled' : 'Disabled'}
             </span>
           </div>
-          <div className="ai-assistant-preview-stage">
+          <div className={`ai-assistant-preview-stage${settings?.config.enabled && previewHtml ? ' has-widget-preview' : ''}`}>
             {loading ? (
               <p className="ai-assistant-preview-message"><LoadingIndicator label="Loading widget settings" compact /></p>
             ) : settings?.config.enabled ? (
