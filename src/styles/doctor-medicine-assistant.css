@@ -480,28 +480,6 @@
   }
 }
 
-#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-conversation-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-clear-conversation {
-  padding: 3px 8px;
-  border: 1px solid var(--vc-border);
-  border-radius: 6px;
-  color: var(--vc-text);
-  background: var(--vc-surface);
-  font: inherit;
-  font-size: 10px;
-  cursor: pointer;
-}
-
-#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-clear-conversation:disabled {
-  opacity: .6;
-  cursor: wait;
-}
-
 #bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response-pending .doctor-medicine-assistant-response-actions {
   display: none;
 }

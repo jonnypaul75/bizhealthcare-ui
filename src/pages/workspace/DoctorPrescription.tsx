@@ -271,7 +271,6 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
     setPrescriptionNotes((current) => current.trim()
       ? `${current.trimEnd()}\n\n${text}`
       : text)
-    showToast('AI response added to prescription notes.')
     return true
   }
 

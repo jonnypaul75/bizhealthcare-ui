@@ -1216,8 +1216,6 @@
             if (!assistantBridge.copyToPrescription(text)) {
                 throw new Error("Prescription notes could not be updated.");
             }
-            status.textContent = "Added to prescription notes.";
-            status.hidden = false;
         });
 
         trigger.addEventListener("click", () => {
@@ -1383,8 +1381,13 @@
     function playAssistantAudio(base64Data, mimeType) {
         if (!base64Data) return;
 
+        const card = $("chatCard");
+        if (!card || card.classList.contains("bizsuite-voice-chat-chat-hidden")) return;
+
         getPlaybackContext()
             .then(context => {
+                if (card.classList.contains("bizsuite-voice-chat-chat-hidden")) return;
+
                 const binary = atob(base64Data);
 
                 if (binary.length < 2) return;
@@ -1649,9 +1652,9 @@
             const mic = $("micButton");
 
             if (mic) {
-                micButton.classList.add("bizsuite-voice-chat-mic-active");
-                micButton.setAttribute("aria-pressed", "true");
-                micButton.setAttribute("aria-label", "Stop talking");
+                mic.classList.add("bizsuite-voice-chat-mic-active");
+                mic.setAttribute("aria-pressed", "true");
+                mic.setAttribute("aria-label", "Stop talking");
             }
 
             setStatus("Listening...", "connected");
@@ -1721,9 +1724,9 @@
         const mic = $("micButton");
 
         if (mic) {
-            micButton.classList.remove("bizsuite-voice-chat-mic-active");
-            micButton.setAttribute("aria-pressed", "false");
-            micButton.setAttribute("aria-label", "Start talking");
+            mic.classList.remove("bizsuite-voice-chat-mic-active");
+            mic.setAttribute("aria-pressed", "false");
+            mic.setAttribute("aria-label", "Start talking");
         }
 
         if (isSetupReady) {
@@ -2452,29 +2455,8 @@
         }
     }
 
-    function initializeDoctorAssistantConversationControls() {
+    function initializeDoctorAssistantResponseMenuDismissal() {
         if (!CONFIG.WIDGET.doctorMedicineAssistant) return;
-
-        const heading = root.querySelector(".bizsuite-voice-chat-conversation-heading");
-        const conversationState = $("conversationState");
-        if (!heading || !conversationState) {
-            throw new Error("The doctor assistant conversation controls are unavailable.");
-        }
-
-        const controls = document.createElement("div");
-        controls.className = "doctor-medicine-assistant-conversation-controls";
-        controls.appendChild(conversationState);
-
-        const clearButton = document.createElement("button");
-        clearButton.type = "button";
-        clearButton.className = "doctor-medicine-assistant-clear-conversation";
-        clearButton.textContent = "Clear";
-        clearButton.setAttribute("aria-label", "Clear conversation");
-        clearButton.addEventListener("click", () => {
-            void clearDoctorConversation(clearButton);
-        });
-        controls.appendChild(clearButton);
-        heading.appendChild(controls);
 
         root.addEventListener("click", event => {
             const target = event.target instanceof Element ? event.target : null;
@@ -2486,6 +2468,13 @@
                     ?.setAttribute("aria-expanded", "false");
             });
         });
+    }
+
+    function handleClearDoctorConversation() {
+        const button = document.querySelector(".doctor-assistant-clear-topbar");
+        if (button instanceof HTMLButtonElement) {
+            void clearDoctorConversation(button);
+        }
     }
 
     function initializeWidget() {
@@ -2519,8 +2508,7 @@
                 "Required HTML elements are missing. Check voice-chat.html IDs."
             );
         }
-        initializeDoctorAssistantConversationControls();
-        initializeDoctorAssistantConversationControls();
+        initializeDoctorAssistantResponseMenuDismissal();
 
         function fitCardToViewport() {
             if (card.classList.contains("bizsuite-voice-chat-chat-hidden")) return;
@@ -2718,6 +2706,13 @@
             } else {
                 card.style.removeProperty("height");
                 card.style.removeProperty("max-height");
+                microphoneStartGeneration++;
+                stopAssistantAudio();
+                if (microphoneActive || microphoneStarting) {
+                    stopMicrophone().catch(error => {
+                        log(`Microphone stop failed: ${error.message}`, "error");
+                    });
+                }
             }
 
             if (open && chatPanel && !chatPanel.hidden) {
@@ -2921,6 +2916,7 @@
 
         window.removeEventListener("beforeunload", handleBeforeUnload);
         window.removeEventListener("bizsuite:doctor-medicine-assistant-destroy", handleWidgetDestroy);
+        window.removeEventListener("bizsuite:doctor-assistant-clear-conversation", handleClearDoctorConversation);
         if (cardViewportResizeHandler) {
             window.removeEventListener("resize", cardViewportResizeHandler);
             cardViewportResizeHandler = null;
@@ -2964,6 +2960,7 @@
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     window.addEventListener("bizsuite:doctor-medicine-assistant-destroy", handleWidgetDestroy);
+    window.addEventListener("bizsuite:doctor-assistant-clear-conversation", handleClearDoctorConversation);
 
     /* =====================================================
        START

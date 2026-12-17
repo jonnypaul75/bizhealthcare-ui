@@ -91,6 +91,7 @@ export function AppShell({ consoleName, sections, profileName, profileHint, onLo
           <h1 className="topbar-title" title={consoleName}>{consoleName}</h1>
           <label className="menu-search"><SearchIcon /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={searchPlaceholder} aria-label="Search menu" /></label>
           <div className="topbar-actions">
+            {doctorPrescriptionPage && <button className="doctor-assistant-clear-topbar" type="button" aria-label="Clear assistant conversation" title="Clear assistant conversation" onClick={() => window.dispatchEvent(new Event('bizsuite:doctor-assistant-clear-conversation'))}>Clear</button>}
             <button className="icon-button theme-toggle" type="button" aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => { toggleMode(); setMode(currentMode()) }}>{mode === 'dark' ? '☀' : '☾'}</button>
             <div className="note-menu">
               <button className="icon-button" type="button" aria-label="Notifications" aria-expanded={notesOpen} onClick={() => setNotesOpen((open) => !open)}>
