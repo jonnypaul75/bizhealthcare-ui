@@ -62,10 +62,12 @@ export function DoctorMedicineAssistantWidget() {
 
   async function askQuestion(submittedQuestion: string) {
     const normalizedQuestion = submittedQuestion.trim()
-    if (!normalizedQuestion || sending || dailyLimitReached) return
+    if (!normalizedQuestion || sending || dailyLimitReached || voiceConnecting) return
 
     setQuestion('')
     setError('')
+    voiceUserMessageIdRef.current = null
+    voiceAssistantMessageIdRef.current = null
     setMessages((current) => [...current, {
       id: nextId.current++,
       role: 'doctor',
@@ -81,6 +83,8 @@ export function DoctorMedicineAssistantWidget() {
       if (message.toLowerCase().includes('daily clinical assistant message limit')) setDailyLimitReached(true)
       setSending(false)
       setVoiceResponding(false)
+    } finally {
+      setSending(false)
     }
   }
 
@@ -127,15 +131,7 @@ export function DoctorMedicineAssistantWidget() {
         voiceUserMessageIdRef.current = null
         voiceAssistantMessageIdRef.current = null
         restoreQuestionDraft()
-        setSending(false)
         setVoiceResponding(false)
-        const voiceSession = voiceSessionRef.current
-        if (voiceSession) {
-          void voiceSession.stop().then(() => setListening(false)).catch((stopError: unknown) => {
-            setError(stopError instanceof Error ? stopError.message : 'Could not stop the microphone.')
-            setListening(false)
-          })
-        }
       },
       onError: (message) => {
         setError(message)
@@ -166,7 +162,7 @@ export function DoctorMedicineAssistantWidget() {
   }
 
   async function toggleVoiceCapture() {
-    if (dailyLimitReached || sending || voiceConnecting || voiceResponding) return
+    if (dailyLimitReached || sending || voiceConnecting) return
     setError('')
 
     try {
@@ -222,7 +218,7 @@ export function DoctorMedicineAssistantWidget() {
                 type="button"
                 className={`doctor-medicine-assistant-mic${listening ? ' is-listening' : ''}`}
                 onClick={toggleVoiceCapture}
-                disabled={sending || dailyLimitReached || voiceConnecting || voiceResponding || !voiceInputSupported}
+                disabled={sending || dailyLimitReached || voiceConnecting || !voiceInputSupported}
                 aria-label={listening ? 'Stop listening' : voiceInputSupported ? 'Start voice chat' : 'Microphone is not supported in this browser'}
                 aria-pressed={listening}
                 title={voiceInputSupported ? (listening ? 'Stop listening' : 'Start talking') : 'Microphone is not supported in this browser'}
@@ -247,7 +243,7 @@ export function DoctorMedicineAssistantWidget() {
                   <p>{message.text}</p>
                 </div>
               ))}
-              {sending && <p className="doctor-medicine-assistant-thinking" role="status">Thinking</p>}
+              {(sending || voiceResponding) && <p className="doctor-medicine-assistant-thinking" role="status">Thinking</p>}
             </div>
             {error && <p className="doctor-medicine-assistant-error" role="alert">{error}</p>}
             <form className="doctor-medicine-assistant-form" onSubmit={(event) => void submitQuestion(event)}>
@@ -265,9 +261,9 @@ export function DoctorMedicineAssistantWidget() {
                 placeholder={dailyLimitReached ? 'Daily question limit reached' : 'Type your clinical question…'}
                 maxLength={1200}
                 rows={1}
-                disabled={sending || dailyLimitReached || listening || voiceConnecting || voiceResponding}
+                disabled={dailyLimitReached}
               />
-              <button type="submit" disabled={sending || dailyLimitReached || listening || voiceConnecting || voiceResponding || !question.trim()} aria-label="Send question">
+              <button type="submit" disabled={sending || dailyLimitReached || voiceConnecting || !question.trim()} aria-label="Send question">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M22 2 11 13" /><path d="m22 2-7 20-4-9-9-4Z" />
                 </svg>
