@@ -104,7 +104,7 @@ export function ModulesScreen() {
       </header>
       {error && <div className="alert error page-alert">{error}</div>}
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
-      {loading ? <div className="empty-state"><LoadingIndicator label="Loading modules" /></div> : modules.length === 0 ? (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading modules" centered /></div> : modules.length === 0 ? (
         <div className="empty-state"><h3>No modules yet</h3><p>Active modules appear in each clinic’s menu.</p></div>
       ) : (
         <>

@@ -295,8 +295,9 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
   place-items: center;
   border: 0;
   border-radius: 999px;
@@ -333,7 +334,7 @@
 }
 
 .doctor-medicine-assistant-launcher.is-open {
-  font-size: 21px;
+  font-size: 18px;
 }
 
 .doctor-medicine-assistant-launcher.is-open::before {
@@ -342,8 +343,8 @@
 }
 
 .doctor-medicine-assistant-ai-icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .doctor-medicine-assistant-footer {

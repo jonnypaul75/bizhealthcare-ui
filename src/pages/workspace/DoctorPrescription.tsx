@@ -490,7 +490,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
     return () => { active = false }
   }, [appointmentId])
 
-  if (loading) return <div className="empty-state"><LoadingIndicator label="Loading appointment" /></div>
+  if (loading) return <div className="empty-state"><LoadingIndicator label="Loading appointment" centered /></div>
   if (error) return <div className="alert error page-alert">{error}</div>
   if (!appointment) {
     return (

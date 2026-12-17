@@ -89,7 +89,7 @@ export function ProfileScreen() {
           </div>
         </div>
         {loading ? (
-          <div className="empty-state"><LoadingIndicator label="Loading your profile" /></div>
+          <div className="empty-state"><LoadingIndicator label="Loading your profile" centered /></div>
         ) : !profile ? (
           <div className="empty-state">
             <h3>Profile unavailable</h3>

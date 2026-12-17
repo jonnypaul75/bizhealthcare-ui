@@ -123,7 +123,7 @@ export function RolesScreen() {
       </header>
 
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
-      {loading ? <div className="empty-state"><LoadingIndicator label="Loading roles" /></div> : !catalog?.roles.length ? (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading roles" centered /></div> : !catalog?.roles.length ? (
         <div className="empty-state"><h3>No roles available</h3><p>Ask your administrator to configure clinic roles.</p></div>
       ) : (
         <section className="panel role-assignment-panel">

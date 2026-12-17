@@ -107,7 +107,7 @@ export function PlanAccessScreen() {
 
       {error && <div className="alert error page-alert" role="alert">{error}</div>}
       {notice && <div className="alert success page-alert" role="status">{notice}</div>}
-      {loading ? <div className="empty-state"><LoadingIndicator label="Loading plan access" /></div> : !catalog?.plans.length ? (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading plan access" centered /></div> : !catalog?.plans.length ? (
         <div className="empty-state"><h3>No plans found</h3><p>Create a subscription plan before configuring access.</p></div>
       ) : (
         <>

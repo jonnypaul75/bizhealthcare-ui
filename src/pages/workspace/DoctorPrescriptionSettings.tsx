@@ -249,7 +249,7 @@ export function DoctorPrescriptionSettingsScreen() {
       )}
 
       {loading ? (
-        <div className="panel"><div className="empty-state"><LoadingIndicator label="Loading prescription settings" /></div></div>
+        <div className="panel"><div className="empty-state"><LoadingIndicator label="Loading prescription settings" centered /></div></div>
       ) : (
         <div className="doctor-rx-settings-grid">
           <div className="doctor-rx-settings-controls">
