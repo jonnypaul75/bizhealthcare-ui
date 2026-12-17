@@ -1,4 +1,5 @@
 import { API_URL, type AiAssistantWidgetConfig, type AiAssistantWidgetSettings } from '../../api'
+import { isTenantVoiceChatEnabled } from '../../assistantWidgetConfig'
 
 export const assistantWidgetEmbedStartComment = 'BizSuite AI Assistant widget: START'
 export const assistantWidgetEmbedEndComment = 'BizSuite AI Assistant widget: END'
@@ -14,7 +15,7 @@ export function widgetConfigForPlan(settings: AiAssistantWidgetSettings): AiAssi
   config.enableLabBooking = (config.enableLabBooking ?? config.enableBooking) && (config.tenantEnableLabBooking ?? true)
   config.enableBooking = config.enableBooking && (config.tenantEnableBooking ?? true)
   config.enableTextChat = config.enableTextChat && (config.tenantEnableTextChat ?? true)
-  config.enableVoiceChat = config.enableVoiceChat && (config.tenantEnableVoiceChat ?? true)
+  config.enableVoiceChat = isTenantVoiceChatEnabled(config)
   const planMessageLimit = settings.features.dailyMessageLimit
   if (planMessageLimit !== null) {
     config.dailyMessageLimit = config.dailyMessageLimit > 0
