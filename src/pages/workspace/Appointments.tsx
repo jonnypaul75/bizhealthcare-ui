@@ -208,6 +208,18 @@ export function AppointmentsScreen() {
     setToast({ id: ++toastId.current, message, tone })
   }
 
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('completed') !== '1') return
+    url.searchParams.delete('completed')
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+    setToast({
+      id: ++toastId.current,
+      message: 'Appointment completed. Invoice and prescription are saved; use Email Rx in Appointments to send the package.',
+      tone: 'ok',
+    })
+  }, [])
+
   async function load() {
     setLoading(true)
     setError('')

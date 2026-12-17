@@ -374,7 +374,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
           showToast(`Consultation completed, but its invoice PDF could not be saved: ${errorMessage(pdfError)}`, 'error')
           return
         }
-        showToast('Consultation completed. Invoice and prescription are saved; use Email Rx in Appointments to send the package.')
+        navigate(`${backPath}?completed=1`)
       } else {
         showToast('Draft saved.')
       }

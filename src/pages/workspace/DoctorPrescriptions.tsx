@@ -52,6 +52,18 @@ export function DoctorPrescriptionsScreen() {
   }, [])
 
   useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('completed') !== '1') return
+    url.searchParams.delete('completed')
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+    setToast({
+      id: Date.now(),
+      message: 'Appointment completed. Invoice and prescription are saved; use Email Rx in Appointments to send the package.',
+      tone: 'ok',
+    })
+  }, [])
+
+  useEffect(() => {
     if (!viewingMedications) return
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setViewingMedications(null)

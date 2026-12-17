@@ -1921,6 +1921,40 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 4%, var(--surface)), var(--surface) 45%);
   box-shadow: var(--shadow);
 }
+.doctor-prescription-fields > .doctor-prescription-card {
+  overflow: hidden;
+  padding: 0;
+}
+.doctor-prescription-fields > .doctor-prescription-card > .doctor-prescription-card-heading {
+  min-height: 52px;
+  border-radius: 14px 14px 0 0;
+  padding: 10px 14px;
+  color: #fff;
+  background: var(--accent-gradient);
+}
+.doctor-prescription-fields > .doctor-prescription-card .doctor-prescription-section-title { margin: 0; }
+.doctor-prescription-fields > .doctor-prescription-card .doctor-prescription-section-title h3 { color: #fff; }
+.doctor-prescription-fields > .doctor-prescription-card .doctor-prescription-icon {
+  border: 1px solid rgba(255, 255, 255, .28);
+  color: #fff;
+  background: rgba(255, 255, 255, .15);
+}
+.doctor-prescription-fields > .doctor-prescription-card .doctor-prescription-collapse {
+  border-color: rgba(255, 255, 255, .35);
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+}
+.doctor-prescription-fields > .doctor-prescription-card .doctor-prescription-collapse:hover {
+  border-color: rgba(255, 255, 255, .7);
+  background: rgba(255, 255, 255, .24);
+}
+.doctor-prescription-fields > .doctor-prescription-card .doctor-prescription-collapse:focus-visible {
+  outline-color: #fff;
+}
+.doctor-prescription-fields > .doctor-prescription-card > .doctor-prescription-card-body {
+  margin-top: 0;
+  padding: 14px 18px 18px;
+}
 .doctor-prescription-card-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .doctor-prescription-card-heading .doctor-prescription-section-title { flex: 1; margin: 0; }
 .doctor-prescription-card-body { margin-top: 14px; }
