@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { askDoctorMedicineAssistant, getAiAssistantWidgetConfig } from '../api'
-import { isTenantVoiceChatEnabled } from '../assistantWidgetConfig'
+import { askDoctorMedicineAssistant } from '../api'
 import '../styles/doctor-medicine-assistant.css'
 
 type ChatMessage = {
@@ -43,8 +42,7 @@ export function DoctorMedicineAssistantWidget() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const [voiceChatEnabled, setVoiceChatEnabled] = useState<boolean | null>(null)
-  const [voiceSettingsError, setVoiceSettingsError] = useState('')
+  const [dailyLimitReached, setDailyLimitReached] = useState(false)
   const [listening, setListening] = useState(false)
   const nextId = useRef(1)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -52,20 +50,6 @@ export function DoctorMedicineAssistantWidget() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null)
   const [speakingMessageId, setSpeakingMessageId] = useState<number | null>(null)
-
-  useEffect(() => {
-    let active = true
-    getAiAssistantWidgetConfig()
-      .then((settings) => {
-        if (active) setVoiceChatEnabled(isTenantVoiceChatEnabled(settings.config))
-      })
-      .catch((settingsError: unknown) => {
-        if (!active) return
-        setVoiceChatEnabled(false)
-        setVoiceSettingsError(settingsError instanceof Error ? settingsError.message : 'Voice-chat settings could not be loaded.')
-      })
-    return () => { active = false }
-  }, [])
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
@@ -145,7 +129,7 @@ export function DoctorMedicineAssistantWidget() {
   }
 
   function toggleSpeech(message: ChatMessage) {
-    if (!voiceChatEnabled || !('speechSynthesis' in window)) return
+    if (!('speechSynthesis' in window)) return
 
     if (speakingMessageId === message.id) {
       window.speechSynthesis.cancel()
@@ -159,7 +143,7 @@ export function DoctorMedicineAssistantWidget() {
 
   async function askQuestion(submittedQuestion: string, speakAnswer = false) {
     const normalizedQuestion = submittedQuestion.trim()
-    if (!normalizedQuestion || sending) return
+    if (!normalizedQuestion || sending || dailyLimitReached) return
 
     setQuestion('')
     setError('')
@@ -177,9 +161,11 @@ export function DoctorMedicineAssistantWidget() {
         text: result.answer,
       }
       setMessages((current) => [...current, assistantMessage])
-      if (speakAnswer && voiceChatEnabled) speakResponse(assistantMessage.id, assistantMessage.text)
+      if (speakAnswer) speakResponse(assistantMessage.id, assistantMessage.text)
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not get a clinical information response.')
+      const message = requestError instanceof Error ? requestError.message : 'Could not get a clinical information response.'
+      setError(message)
+      if (message.toLowerCase().includes('daily clinical assistant message limit')) setDailyLimitReached(true)
     } finally {
       setSending(false)
     }
@@ -198,7 +184,7 @@ export function DoctorMedicineAssistantWidget() {
       setListening(false)
       return
     }
-    if (!voiceChatEnabled) return
+    if (dailyLimitReached) return
 
     const SpeechRecognition = getSpeechRecognitionConstructor()
     if (!SpeechRecognition) {
@@ -292,37 +278,24 @@ export function DoctorMedicineAssistantWidget() {
           <section className="doctor-medicine-assistant-welcome">
             <h2>How can I help today?</h2>
             <p><span className={`doctor-medicine-assistant-status-dot${listening ? ' is-listening' : ''}`} />{listening ? 'Listening to your question' : 'Ready for general clinical questions'}</p>
-            {voiceChatEnabled && (
-              <div className="doctor-medicine-assistant-voice">
-                <button
-                  type="button"
-                  className={`doctor-medicine-assistant-mic${listening ? ' is-listening' : ''}`}
-                  onClick={toggleVoiceCapture}
-                  disabled={sending || !voiceInputSupported}
-                  aria-label={listening ? 'Stop listening' : voiceInputSupported ? 'Start voice chat' : 'Voice chat is not supported in this browser'}
-                  aria-pressed={listening}
-                  title={voiceInputSupported ? (listening ? 'Stop listening' : 'Start talking') : 'Voice chat is not supported in this browser'}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="9" y="3" width="6" height="12" rx="3" />
-                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" />
-                  </svg>
-                </button>
-                <span>{listening ? 'Listening… tap to stop' : voiceInputSupported ? 'Start talking' : 'Voice chat is not supported in this browser'}</span>
-                <small>Voice and text share your clinic’s daily question limit.</small>
-              </div>
-            )}
-            {voiceChatEnabled === null && !voiceSettingsError && (
-              <p className="doctor-medicine-assistant-voice-note">Checking clinic voice-chat settings…</p>
-            )}
-            {voiceChatEnabled === false && !voiceSettingsError && (
-              <p className="doctor-medicine-assistant-voice-note">Voice chat is disabled in clinic settings.</p>
-            )}
-            {voiceSettingsError && (
-              <p className="doctor-medicine-assistant-voice-error" role="alert">
-                Voice chat is unavailable because clinic settings could not be loaded: {voiceSettingsError}
-              </p>
-            )}
+            <div className="doctor-medicine-assistant-voice">
+              <button
+                type="button"
+                className={`doctor-medicine-assistant-mic${listening ? ' is-listening' : ''}`}
+                onClick={toggleVoiceCapture}
+                disabled={sending || dailyLimitReached || !voiceInputSupported}
+                aria-label={listening ? 'Stop listening' : voiceInputSupported ? 'Start voice chat' : 'Voice chat is not supported in this browser'}
+                aria-pressed={listening}
+                title={voiceInputSupported ? (listening ? 'Stop listening' : 'Start talking') : 'Voice chat is not supported in this browser'}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="12" rx="3" />
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" />
+                </svg>
+              </button>
+              <span>{listening ? 'Listening… tap to stop' : dailyLimitReached ? 'Daily question limit reached' : voiceInputSupported ? 'Start talking' : 'Voice chat is not supported in this browser'}</span>
+              <small>Voice and text share the Doctor Medicine Assistant daily limit.</small>
+            </div>
           </section>
           <section className="doctor-medicine-assistant-conversation" aria-label="Conversation">
             <div className="doctor-medicine-assistant-conversation-heading">
@@ -334,7 +307,7 @@ export function DoctorMedicineAssistantWidget() {
                 <div className={`doctor-medicine-assistant-message is-${message.role}`} key={message.id}>
                   <span>{message.role === 'doctor' ? 'You' : 'Clinical assistant'}</span>
                   <p>{message.text}</p>
-                  {message.role === 'assistant' && voiceChatEnabled && 'speechSynthesis' in window && (
+                  {message.role === 'assistant' && 'speechSynthesis' in window && (
                     <button
                       type="button"
                       className="doctor-medicine-assistant-speak"
@@ -368,12 +341,12 @@ export function DoctorMedicineAssistantWidget() {
                   event.preventDefault()
                   event.currentTarget.form?.requestSubmit()
                 }}
-                placeholder="Type your clinical question…"
+                placeholder={dailyLimitReached ? 'Daily question limit reached' : 'Type your clinical question…'}
                 maxLength={1200}
                 rows={1}
-                disabled={sending}
+                disabled={sending || dailyLimitReached}
               />
-              <button type="submit" disabled={sending || !question.trim()} aria-label="Send question">
+              <button type="submit" disabled={sending || dailyLimitReached || !question.trim()} aria-label="Send question">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M22 2 11 13" /><path d="m22 2-7 20-4-9-9-4Z" />
                 </svg>

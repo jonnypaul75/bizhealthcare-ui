@@ -170,10 +170,6 @@
 }
 .doctor-medicine-assistant-voice > span { color: #85899a; font-size: 10px; }
 .doctor-medicine-assistant-voice small { color: #85899a; font-size: 9px; }
-.doctor-medicine-assistant-voice-note,
-.doctor-medicine-assistant-voice-error { margin: 9px 0 0 !important; font-size: 10px !important; }
-.doctor-medicine-assistant-voice-error { color: #b4232a !important; }
-
 .doctor-medicine-assistant-status-dot {
   width: 7px;
   height: 7px;
