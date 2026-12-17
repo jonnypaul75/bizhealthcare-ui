@@ -1171,6 +1171,13 @@ export function askDoctorMedicineAssistant(question: string) {
   })
 }
 
+export function createDoctorMedicineAssistantVoiceTicket() {
+  return request<{ success: boolean; ticket: string; expiresAt: string }>(
+    '/api/doctor/medicine-assistant/voice-ticket',
+    { method: 'POST' },
+  )
+}
+
 export function listDoctorPrescriptions() {
   return listRecords<DoctorPrescriptionListRecord>('/api/Consultations/prescriptions')
 }

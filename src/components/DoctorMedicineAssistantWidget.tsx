@@ -1,39 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { askDoctorMedicineAssistant } from '../api'
+import { DoctorMedicineAssistantVoiceSession } from './doctorMedicineAssistantVoice'
 import '../styles/doctor-medicine-assistant.css'
 
 type ChatMessage = {
   id: number
   role: 'doctor' | 'assistant'
   text: string
-}
-
-type SpeechRecognitionAlternativeLike = { transcript: string }
-type SpeechRecognitionResultLike = ArrayLike<SpeechRecognitionAlternativeLike> & { isFinal: boolean }
-type SpeechRecognitionResultListLike = ArrayLike<SpeechRecognitionResultLike>
-type SpeechRecognitionEventLike = Event & { results: SpeechRecognitionResultListLike }
-type SpeechRecognitionErrorEventLike = Event & { error: string }
-type SpeechRecognitionLike = {
-  lang: string
-  interimResults: boolean
-  continuous: boolean
-  onstart: (() => void) | null
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null
-  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null
-  onend: (() => void) | null
-  start: () => void
-  abort: () => void
-}
-type SpeechRecognitionConstructor = new () => SpeechRecognitionLike
-type SpeechRecognitionWindow = Window & {
-  SpeechRecognition?: SpeechRecognitionConstructor
-  webkitSpeechRecognition?: SpeechRecognitionConstructor
-}
-
-function getSpeechRecognitionConstructor() {
-  if (typeof window === 'undefined') return null
-  const speechWindow = window as SpeechRecognitionWindow
-  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null
 }
 
 export function DoctorMedicineAssistantWidget() {
@@ -44,12 +17,14 @@ export function DoctorMedicineAssistantWidget() {
   const [error, setError] = useState('')
   const [dailyLimitReached, setDailyLimitReached] = useState(false)
   const [listening, setListening] = useState(false)
+  const [voiceConnecting, setVoiceConnecting] = useState(false)
+  const [voiceResponding, setVoiceResponding] = useState(false)
   const nextId = useRef(1)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const logRef = useRef<HTMLDivElement>(null)
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
-  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null)
-  const [speakingMessageId, setSpeakingMessageId] = useState<number | null>(null)
+  const voiceSessionRef = useRef<DoctorMedicineAssistantVoiceSession | null>(null)
+  const voiceUserMessageIdRef = useRef<number | null>(null)
+  const voiceAssistantMessageIdRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
@@ -57,10 +32,18 @@ export function DoctorMedicineAssistantWidget() {
 
   useEffect(() => {
     if (open) return
-    const recognition = recognitionRef.current
-    recognitionRef.current = null
-    if (recognition) recognition.abort()
+    const voiceSession = voiceSessionRef.current
+    voiceSessionRef.current = null
+    if (voiceSession) {
+      void voiceSession.close().catch((closeError: unknown) => {
+        setError(closeError instanceof Error ? closeError.message : 'Could not close the voice connection.')
+      })
+    }
+    voiceUserMessageIdRef.current = null
+    voiceAssistantMessageIdRef.current = null
     setListening(false)
+    setVoiceConnecting(false)
+    setVoiceResponding(false)
   }, [open])
 
   useEffect(() => {
@@ -76,72 +59,7 @@ export function DoctorMedicineAssistantWidget() {
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [open])
 
-  useEffect(() => {
-    if (open || !activeUtteranceRef.current || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
-    activeUtteranceRef.current = null
-    setSpeakingMessageId(null)
-  }, [open])
-
-  useEffect(() => () => {
-    recognitionRef.current?.abort()
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
-  }, [])
-
-  function stopSpeaking() {
-    if (!('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
-    activeUtteranceRef.current = null
-    setSpeakingMessageId(null)
-  }
-
-  function speakResponse(messageId: number, text: string) {
-    if (!('speechSynthesis' in window)) {
-      setError('Speech output is not supported in this browser.')
-      return
-    }
-
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(text)
-    activeUtteranceRef.current = utterance
-    setSpeakingMessageId(messageId)
-    utterance.onend = () => {
-      if (activeUtteranceRef.current !== utterance) return
-      activeUtteranceRef.current = null
-      setSpeakingMessageId(null)
-    }
-    utterance.onerror = (event) => {
-      if (activeUtteranceRef.current !== utterance) return
-      activeUtteranceRef.current = null
-      setSpeakingMessageId(null)
-      if (event.error !== 'canceled' && event.error !== 'interrupted') {
-        setError('Could not play the response aloud.')
-      }
-    }
-
-    try {
-      window.speechSynthesis.speak(utterance)
-    } catch (speechError: unknown) {
-      activeUtteranceRef.current = null
-      setSpeakingMessageId(null)
-      setError(speechError instanceof Error ? `Could not play the response aloud: ${speechError.message}` : 'Could not play the response aloud.')
-    }
-  }
-
-  function toggleSpeech(message: ChatMessage) {
-    if (!('speechSynthesis' in window)) return
-
-    if (speakingMessageId === message.id) {
-      window.speechSynthesis.cancel()
-      activeUtteranceRef.current = null
-      setSpeakingMessageId(null)
-      return
-    }
-
-    speakResponse(message.id, message.text)
-  }
-
-  async function askQuestion(submittedQuestion: string, speakAnswer = false) {
+  async function askQuestion(submittedQuestion: string) {
     const normalizedQuestion = submittedQuestion.trim()
     if (!normalizedQuestion || sending || dailyLimitReached) return
 
@@ -161,7 +79,6 @@ export function DoctorMedicineAssistantWidget() {
         text: result.answer,
       }
       setMessages((current) => [...current, assistantMessage])
-      if (speakAnswer) speakResponse(assistantMessage.id, assistantMessage.text)
     } catch (requestError) {
       const message = requestError instanceof Error ? requestError.message : 'Could not get a clinical information response.'
       setError(message)
@@ -176,87 +93,98 @@ export function DoctorMedicineAssistantWidget() {
     void askQuestion(question)
   }
 
-  function toggleVoiceCapture() {
-    const currentRecognition = recognitionRef.current
-    if (currentRecognition) {
-      recognitionRef.current = null
-      currentRecognition.abort()
-      setListening(false)
-      return
-    }
-    if (dailyLimitReached) return
+  function getVoiceSession() {
+    if (voiceSessionRef.current && !voiceSessionRef.current.isClosed) return voiceSessionRef.current
 
-    const SpeechRecognition = getSpeechRecognitionConstructor()
-    if (!SpeechRecognition) {
-      setError('Voice input is not supported in this browser.')
-      return
-    }
-    if (!('speechSynthesis' in window)) {
-      setError('Spoken responses are not supported in this browser.')
-      return
-    }
-
-    setError('')
-    stopSpeaking()
-    let recognition: SpeechRecognitionLike
-    try {
-      recognition = new SpeechRecognition()
-    } catch (recognitionError: unknown) {
-      setError(recognitionError instanceof Error ? `Could not start voice input: ${recognitionError.message}` : 'Could not start voice input.')
-      return
-    }
-    recognition.lang = navigator.language || 'en-US'
-    recognition.interimResults = true
-    recognition.continuous = false
-    recognition.onstart = () => {
-      if (recognitionRef.current === recognition) setListening(true)
-    }
-    recognition.onresult = (event) => {
-      if (recognitionRef.current !== recognition) return
-      let finalTranscript = ''
-      let interimTranscript = ''
-      for (let index = 0; index < event.results.length; index += 1) {
-        const result = event.results[index]
-        const transcript = result[0]?.transcript ?? ''
-        if (result.isFinal) finalTranscript += transcript
-        else interimTranscript += transcript
-      }
-      setQuestion(`${finalTranscript}${interimTranscript}`)
-      if (finalTranscript.trim()) {
-        recognitionRef.current = null
+    const voiceSession = new DoctorMedicineAssistantVoiceSession({
+      onUserTranscription: (text) => {
+        let messageId = voiceUserMessageIdRef.current
+        if (messageId === null) {
+          const newMessageId = nextId.current++
+          voiceUserMessageIdRef.current = newMessageId
+          setMessages((current) => [...current, { id: newMessageId, role: 'doctor', text }])
+          return
+        }
+        setMessages((current) => current.map((message) => message.id === messageId ? { ...message, text } : message))
+      },
+      onAssistantTranscription: (text) => {
+        if (!text) return
+        let messageId = voiceAssistantMessageIdRef.current
+        if (messageId === null) {
+          const newMessageId = nextId.current++
+          voiceAssistantMessageIdRef.current = newMessageId
+          setMessages((current) => [...current, { id: newMessageId, role: 'assistant', text }])
+          return
+        }
+        setMessages((current) => current.map((message) => message.id === messageId
+          ? { ...message, text: message.text + text }
+          : message))
+      },
+      onTurnComplete: () => {
+        voiceUserMessageIdRef.current = null
+        voiceAssistantMessageIdRef.current = null
+        setVoiceResponding(false)
+        const voiceSession = voiceSessionRef.current
+        if (voiceSession) {
+          void voiceSession.stop().then(() => setListening(false)).catch((stopError: unknown) => {
+            setError(stopError instanceof Error ? stopError.message : 'Could not stop the microphone.')
+            setListening(false)
+          })
+        }
+      },
+      onError: (message) => {
+        setError(message)
+        setVoiceResponding(false)
+        if (message.toLowerCase().includes('daily clinical assistant message limit')) {
+          setDailyLimitReached(true)
+          const voiceSession = voiceSessionRef.current
+          if (voiceSession) {
+            void voiceSession.stop().then(() => setListening(false)).catch((stopError: unknown) => {
+              setError(stopError instanceof Error ? stopError.message : 'Could not stop the microphone.')
+              setListening(false)
+            })
+          }
+        }
+      },
+      onConnectionClosed: () => {
         setListening(false)
-        void askQuestion(finalTranscript, true)
-      }
-    }
-    recognition.onerror = (event) => {
-      if (recognitionRef.current !== recognition) return
-      recognitionRef.current = null
-      setListening(false)
-      const errorMessages: Record<string, string> = {
-        'not-allowed': 'Microphone access was denied.',
-        'service-not-allowed': 'Voice recognition is not available.',
-        'no-speech': 'No speech was detected. Try again.',
-      }
-      setError(errorMessages[event.error] ?? 'Voice input failed. Try again.')
-    }
-    recognition.onend = () => {
-      if (recognitionRef.current !== recognition) return
-      recognitionRef.current = null
-      setListening(false)
-    }
-    recognitionRef.current = recognition
+        setVoiceConnecting(false)
+        setVoiceResponding(false)
+      },
+    })
+    voiceSessionRef.current = voiceSession
+    return voiceSession
+  }
+
+  async function toggleVoiceCapture() {
+    if (dailyLimitReached || sending || voiceConnecting || voiceResponding) return
+    setError('')
+
     try {
-      recognition.start()
-    } catch (recognitionError: unknown) {
-      recognitionRef.current = null
+      if (listening) {
+        setVoiceResponding(true)
+        await voiceSessionRef.current?.stop()
+        setListening(false)
+      } else {
+        setVoiceConnecting(true)
+        await getVoiceSession().start()
+        setListening(true)
+      }
+    } catch (voiceError: unknown) {
+      const message = voiceError instanceof Error ? voiceError.message : 'Could not start voice chat.'
+      setError(message)
+      if (message.toLowerCase().includes('daily clinical assistant message limit')) {
+        setDailyLimitReached(true)
+      }
       setListening(false)
-      setError(recognitionError instanceof Error ? `Could not start voice input: ${recognitionError.message}` : 'Could not start voice input.')
+      setVoiceResponding(false)
+    } finally {
+      setVoiceConnecting(false)
     }
   }
 
-  const voiceInputSupported = Boolean(getSpeechRecognitionConstructor())
-    && typeof window !== 'undefined'
-    && 'speechSynthesis' in window
+  const voiceInputSupported = typeof window !== 'undefined'
+    && typeof navigator.mediaDevices?.getUserMedia === 'function'
 
   return (
     <div className={`doctor-medicine-assistant${open ? ' is-open' : ''}`}>
@@ -277,53 +205,36 @@ export function DoctorMedicineAssistantWidget() {
           </header>
           <section className="doctor-medicine-assistant-welcome">
             <h2>How can I help today?</h2>
-            <p><span className={`doctor-medicine-assistant-status-dot${listening ? ' is-listening' : ''}`} />{listening ? 'Listening to your question' : 'Ready for general clinical questions'}</p>
+            <p><span className={`doctor-medicine-assistant-status-dot${listening ? ' is-listening' : ''}`} />{voiceConnecting ? 'Connecting to voice assistant' : listening ? 'Listening to your question' : voiceResponding ? 'Preparing your voice response' : 'Ready for general clinical questions'}</p>
             <div className="doctor-medicine-assistant-voice">
               <button
                 type="button"
                 className={`doctor-medicine-assistant-mic${listening ? ' is-listening' : ''}`}
                 onClick={toggleVoiceCapture}
-                disabled={sending || dailyLimitReached || !voiceInputSupported}
-                aria-label={listening ? 'Stop listening' : voiceInputSupported ? 'Start voice chat' : 'Voice chat is not supported in this browser'}
+                disabled={sending || dailyLimitReached || voiceConnecting || voiceResponding || !voiceInputSupported}
+                aria-label={listening ? 'Stop listening' : voiceInputSupported ? 'Start voice chat' : 'Microphone is not supported in this browser'}
                 aria-pressed={listening}
-                title={voiceInputSupported ? (listening ? 'Stop listening' : 'Start talking') : 'Voice chat is not supported in this browser'}
+                title={voiceInputSupported ? (listening ? 'Stop listening' : 'Start talking') : 'Microphone is not supported in this browser'}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="9" y="3" width="6" height="12" rx="3" />
                   <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" />
                 </svg>
               </button>
-              <span>{listening ? 'Listening… tap to stop' : dailyLimitReached ? 'Daily question limit reached' : voiceInputSupported ? 'Start talking' : 'Voice chat is not supported in this browser'}</span>
+              <span>{voiceConnecting ? 'Connecting…' : listening ? 'Listening… tap to stop' : voiceResponding ? 'Preparing response…' : dailyLimitReached ? 'Daily question limit reached' : voiceInputSupported ? 'Start talking' : 'Microphone is not supported in this browser'}</span>
               <small>Voice and text share the Doctor Medicine Assistant daily limit.</small>
             </div>
           </section>
           <section className="doctor-medicine-assistant-conversation" aria-label="Conversation">
             <div className="doctor-medicine-assistant-conversation-heading">
               <strong>Conversation</strong>
-              <span>Online</span>
+              <span>{voiceConnecting ? 'Connecting' : listening ? 'Listening' : voiceResponding ? 'Responding' : 'Online'}</span>
             </div>
             <div className="doctor-medicine-assistant-log" ref={logRef} role="log" aria-live="polite" aria-relevant="additions">
               {messages.map((message) => (
                 <div className={`doctor-medicine-assistant-message is-${message.role}`} key={message.id}>
                   <span>{message.role === 'doctor' ? 'You' : 'Clinical assistant'}</span>
                   <p>{message.text}</p>
-                  {message.role === 'assistant' && 'speechSynthesis' in window && (
-                    <button
-                      type="button"
-                      className="doctor-medicine-assistant-speak"
-                      onClick={() => toggleSpeech(message)}
-                      aria-label={speakingMessageId === message.id ? 'Stop speaking response' : 'Speak response aloud'}
-                      aria-pressed={speakingMessageId === message.id}
-                    >
-                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M11 5 6 9H3v6h3l5 4z" />
-                        {speakingMessageId === message.id
-                          ? <><path d="m17 9-5 6" /><path d="m12 9 5 6" /></>
-                          : <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></>}
-                      </svg>
-                      {speakingMessageId === message.id ? 'Stop' : 'Speak'}
-                    </button>
-                  )}
                 </div>
               ))}
               {sending && <p className="doctor-medicine-assistant-thinking" role="status">Preparing clinical information…</p>}
@@ -344,9 +255,9 @@ export function DoctorMedicineAssistantWidget() {
                 placeholder={dailyLimitReached ? 'Daily question limit reached' : 'Type your clinical question…'}
                 maxLength={1200}
                 rows={1}
-                disabled={sending || dailyLimitReached}
+                disabled={sending || dailyLimitReached || listening || voiceConnecting || voiceResponding}
               />
-              <button type="submit" disabled={sending || dailyLimitReached || !question.trim()} aria-label="Send question">
+              <button type="submit" disabled={sending || dailyLimitReached || listening || voiceConnecting || voiceResponding || !question.trim()} aria-label="Send question">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M22 2 11 13" /><path d="m22 2-7 20-4-9-9-4Z" />
                 </svg>
