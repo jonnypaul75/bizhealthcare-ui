@@ -1524,6 +1524,23 @@
         return btoa(binary);
     }
 
+    function updateMicrophoneControl(isActive) {
+        const label = isActive
+            ? "Tap microphone to stop talking"
+            : "Tap microphone to start talking";
+        const mic = $("micButton");
+
+        if (mic) {
+            mic.classList.toggle("bizsuite-voice-chat-mic-active", isActive);
+            mic.setAttribute("aria-pressed", String(isActive));
+            mic.setAttribute("aria-label", label);
+            mic.title = label;
+        }
+
+        const micLabel = $("micLabel");
+        if (micLabel) micLabel.textContent = label;
+    }
+
     async function startMicrophone() {
         if (isClearingConversation || microphoneActive || microphoneStarting) return;
 
@@ -1649,13 +1666,7 @@
 
             microphoneProcessor._bizsuiteSilentGain = silentGain;
 
-            const mic = $("micButton");
-
-            if (mic) {
-                mic.classList.add("bizsuite-voice-chat-mic-active");
-                mic.setAttribute("aria-pressed", "true");
-                mic.setAttribute("aria-label", "Stop talking");
-            }
+            updateMicrophoneControl(true);
 
             setStatus("Listening...", "connected");
 
@@ -1721,13 +1732,7 @@
             captureContext = null;
         }
 
-        const mic = $("micButton");
-
-        if (mic) {
-            mic.classList.remove("bizsuite-voice-chat-mic-active");
-            mic.setAttribute("aria-pressed", "false");
-            mic.setAttribute("aria-label", "Start talking");
-        }
+        updateMicrophoneControl(false);
 
         if (isSetupReady) {
             setStatus("Connected — ready to help", "connected");
@@ -2470,11 +2475,41 @@
         });
     }
 
-    function handleClearDoctorConversation() {
-        const button = document.querySelector(".doctor-assistant-clear-topbar");
-        if (button instanceof HTMLButtonElement) {
-            void clearDoctorConversation(button);
+    function initializeDoctorAssistantHeaderControls() {
+        if (!CONFIG.WIDGET.doctorMedicineAssistant) return;
+
+        const themeButton = $("themeButton");
+        const headerActions = themeButton?.parentElement;
+        if (!themeButton || !headerActions) {
+            throw new Error("The doctor assistant header controls are unavailable.");
         }
+
+        const clearButton = document.createElement("button");
+        clearButton.type = "button";
+        clearButton.className = "bizsuite-voice-chat-icon-button doctor-medicine-assistant-clear-conversation";
+        clearButton.title = "Clear conversation";
+        clearButton.setAttribute("aria-label", "Clear conversation");
+
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 24 24");
+        icon.setAttribute("width", "16");
+        icon.setAttribute("height", "16");
+        icon.setAttribute("fill", "none");
+        icon.setAttribute("stroke", "currentColor");
+        icon.setAttribute("stroke-width", "1.8");
+        icon.setAttribute("stroke-linecap", "round");
+        icon.setAttribute("stroke-linejoin", "round");
+        icon.setAttribute("aria-hidden", "true");
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3");
+        icon.appendChild(path);
+        clearButton.appendChild(icon);
+
+        clearButton.addEventListener("click", () => {
+            void clearDoctorConversation(clearButton);
+        });
+        headerActions.insertBefore(clearButton, themeButton);
     }
 
     function initializeWidget() {
@@ -2508,6 +2543,8 @@
                 "Required HTML elements are missing. Check voice-chat.html IDs."
             );
         }
+        updateMicrophoneControl(microphoneActive);
+        initializeDoctorAssistantHeaderControls();
         initializeDoctorAssistantResponseMenuDismissal();
 
         function fitCardToViewport() {
@@ -2916,7 +2953,6 @@
 
         window.removeEventListener("beforeunload", handleBeforeUnload);
         window.removeEventListener("bizsuite:doctor-medicine-assistant-destroy", handleWidgetDestroy);
-        window.removeEventListener("bizsuite:doctor-assistant-clear-conversation", handleClearDoctorConversation);
         if (cardViewportResizeHandler) {
             window.removeEventListener("resize", cardViewportResizeHandler);
             cardViewportResizeHandler = null;
@@ -2960,7 +2996,6 @@
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     window.addEventListener("bizsuite:doctor-medicine-assistant-destroy", handleWidgetDestroy);
-    window.addEventListener("bizsuite:doctor-assistant-clear-conversation", handleClearDoctorConversation);
 
     /* =====================================================
        START

@@ -484,6 +484,16 @@
   display: none;
 }
 
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-clear-conversation {
+  display: grid;
+  place-items: center;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-clear-conversation:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
 #bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response {
   position: relative;
   padding-right: 34px;

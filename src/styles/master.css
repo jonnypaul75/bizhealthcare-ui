@@ -213,7 +213,6 @@ textarea { min-height: 90px; resize: vertical; }
 .topbar .icon-button { width: 34px; height: 34px; border-radius: 9px; }
 .icon-button.menu-toggle { color: var(--action-utility); }
 .icon-button.theme-toggle { color: var(--action-edit); }
-.doctor-assistant-clear-topbar { height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: var(--surface); font: inherit; font-size: 12px; font-weight: 700; }
 .note-menu > .icon-button { color: var(--action-alert); }
 .close-button { color: var(--action-remove); }
 .menu-toggle { display: none; }
