@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ActionIcon } from '../../components/ActionIcon'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
@@ -16,6 +17,10 @@ function medicationSummary(row: DoctorPrescriptionListRecord) {
     .join(', ') || '—'
 }
 
+function medicationsFor(row: DoctorPrescriptionListRecord) {
+  return row.data?.medications.filter((medication) => medication.medication.trim()) ?? []
+}
+
 function prescriptionStatus(row: DoctorPrescriptionListRecord) {
   return lookupKind('appointment.status', row.appointmentStatus) === 'done'
     ? 'Completed'
@@ -27,6 +32,7 @@ export function DoctorPrescriptionsScreen() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [savingId, setSavingId] = useState<number | null>(null)
+  const [viewingMedications, setViewingMedications] = useState<DoctorPrescriptionListRecord | null>(null)
   const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
   const { navigate } = useRoute()
   const statusOptions = lookupRows('appointment.status')
@@ -44,6 +50,15 @@ export function DoctorPrescriptionsScreen() {
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    if (!viewingMedications) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setViewingMedications(null)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [viewingMedications])
 
   async function saveStatus(row: DoctorPrescriptionListRecord, status: string) {
     const appointmentId = Number(row.appointmentId)
@@ -95,10 +110,36 @@ export function DoctorPrescriptionsScreen() {
       key: 'patient',
       header: 'Patient',
       value: (row) => `${row.patientName} ${row.patientNumber}`,
-      render: (row) => <div><strong>{row.patientName}</strong>{row.patientNumber && <small>{row.patientNumber}</small>}</div>,
+      render: (row) => (
+        <div className="doctor-prescriptions-patient">
+          <strong>{row.patientName}</strong>
+          {row.patientNumber && <small>PAT No: {row.patientNumber}</small>}
+        </div>
+      ),
     },
     { key: 'date', header: 'Date', value: (row) => row.startAt, render: (row) => formatDay(row.startAt) },
-    { key: 'medications', header: 'Medication', value: medicationSummary },
+    {
+      key: 'medications',
+      header: 'Medication',
+      value: (row) => `${medicationsFor(row).length} medications`,
+      searchValue: medicationSummary,
+      render: (row) => {
+        const count = medicationsFor(row).length
+        return count > 0
+          ? (
+            <button
+              type="button"
+              className="doctor-prescriptions-medication-trigger"
+              onClick={() => setViewingMedications(row)}
+              aria-label={`View ${count} ${count === 1 ? 'medication' : 'medications'} for ${row.patientName}`}
+            >
+              {count} {count === 1 ? 'medication' : 'medications'}
+              <span aria-hidden="true">↗</span>
+            </button>
+          )
+          : <span>—</span>
+      },
+    },
     {
       key: 'status',
       header: 'Status',
@@ -165,15 +206,90 @@ export function DoctorPrescriptionsScreen() {
             {!loading && <span className="count-pill">{rows.length} {rows.length === 1 ? 'record' : 'records'}</span>}
           </div>
         </div>
-        <DataTable
-          rows={rows}
-          columns={columns}
-          rowKey={(row) => String(row.consultationId)}
-          loading={loading}
-          emptyTitle="No prescriptions yet"
-          emptyCopy="Saved prescriptions for your appointments will appear here."
-        />
+        <div className="doctor-prescriptions-table">
+          <DataTable
+            rows={rows}
+            columns={columns}
+            rowKey={(row) => String(row.consultationId)}
+            loading={loading}
+            emptyTitle="No prescriptions yet"
+            emptyCopy="Saved prescriptions for your appointments will appear here."
+          />
+        </div>
       </section>
+      {viewingMedications && createPortal(
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setViewingMedications(null)
+          }}
+        >
+          <section
+            className="modal form-modal doctor-prescriptions-medication-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="doctor-prescriptions-medication-title"
+          >
+            <div className="modal-heading">
+              <div>
+                <p className="eyebrow">PRESCRIPTION</p>
+                <h2 id="doctor-prescriptions-medication-title">Medications</h2>
+                <span className="doctor-prescriptions-medication-patient">
+                  {viewingMedications.patientName}
+                  {viewingMedications.patientNumber && ` · PAT No: ${viewingMedications.patientNumber}`}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="close-button"
+                onClick={() => setViewingMedications(null)}
+                aria-label="Close medications"
+              >
+                ×
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="doctor-prescriptions-medication-summary">
+                <span>Prescribed items</span>
+                <strong>{medicationsFor(viewingMedications).length}</strong>
+              </div>
+              <div className="doctor-prescriptions-medication-list">
+                {medicationsFor(viewingMedications).map((medication, index) => {
+                  const details = [
+                    { label: 'Dosage', value: medication.dosage },
+                    { label: 'Route', value: medication.route },
+                    { label: 'Frequency', value: medication.frequency },
+                    { label: 'Duration', value: medication.duration },
+                  ].filter((detail) => detail.value.trim())
+                  return (
+                    <article className="doctor-prescriptions-medication-card" key={medication.id || `${medication.medication}-${index}`}>
+                      <div className="doctor-prescriptions-medication-card-heading">
+                        <span>{String(index + 1).padStart(2, '0')}</span>
+                        <strong>{medication.medication}</strong>
+                      </div>
+                      {details.length > 0 && (
+                        <dl>
+                          {details.map((detail) => (
+                            <div key={detail.label}>
+                              <dt>{detail.label}</dt>
+                              <dd>{detail.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                      {medication.instructions.trim() && <p>{medication.instructions}</p>}
+                    </article>
+                  )
+                })}
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="secondary-button" onClick={() => setViewingMedications(null)}>Close</button>
+            </div>
+          </section>
+        </div>,
+        document.body,
+      )}
     </>
   )
 }
