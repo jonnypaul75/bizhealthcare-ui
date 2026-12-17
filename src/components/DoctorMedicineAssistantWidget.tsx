@@ -25,6 +25,7 @@ export function DoctorMedicineAssistantWidget() {
   const voiceSessionRef = useRef<DoctorMedicineAssistantVoiceSession | null>(null)
   const voiceUserMessageIdRef = useRef<number | null>(null)
   const voiceAssistantMessageIdRef = useRef<number | null>(null)
+  const voiceQuestionDraftRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
@@ -41,6 +42,7 @@ export function DoctorMedicineAssistantWidget() {
     }
     voiceUserMessageIdRef.current = null
     voiceAssistantMessageIdRef.current = null
+    restoreQuestionDraft()
     setListening(false)
     setVoiceConnecting(false)
     setVoiceResponding(false)
@@ -93,11 +95,18 @@ export function DoctorMedicineAssistantWidget() {
     void askQuestion(question)
   }
 
+  function restoreQuestionDraft() {
+    if (voiceQuestionDraftRef.current === null) return
+    setQuestion(voiceQuestionDraftRef.current)
+    voiceQuestionDraftRef.current = null
+  }
+
   function getVoiceSession() {
     if (voiceSessionRef.current && !voiceSessionRef.current.isClosed) return voiceSessionRef.current
 
     const voiceSession = new DoctorMedicineAssistantVoiceSession({
       onUserTranscription: (text) => {
+        setQuestion(text)
         let messageId = voiceUserMessageIdRef.current
         if (messageId === null) {
           const newMessageId = nextId.current++
@@ -123,6 +132,7 @@ export function DoctorMedicineAssistantWidget() {
       onTurnComplete: () => {
         voiceUserMessageIdRef.current = null
         voiceAssistantMessageIdRef.current = null
+        restoreQuestionDraft()
         setVoiceResponding(false)
         const voiceSession = voiceSessionRef.current
         if (voiceSession) {
@@ -134,6 +144,7 @@ export function DoctorMedicineAssistantWidget() {
       },
       onError: (message) => {
         setError(message)
+        restoreQuestionDraft()
         setVoiceResponding(false)
         if (message.toLowerCase().includes('daily clinical assistant message limit')) {
           setDailyLimitReached(true)
@@ -150,6 +161,7 @@ export function DoctorMedicineAssistantWidget() {
         setListening(false)
         setVoiceConnecting(false)
         setVoiceResponding(false)
+        restoreQuestionDraft()
       },
     })
     voiceSessionRef.current = voiceSession
@@ -167,6 +179,7 @@ export function DoctorMedicineAssistantWidget() {
         setListening(false)
       } else {
         setVoiceConnecting(true)
+        voiceQuestionDraftRef.current = question
         await getVoiceSession().start()
         setListening(true)
       }
@@ -178,6 +191,7 @@ export function DoctorMedicineAssistantWidget() {
       }
       setListening(false)
       setVoiceResponding(false)
+      restoreQuestionDraft()
     } finally {
       setVoiceConnecting(false)
     }
@@ -222,7 +236,6 @@ export function DoctorMedicineAssistantWidget() {
                 </svg>
               </button>
               <span>{voiceConnecting ? 'Connecting…' : listening ? 'Listening… tap to stop' : voiceResponding ? 'Preparing response…' : dailyLimitReached ? 'Daily question limit reached' : voiceInputSupported ? 'Start talking' : 'Microphone is not supported in this browser'}</span>
-              <small>Voice and text share the Doctor Medicine Assistant daily limit.</small>
             </div>
           </section>
           <section className="doctor-medicine-assistant-conversation" aria-label="Conversation">

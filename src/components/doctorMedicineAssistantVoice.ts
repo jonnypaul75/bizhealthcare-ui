@@ -291,11 +291,11 @@ export class DoctorMedicineAssistantVoiceSession {
 
     const serverContent = isRecord(data.serverContent) ? data.serverContent : {}
     const inputTranscription = this.getNestedText(serverContent, 'inputTranscription', 'input_transcription')
-      ?? this.getNestedText(data, 'inputTranscription')
+      || this.getNestedText(data, 'inputTranscription', 'input_transcription')
     if (inputTranscription) this.callbacks.onUserTranscription(inputTranscription)
 
     const outputTranscription = this.getNestedText(serverContent, 'outputTranscription', 'output_transcription')
-      ?? this.getNestedText(data, 'outputTranscription')
+      || this.getNestedText(data, 'outputTranscription', 'output_transcription')
     if (outputTranscription) this.callbacks.onAssistantTranscription(outputTranscription)
 
     const modelTurn = isRecord(serverContent.modelTurn)
