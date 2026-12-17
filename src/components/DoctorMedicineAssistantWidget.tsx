@@ -33,7 +33,7 @@ export function DoctorMedicineAssistantWidget() {
     const script = document.createElement('script')
     const assetBaseUrl = new URL(import.meta.env.BASE_URL, window.location.origin)
     const scriptUrl = new URL('voice-chat/doctor-medicine-assistant-voice-chat.js', assetBaseUrl)
-    scriptUrl.searchParams.set('v', '1')
+    scriptUrl.searchParams.set('v', '2')
     script.src = scriptUrl.toString()
     script.dataset.apiBaseUrl = API_URL
     script.dataset.widgetHtmlUrl = `${API_URL}/voice-chat/voice-chat.html`
