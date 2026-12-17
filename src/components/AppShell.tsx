@@ -40,7 +40,7 @@ export function AppShell({ consoleName, sections, profileName, profileHint, onLo
   const icons = assignMenuIcons(filtered.flatMap((section) => section.items))
   const loading = usePageLoad(path)
   const menuReady = sections.some((section) => section.items.length > 0)
-  const lockContentScroll = path === '/web-builder' || /^\/doctor\/rx\/\d+$/.test(path)
+  const lockContentScroll = path === '/web-builder'
   const sectionsRef = useRef(sections)
   sectionsRef.current = sections
 
