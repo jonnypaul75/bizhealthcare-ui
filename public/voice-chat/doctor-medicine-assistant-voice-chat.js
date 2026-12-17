@@ -129,6 +129,7 @@
 
     let root = null;
     let socket = null;
+    let cardViewportResizeHandler = null;
 
     let isConnected = false;
     let isSetupReady = false;
@@ -2307,6 +2308,25 @@
             );
         }
 
+        function fitCardToViewport() {
+            if (card.classList.contains("bizsuite-voice-chat-chat-hidden")) return;
+
+            card.style.removeProperty("height");
+            card.style.removeProperty("max-height");
+
+            const configuredHeight = card.getBoundingClientRect().height;
+            const availableHeight = Math.floor(
+                window.innerHeight - card.getBoundingClientRect().top - 8
+            );
+            const height = Math.max(0, Math.min(configuredHeight, availableHeight));
+
+            card.style.height = `${height}px`;
+            card.style.maxHeight = `${height}px`;
+        }
+
+        cardViewportResizeHandler = fitCardToViewport;
+        window.addEventListener("resize", cardViewportResizeHandler);
+
         const assistantName = $("assistantName");
         const assistantGreeting = $("assistantGreeting");
         const widgetName = CONFIG.WIDGET.assistantName === "Clinic Assistant" && CONFIG.WIDGET.tenantName
@@ -2477,6 +2497,13 @@
 
             if (launcherIcon) {
                 launcherIcon.textContent = open ? "×" : "✦";
+            }
+
+            if (open) {
+                fitCardToViewport();
+            } else {
+                card.style.removeProperty("height");
+                card.style.removeProperty("max-height");
             }
 
             if (open && chatPanel && !chatPanel.hidden) {
@@ -2678,6 +2705,10 @@
 
         window.removeEventListener("beforeunload", handleBeforeUnload);
         window.removeEventListener("bizsuite:doctor-medicine-assistant-destroy", handleWidgetDestroy);
+        if (cardViewportResizeHandler) {
+            window.removeEventListener("resize", cardViewportResizeHandler);
+            cardViewportResizeHandler = null;
+        }
 
         if (reconnectTimer) {
             clearTimeout(reconnectTimer);
