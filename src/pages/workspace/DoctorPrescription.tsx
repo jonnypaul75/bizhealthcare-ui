@@ -641,11 +641,14 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
 
   return (
     <div className="doctor-prescription">
-      <div className="doctor-prescription-sticky-head">
-        <header className="doctor-prescription-toolbar">
-        <button type="button" className="secondary-button" onClick={() => navigate(backPath)}>
-          ← Back
-        </button>
+      <button
+        type="button"
+        className="secondary-button doctor-prescription-back"
+        onClick={() => navigate(backPath)}
+      >
+        ← Back
+      </button>
+      <header className="doctor-prescription-toolbar">
         <div className="doctor-prescription-heading">
           <strong>Consultation</strong>
           <span>
@@ -691,37 +694,37 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
           )}
           {showAssistant && <DoctorMedicineAssistantWidget />}
         </div>
-        </header>
+      </header>
 
-        {toast && (
-          <Toast
-            key={toast.id}
-            message={toast.message}
-            tone={toast.tone}
-            onClose={() => setToast((current) => current?.id === toast.id ? null : current)}
-          />
-        )}
-        {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
-        {pdfSettingsError && (
-          <div className="alert error page-alert" role="alert">
-            Some PDF details could not be loaded: {pdfSettingsError}
-          </div>
-        )}
-        {paymentLocked && (
-          <div className="doctor-prescription-payment-notice" role="status" aria-live="polite">
-            <span className="doctor-prescription-payment-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 10V7a5 5 0 0 1 10 0v3" />
-                <rect x="4" y="10" width="16" height="11" rx="2" />
-                <path d="m9 15 2 2 4-4" />
-              </svg>
-            </span>
-            <span className="doctor-prescription-payment-copy">
-              <strong>Payment completed</strong>
-              <span>Payment has already been made. This appointment and prescription cannot be updated.</span>
-            </span>
-          </div>
-        )}
+      {toast && (
+        <Toast
+          key={toast.id}
+          message={toast.message}
+          tone={toast.tone}
+          onClose={() => setToast((current) => current?.id === toast.id ? null : current)}
+        />
+      )}
+      {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
+      {pdfSettingsError && (
+        <div className="alert error page-alert" role="alert">
+          Some PDF details could not be loaded: {pdfSettingsError}
+        </div>
+      )}
+      {paymentLocked && (
+        <div className="doctor-prescription-payment-notice" role="status" aria-live="polite">
+          <span className="doctor-prescription-payment-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 10V7a5 5 0 0 1 10 0v3" />
+              <rect x="4" y="10" width="16" height="11" rx="2" />
+              <path d="m9 15 2 2 4-4" />
+            </svg>
+          </span>
+          <span className="doctor-prescription-payment-copy">
+            <strong>Payment completed</strong>
+            <span>Payment has already been made. This appointment and prescription cannot be updated.</span>
+          </span>
+        </div>
+      )}
 
         <CollapsibleCard
           title={name}
@@ -747,7 +750,6 @@ export function DoctorPrescriptionScreen({ appointmentId, showAssistant }: { app
             <div><span>Doctor</span><strong>{text(doctor?.name, '—')}</strong></div>
           </div>
         </CollapsibleCard>
-      </div>
 
       <div className="doctor-prescription-layout">
         <main className="doctor-prescription-main">
