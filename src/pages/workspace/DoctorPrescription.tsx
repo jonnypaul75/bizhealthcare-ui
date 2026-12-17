@@ -645,7 +645,21 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
         />
       )}
       {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
-      {paymentLocked && <div className="alert page-alert" role="status">Payment has already been made. This appointment and prescription cannot be updated.</div>}
+      {paymentLocked && (
+        <div className="doctor-prescription-payment-notice" role="status" aria-live="polite">
+          <span className="doctor-prescription-payment-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 10V7a5 5 0 0 1 10 0v3" />
+              <rect x="4" y="10" width="16" height="11" rx="2" />
+              <path d="m9 15 2 2 4-4" />
+            </svg>
+          </span>
+          <span className="doctor-prescription-payment-copy">
+            <strong>Payment completed</strong>
+            <span>Payment has already been made. This appointment and prescription cannot be updated.</span>
+          </span>
+        </div>
+      )}
 
       <div className="doctor-prescription-layout">
         <main className="doctor-prescription-main">

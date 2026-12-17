@@ -9,9 +9,32 @@
   pointer-events: none;
 }
 
+.doctor-medicine-assistant.is-open {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 12px 0;
+}
+
 .doctor-medicine-assistant-window,
 .doctor-medicine-assistant-launcher {
   pointer-events: auto;
+}
+
+.doctor-medicine-assistant.is-open .doctor-medicine-assistant-window {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.doctor-medicine-assistant.is-open .doctor-medicine-assistant-log {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.doctor-medicine-assistant.is-open .doctor-medicine-assistant-launcher {
+  display: none;
 }
 
 .doctor-medicine-assistant-window {
@@ -139,6 +162,29 @@
   overflow-wrap: anywhere;
 }
 
+.doctor-medicine-assistant-speak {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+  border: 0;
+  padding: 2px 0;
+  color: var(--accent);
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.doctor-medicine-assistant-speak:hover {
+  color: var(--ink);
+}
+
+.doctor-medicine-assistant-speak:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .doctor-medicine-assistant-thinking {
   margin: 0;
   color: var(--muted);
@@ -186,29 +232,26 @@
 }
 
 .doctor-medicine-assistant-launcher {
-  display: flex;
+  display: grid;
+  width: 52px;
   min-height: 52px;
-  align-items: center;
-  gap: 9px;
+  place-items: center;
   border: 0;
   border-radius: 999px;
-  padding: 8px 16px 8px 9px;
+  padding: 0;
   color: #fff;
   background: var(--accent-gradient);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
-  font-size: 12px;
   font-weight: 750;
 }
 
-.doctor-medicine-assistant-launcher > span:last-child {
-  white-space: nowrap;
+.doctor-medicine-assistant-launcher.is-open {
+  font-size: 26px;
 }
 
-.doctor-medicine-assistant-launcher.is-open {
-  width: 52px;
-  justify-content: center;
-  padding: 0;
-  font-size: 26px;
+.doctor-medicine-assistant-ai-icon {
+  width: 26px;
+  height: 26px;
 }
 
 @keyframes doctor-medicine-assistant-enter {

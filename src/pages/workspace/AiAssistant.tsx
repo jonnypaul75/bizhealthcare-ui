@@ -498,7 +498,7 @@ export function AiAssistantScreen({ platformAdmin = false }: { platformAdmin?: b
                       </label>
 
                       <label className="ai-assistant-field">
-                        <span>Doctor medicine assistant daily limit</span>
+                        <span>Doctor clinical assistant daily limit</span>
                         <input
                           type="number"
                           min={0}

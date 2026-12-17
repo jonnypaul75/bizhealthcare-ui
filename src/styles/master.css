@@ -1726,6 +1726,30 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   border-radius: 14px;
   background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 65%);
 }
+.doctor-prescription-payment-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.doctor-prescription-payment-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+.doctor-prescription-payment-icon svg { width: 21px; height: 21px; }
+.doctor-prescription-payment-copy { display: grid; min-width: 0; gap: 3px; }
+.doctor-prescription-payment-copy strong { color: var(--ink); font-size: 13px; font-weight: 750; }
+.doctor-prescription-payment-copy > span { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .doctor-prescription-toolbar .secondary-button { height: 34px; }
 .doctor-prescription-heading { display: grid; flex: 1; gap: 3px; min-width: 150px; }
 .doctor-prescription-heading strong { color: var(--ink); font-size: 16px; }
