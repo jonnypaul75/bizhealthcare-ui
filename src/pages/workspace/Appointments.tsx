@@ -941,7 +941,7 @@ export function AppointmentsScreen() {
                       />
                     </div>
                   )}
-                  <div className="form-grid two-col">
+                  <div className="form-grid appointment-vitals-grid">
                     {VITAL_FIELDS.map(({ key, unit }) => (
                       <label key={key}>
                         <span>{key} <small>({unit})</small></span>
