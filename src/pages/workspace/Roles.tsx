@@ -9,6 +9,7 @@ import '../../styles/pages/roles.css'
 
 function roleBadgeTone(name: string | null | undefined) {
   const tone = name?.trim().toLocaleLowerCase()
+  if (tone === 'admin/doctor') return 'admin'
   return tone === 'admin' || tone === 'doctor' || tone === 'receptionist' ? tone : 'unassigned'
 }
 

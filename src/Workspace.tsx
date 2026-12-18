@@ -87,6 +87,22 @@ function filterDoctorNav(sections: NavSection[], allowedRoutes: Set<string>): Na
     .filter((section) => section.items.length > 0)
 }
 
+function combinedDoctorNavSections(allowedRoutes: Set<string>): NavSection[] {
+  const separateRoutes: Record<string, { routePath: string; label: string }> = {
+    '/appointments': { routePath: '/doctor/appointments', label: 'Doctor Appointments' },
+    '/reports': { routePath: '/doctor/reports', label: 'Doctor Reports' },
+    '/invoices': { routePath: '/doctor/invoices', label: 'My Invoices' },
+  }
+  const sections = doctorNavSections().map((section) => ({
+    ...section,
+    items: section.items.map((item) => {
+      const separate = item.routePath ? separateRoutes[normalizePath(item.routePath)] : undefined
+      return separate ? { ...item, ...separate } : item
+    }),
+  }))
+  return filterDoctorNav(sections, allowedRoutes)
+}
+
 function renameFinanceMenu(items: MenuItem[]): MenuItem[] {
   return items.map((item) => {
     const finance = item.routePath !== null && normalizePath(item.routePath) === '/payments'
@@ -186,6 +202,7 @@ function isAdminRole(me: { primaryRole?: string; roles?: string[] } | null) {
       || normalized === 'administrator'
       || normalized === 'clinicadmin'
       || normalized === 'superadmin'
+      || normalized === 'admindoctor'
   })
 }
 
@@ -232,13 +249,14 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
   const [clinic, setClinic] = useState('')
   const [roleHint, setRoleHint] = useState('Sign out')
   const [doctorMode, setDoctorMode] = useState(false)
+  const [doctorToolsEnabled, setDoctorToolsEnabled] = useState(false)
   const [receptionistReadOnly, setReceptionistReadOnly] = useState(false)
   const [doctorAllowedRoutes, setDoctorAllowedRoutes] = useState<string[]>([])
   const [webBuilderAllowed, setWebBuilderAllowed] = useState(false)
   const [, setCurrencyRevision] = useState(0)
   const current = findMenuItemForPath(menu, path)
   const profile = getSessionProfile()
-  const doctorExtra = doctorMode
+  const doctorExtra = doctorToolsEnabled
     && (path === '/consultations' || path.startsWith('/consultations/'))
     && doctorAllowedRoutes.includes('/consultations')
   const builderOpen = path === '/web-builder' && webBuilderAllowed
@@ -256,7 +274,9 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
         const currency = settings.find((setting) => String(setting.key ?? '').trim().toLowerCase() === 'currencycode')?.value
         setTenantCurrencyCode(normalizeCurrencyCode(currency) || 'INR')
         const slug = roleSlug(me?.primaryRole)
-        if (me && isDoctorRole(me.primaryRole)) {
+        const admin = isAdminRole(me)
+        const hasDoctorTools = Boolean(me && isDoctorRole(me.primaryRole))
+        if (hasDoctorTools && !admin) {
           setReceptionistReadOnly(false)
           const allowedRoutes = new Set(featureAccess.allowedPageRoutes.map(normalizePath))
           const doctorSections = filterDoctorNav(doctorNavSections(), allowedRoutes)
@@ -271,12 +291,13 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
           setSections(doctorSections)
           setMenu(doctorMenu)
           setDoctorAllowedRoutes([...allowedRoutes])
-          setRoleHint(me.jobTitle?.trim() || me.primaryRole || 'Doctor')
+          setRoleHint(me?.jobTitle?.trim() || me?.primaryRole || 'Doctor')
           setDoctorMode(true)
+          setDoctorToolsEnabled(true)
           setWebBuilderAllowed(false)
         } else {
-          const admin = isAdminRole(me)
           const receptionist = !admin && isReceptionistRole(me)
+          const allowedRoutes = new Set(featureAccess.allowedPageRoutes.map(normalizePath))
           setReceptionistReadOnly(receptionist)
           const menuRows = assignDashboardRoute(
             isSuperAdminRole(me) ? withoutSuperAdminFacilityItems(rows) : rows,
@@ -291,20 +312,37 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
           const inventoryMenu = keepInventoryOnlyInRecords(renameMedicineMasterMenu(renameFinanceMenu(withoutMenuRoutes(menuRows, hiddenRoutes))))
           const roleRows = receptionist ? moveMedicineMasterToFacility(inventoryMenu) : inventoryMenu
           const visibleRows = admin || receptionist ? addLabBookingsMenu(roleRows) : roleRows
+          const existingPaths = new Set<string>()
+          const collectExistingPaths = (items: MenuItem[]) => {
+            for (const item of items) {
+              if (item.routePath) existingPaths.add(normalizePath(item.routePath))
+              collectExistingPaths(item.children ?? [])
+            }
+          }
+          collectExistingPaths(visibleRows)
+          const doctorSections = admin && hasDoctorTools
+            ? combinedDoctorNavSections(allowedRoutes).map((section) => ({
+              ...section,
+              items: section.items.filter((item) => !item.routePath || !existingPaths.has(normalizePath(item.routePath))),
+            })).filter((section) => section.items.length > 0)
+            : []
           const accountItems = [
             myProfileMenuItem(),
             myThemeMenuItem(),
             ...(admin ? [mySupportMenuItem()] : []),
           ]
-          const allMenu = [...visibleRows, ...accountItems]
+          const allMenu = [...visibleRows, ...doctorSections.flatMap((section) => section.items), ...accountItems]
           setRoleScope(roleScope(allMenu, slug))
           setSections([
             { label: 'Workspace', items: visibleRows },
+            ...doctorSections,
             { label: 'Account', items: accountItems },
           ])
           setMenu(allMenu)
+          setDoctorAllowedRoutes([...allowedRoutes])
           setRoleHint(me?.primaryRole ? me.primaryRole : 'Sign out')
           setDoctorMode(false)
+          setDoctorToolsEnabled(admin && hasDoctorTools)
           setWebBuilderAllowed(admin)
         }
       })
@@ -332,13 +370,13 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
       navigate('/finance')
       return
     }
-    if (findMenuItemForPath(menu, path) || builderOpen || (doctorMode && (path === '/consultations' || path.startsWith('/consultations/')))) return
+    if (findMenuItemForPath(menu, path) || builderOpen || (doctorToolsEnabled && (path === '/consultations' || path.startsWith('/consultations/')))) return
     const next = firstRoute(menu)
     if (next && normalizePath(next) !== path) navigate(next)
-  }, [loading, menuError, menu, path, navigate, doctorMode, builderOpen])
+  }, [loading, menuError, menu, path, navigate, doctorToolsEnabled, builderOpen])
 
   return (
-    <AppShell consoleName={clinic || 'Workspace'} sections={sections} profileName={profile.name || profile.email || 'Your account'} profileHint={roleHint} searchPlaceholder={doctorMode ? 'Search patients, prescriptions…' : 'Search menu'} onLogout={onLogout}>
+    <AppShell consoleName={clinic || 'Workspace'} sections={sections} profileName={profile.name || profile.email || 'Your account'} profileHint={roleHint} searchPlaceholder={doctorToolsEnabled ? 'Search patients, prescriptions…' : 'Search menu'} onLogout={onLogout}>
       {loading ? <div className="empty-state"><LoadingIndicator label="Loading workspace" centered /></div> : menuError ? <div className="alert error page-alert">{menuError}</div> : current || doctorExtra || builderOpen ? <WorkspacePage path={path} doctorMode={doctorMode} receptionistReadOnly={receptionistReadOnly} /> : (
         <section className="panel">
           <div className="empty-state">
