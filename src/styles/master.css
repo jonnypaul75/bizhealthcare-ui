@@ -523,10 +523,13 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
 .action-button-icon-email { color: var(--action-send); }
 .action-button-icon-edit { color: var(--action-edit); }
 .action-button-icon-remove { color: var(--action-remove); }
+.action-button-icon-vitals { color: var(--action-view); }
 .row-action:hover { color: var(--ink); border-color: var(--accent); }
 .row-action.danger:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
 .row-action.action-view { color: var(--action-view); border-color: rgba(56, 189, 248, .42); background: rgba(14, 165, 233, .12); }
 .row-action.action-view:hover { color: var(--action-view); border-color: #38bdf8; background: rgba(14, 165, 233, .24); box-shadow: 0 0 10px rgba(56, 189, 248, .18); }
+.row-action.action-vitals { color: var(--action-view); border-color: rgba(56, 189, 248, .42); background: rgba(14, 165, 233, .12); }
+.row-action.action-vitals:hover { color: var(--action-view); border-color: #38bdf8; background: rgba(14, 165, 233, .24); box-shadow: 0 0 10px rgba(56, 189, 248, .18); }
 .row-action.action-edit { color: var(--action-edit); border-color: rgba(251, 191, 36, .42); background: rgba(245, 158, 11, .12); }
 .row-action.action-edit:hover { color: var(--action-edit); border-color: #fbbf24; background: rgba(245, 158, 11, .24); box-shadow: 0 0 10px rgba(251, 191, 36, .18); }
 .row-action.action-remove { color: var(--action-remove); border-color: rgba(251, 113, 133, .42); background: rgba(244, 63, 94, .12); }
@@ -537,6 +540,8 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
 [data-theme="light"] .row-action.action-remove:hover { color: var(--action-remove); background: #fecdd3; }
 [data-theme="light"] .row-action.action-view { color: var(--action-view); border-color: #7dd3fc; background: #e0f2fe; }
 [data-theme="light"] .row-action.action-view:hover { color: var(--action-view); background: #bae6fd; }
+[data-theme="light"] .row-action.action-vitals { color: var(--action-view); border-color: #7dd3fc; background: #e0f2fe; }
+[data-theme="light"] .row-action.action-vitals:hover { color: var(--action-view); background: #bae6fd; }
 .row-action.action-send { color: var(--action-send); border-color: color-mix(in srgb, var(--action-send) 44%, var(--line)); background: color-mix(in srgb, var(--action-send) 12%, var(--surface)); }
 .row-action.action-send:hover { color: var(--action-send); border-color: var(--action-send); background: color-mix(in srgb, var(--action-send) 22%, var(--surface)); box-shadow: 0 0 10px color-mix(in srgb, var(--action-send) 18%, transparent); }
 .row-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -1442,11 +1447,13 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
 }
 .doctor-appts-table-card .data-scroll {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line));
+  border-bottom: 3px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+  border-radius: 14px 14px 9px 9px;
   overflow-x: auto;
   overflow-y: hidden;
   background: var(--surface);
+  box-shadow: 0 3px 6px -3px color-mix(in srgb, var(--ink) 34%, transparent);
   box-sizing: border-box;
 }
 .doctor-appts-table-card .data-grid {
@@ -1507,6 +1514,22 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   min-width: 0;
   white-space: normal;
 }
+.appointment-patient-cell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.appointment-patient-cell strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.appointment-patient-cell small {
+  color: var(--muted);
+  font-size: 11px;
+}
 .appointment-date-time strong,
 .doctor-appts-patient .doctor-link {
   color: var(--ink);
@@ -1528,6 +1551,30 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .appointment-date-time .appointment-weekday {
   color: var(--ink);
   font-weight: 650;
+}
+.modal.appointment-vitals-modal {
+  width: min(660px, 100%);
+  max-height: min(760px, calc(100dvh - 40px));
+}
+.appointment-vitals-modal .modal-heading {
+  align-items: flex-start;
+}
+.appointment-vitals-patient {
+  display: grid;
+  gap: 2px;
+  margin: 5px 0 0;
+  color: #fff;
+  font-size: 13px;
+}
+.appointment-vitals-patient small {
+  color: rgba(255, 255, 255, .82);
+  font-size: 11px;
+}
+.appointment-vitals-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .doctor-appts-patient .doctor-link {
   display: inline-block;

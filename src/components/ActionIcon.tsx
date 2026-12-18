@@ -1,4 +1,4 @@
-export type ActionIconName = 'view' | 'profile' | 'whatsapp' | 'email' | 'edit' | 'remove'
+export type ActionIconName = 'view' | 'profile' | 'whatsapp' | 'email' | 'edit' | 'remove' | 'vitals'
 
 export function ActionIcon({ name }: { name: ActionIconName }) {
   return (
@@ -46,6 +46,12 @@ export function ActionIcon({ name }: { name: ActionIconName }) {
         <>
           <path d="M3.5 5.5h13M8 5.5V3.8h4v1.7m3.3 0-.8 10.7H5.5L4.7 5.5" />
           <path d="M8 8.5v5m4-5v5" />
+        </>
+      )}
+      {name === 'vitals' && (
+        <>
+          <path d="M2 10h3l1.5-3.5L10 14l2.2-5 1.4 2H18" />
+          <path d="M10 18s-6.5-3.8-6.5-8.5A3.5 3.5 0 0 1 10 7a3.5 3.5 0 0 1 6.5 2.5c0 4.7-6.5 8.5-6.5 8.5Z" />
         </>
       )}
     </svg>

@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { JsonRecord, createRecord, deleteRecord, getDoctorScheduleAvailability, getNextAppointmentNumber, listRecords, updateRecord, type DoctorScheduleAvailability } from '../../api'
+import { JsonRecord, createRecord, deleteRecord, getAppointmentPrescription, getDoctorScheduleAvailability, getNextAppointmentNumber, getRecordById, getTenantFeatureAccess, listRecords, saveAppointmentPrescription, updateRecord, type AppointmentPrescriptionData, type DoctorScheduleAvailability, type SaveAppointmentPrescriptionRequest, type TenantFeatureAccess } from '../../api'
 import { ActionIcon } from '../../components/ActionIcon'
 import { Combobox } from '../../components/Combobox'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
@@ -9,6 +9,7 @@ import { generateAndSaveInvoicePdfForAppointment } from '../../components/Invoic
 import { PaymentLockInfo } from '../../components/PaymentLockInfo'
 import { Toast, type ToastTone } from '../../components/Toast'
 import { VisitStatIcon as StatIcon, visitStatIcons as statIcons } from '../../components/VisitStatIcon'
+import { VoiceDictationVitals, type VitalsValues } from '../../components/VoiceDictationVitals'
 import { errorMessage, formatTimeRange, formatWhenRange, idOrNull, nowInput, stamp, text } from '../../format'
 import { lookupChoices, lookupKind, lookupLabel, lookupRows, lookupStatusClass, lookupText, lookupValues } from '../../lookups'
 import { generateAppointmentSlots } from '../../schedule'
@@ -24,6 +25,41 @@ type Draft = {
   endAt: string
   source: string
   notes: string
+}
+
+const EMPTY_VITALS: VitalsValues = {
+  'Blood Pressure': '',
+  Pulse: '',
+  Temperature: '',
+  Weight: '',
+  Height: '',
+  'SpO₂': '',
+  'Respiratory Rate': '',
+}
+
+const VITAL_FIELDS: Array<{ key: keyof VitalsValues; unit: string }> = [
+  { key: 'Blood Pressure', unit: 'mmHg' },
+  { key: 'Pulse', unit: 'bpm' },
+  { key: 'Temperature', unit: '°C' },
+  { key: 'Weight', unit: 'kg' },
+  { key: 'Height', unit: 'cm' },
+  { key: 'SpO₂', unit: '%' },
+  { key: 'Respiratory Rate', unit: 'breaths/min' },
+]
+
+function emptyAppointmentPrescriptionData(): AppointmentPrescriptionData {
+  return {
+    vitals: {},
+    prescriptionNotes: '',
+    diagnosis: '',
+    medications: [],
+    labTests: [],
+    advice: '',
+    followUpNotes: '',
+    consultationFee: '',
+    consultationFeeOverride: false,
+    privateNotes: '',
+  }
 }
 
 function numericLookupChoices(code: string) {
@@ -193,6 +229,14 @@ export function AppointmentsScreen() {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [editing, setEditing] = useState<JsonRecord | null>(null)
   const [pending, setPending] = useState<JsonRecord | null>(null)
+  const [vitalsAppointment, setVitalsAppointment] = useState<JsonRecord | null>(null)
+  const [vitals, setVitals] = useState<VitalsValues>(EMPTY_VITALS)
+  const [vitalsLoading, setVitalsLoading] = useState(false)
+  const [vitalsSaving, setVitalsSaving] = useState(false)
+  const [vitalsError, setVitalsError] = useState('')
+  const [vitalsReadOnly, setVitalsReadOnly] = useState(false)
+  const [featureAccess, setFeatureAccess] = useState<TenantFeatureAccess | null>(null)
+  const [featureAccessError, setFeatureAccessError] = useState('')
   const [findingSlot, setFindingSlot] = useState(false)
   const slotRequestId = useRef(0)
   const [generatingNumber, setGeneratingNumber] = useState(false)
@@ -246,15 +290,60 @@ export function AppointmentsScreen() {
   useEffect(() => { void load() }, [])
 
   useEffect(() => {
-    if (!draft && !pending) return
+    if (!draft && !pending && !vitalsAppointment) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
+      if (vitalsAppointment) {
+        if (!vitalsSaving) setVitalsAppointment(null)
+        return
+      }
       if (!saving) closeDraft()
       setPending(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [draft, pending, saving])
+  }, [draft, pending, saving, vitalsAppointment, vitalsSaving])
+
+  useEffect(() => {
+    if (!vitalsAppointment) return
+    let active = true
+    const appointmentId = Number(vitalsAppointment.appointmentId)
+    setVitals(EMPTY_VITALS)
+    setVitalsError('')
+    setVitalsReadOnly(false)
+    setVitalsLoading(true)
+    setFeatureAccess(null)
+    setFeatureAccessError('')
+
+    void getAppointmentPrescription(appointmentId)
+      .then((record) => {
+        if (!active) return
+        setVitals({ ...EMPTY_VITALS, ...(record?.data?.vitals ?? {}) })
+        if (record && record.status !== 1) {
+          setVitalsReadOnly(true)
+          setVitalsError('Vitals can only be updated while the consultation is still a draft.')
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setVitalsReadOnly(true)
+          setVitalsError(`Vitals could not be loaded: ${errorMessage(cause)}`)
+        }
+      })
+      .finally(() => {
+        if (active) setVitalsLoading(false)
+      })
+
+    void getTenantFeatureAccess()
+      .then((access) => {
+        if (active) setFeatureAccess(access)
+      })
+      .catch((cause: unknown) => {
+        if (active) setFeatureAccessError(`Voice dictation is unavailable: ${errorMessage(cause)}`)
+      })
+
+    return () => { active = false }
+  }, [vitalsAppointment])
 
   function nameOf(list: JsonRecord[], idKey: string, id: unknown, labelKey: string, empty: string) {
     const match = list.find((row) => String(row[idKey]) === String(id))
@@ -277,9 +366,32 @@ export function AppointmentsScreen() {
     return patient ? patientLabel(patient) : ''
   }
 
+  function patientForId(id: unknown) {
+    return patients.find((row) => String(row.patientId) === String(id))
+  }
+
+  function openVitals(row: JsonRecord) {
+    setVitalsAppointment(row)
+  }
+
   const columns: DataColumn<JsonRecord>[] = [
     { key: 'number', header: 'Appointment No.', value: (row) => text(row.appointmentNumber, '') },
-    { key: 'patient', header: 'Patient', value: (row) => patientLabelForId(row.patientId) },
+    {
+      key: 'patient',
+      header: 'Patient',
+      value: (row) => patientLabelForId(row.patientId),
+      render: (row) => {
+        const patient = patientForId(row.patientId)
+        return (
+          <div className="appointment-patient-cell">
+            <strong>{text(patient?.displayName, `Patient #${text(row.patientId, '')}`)}</strong>
+            {patient?.patientNumber != null && text(patient.patientNumber, '') !== '' && (
+              <small>({text(patient.patientNumber, '')})</small>
+            )}
+          </div>
+        )
+      },
+    },
     { key: 'doctor', header: 'Doctor', value: (row) => nameOf(doctors, 'doctorId', row.doctorId, 'name', '') },
     { key: 'type', header: 'Type', value: (row) => lookupLabel('appointment.type', row.appointmentType) },
     {
@@ -313,6 +425,9 @@ export function AppointmentsScreen() {
         <PaymentLockInfo kind="appointment" number={text(row.appointmentNumber, '')} />
       ) : (
         <span className="row-actions">
+          {![4, 5, 6].includes(Number(row.status)) && (
+            <button className="row-action action-vitals" type="button" title="Update patient vitals" aria-label="Update patient vitals" onClick={() => openVitals(row)}><ActionIcon name="vitals" /></button>
+          )}
           <button className="row-action action-edit" type="button" title="Edit appointment" aria-label="Edit appointment" onClick={() => openEdit(row)}><ActionIcon name="edit" /></button>
           <button className="row-action action-remove" type="button" title="Remove appointment" aria-label="Remove appointment" onClick={() => setPending(row)}><ActionIcon name="remove" /></button>
         </span>
@@ -443,6 +558,45 @@ export function AppointmentsScreen() {
       setError(errorMessage(saveError))
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function saveVitals() {
+    if (!vitalsAppointment || vitalsLoading || vitalsSaving || vitalsReadOnly) return
+    const appointmentId = Number(vitalsAppointment.appointmentId)
+    setVitalsSaving(true)
+    setVitalsError('')
+    try {
+      const [appointmentRecord, prescriptionRecord] = await Promise.all([
+        getRecordById(`/api/Appointments/${appointmentId}`),
+        getAppointmentPrescription(appointmentId),
+      ])
+      if (!appointmentRecord || [4, 5, 6].includes(Number(appointmentRecord.status))) {
+        setVitalsReadOnly(true)
+        throw new Error('Vitals can only be updated before the appointment is completed, cancelled, or marked no-show.')
+      }
+      if (prescriptionRecord && prescriptionRecord.status !== 1) {
+        setVitalsReadOnly(true)
+        throw new Error('Vitals can only be updated while the consultation is still a draft.')
+      }
+      const data: AppointmentPrescriptionData = {
+        ...emptyAppointmentPrescriptionData(),
+        ...(prescriptionRecord?.data ?? {}),
+        vitals: { ...EMPTY_VITALS, ...vitals },
+      }
+      const request: SaveAppointmentPrescriptionRequest = {
+        status: 1,
+        chiefComplaint: prescriptionRecord?.chiefComplaint ?? '',
+        followUpDate: prescriptionRecord?.followUpDate ?? null,
+        data,
+      }
+      await saveAppointmentPrescription(appointmentId, request)
+      setVitalsAppointment(null)
+      showToast('Patient vitals saved.')
+    } catch (cause) {
+      setVitalsError(errorMessage(cause))
+    } finally {
+      setVitalsSaving(false)
     }
   }
 
@@ -746,6 +900,73 @@ export function AppointmentsScreen() {
             emptyCopy="Follow-ups appear here when a consultation has a follow-up date."
           />
         </section>
+      )}
+      {vitalsAppointment && createPortal(
+        <div className="modal-backdrop">
+          <form
+            className="modal form-modal appointment-vitals-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="appointment-vitals-title"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void saveVitals()
+            }}
+          >
+            <div className="modal-heading">
+              <div>
+                <h2 id="appointment-vitals-title">Update patient vitals</h2>
+                <p className="appointment-vitals-patient">
+                  <strong>{text(patientForId(vitalsAppointment.patientId)?.displayName, 'Patient')}</strong>
+                  {text(patientForId(vitalsAppointment.patientId)?.patientNumber, '') && (
+                    <small>({text(patientForId(vitalsAppointment.patientId)?.patientNumber, '')})</small>
+                  )}
+                </p>
+              </div>
+              <button type="button" className="close-button" onClick={() => setVitalsAppointment(null)} aria-label="Close" disabled={vitalsSaving}>×</button>
+            </div>
+            <div className="modal-body">
+              <p className="form-note">Enter measurements before the doctor consultation. You can type them or use voice dictation.</p>
+              {vitalsError && <div className="alert error" role="alert">{vitalsError}</div>}
+              {featureAccessError && <div className="alert error" role="alert">{featureAccessError} You can still enter vitals manually.</div>}
+              {vitalsLoading ? (
+                <LoadingIndicator label="Loading patient vitals" />
+              ) : (
+                <fieldset className="appointment-vitals-fields" disabled={vitalsSaving || vitalsReadOnly}>
+                  {featureAccess?.audioEnabled && (
+                    <div className="doctor-prescription-vitals-tools">
+                      <VoiceDictationVitals
+                        maxRecordingSeconds={featureAccess.maxAudioRecordingSeconds}
+                        onVitalsChange={(updates) => setVitals((current) => ({ ...current, ...updates }))}
+                      />
+                    </div>
+                  )}
+                  <div className="form-grid two-col">
+                    {VITAL_FIELDS.map(({ key, unit }) => (
+                      <label key={key}>
+                        <span>{key} <small>({unit})</small></span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label={`${key} (${unit})`}
+                          value={vitals[key]}
+                          onChange={(event) => setVitals((current) => ({ ...current, [key]: event.target.value }))}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="secondary-button" onClick={() => setVitalsAppointment(null)} disabled={vitalsSaving}>Cancel</button>
+              <button className="primary-button" disabled={vitalsLoading || vitalsSaving || vitalsReadOnly}>
+                {vitalsSaving ? 'Saving…' : 'Save vitals'}
+              </button>
+            </div>
+          </form>
+        </div>,
+        document.body,
       )}
       {draft && createPortal(
         <div className="modal-backdrop">
