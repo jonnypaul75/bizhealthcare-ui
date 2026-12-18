@@ -37,15 +37,17 @@ function SuspendedPage({ children }: { children: React.ReactNode }) {
   )
 }
 
-function AppointmentsRoute() {
+function AppointmentsRoute({ adminDoctorMode = false }: { adminDoctorMode?: boolean }) {
   const [doctor, setDoctor] = useState<boolean | null>(null)
   useEffect(() => {
+    if (adminDoctorMode) return
     let active = true
     getAccessMe()
       .then((me) => { if (active) setDoctor(isDoctorRole(me.primaryRole) && !me.primaryRole.toLowerCase().includes('admin')) })
       .catch(() => { if (active) setDoctor(false) })
     return () => { active = false }
-  }, [])
+  }, [adminDoctorMode])
+  if (adminDoctorMode) return <AppointmentsScreen adminDoctorMode />
   if (doctor == null) return <div className="empty-state"><LoadingIndicator label="Loading workspace" centered /></div>
   return doctor ? <DoctorAppointmentsScreen /> : <AppointmentsScreen />
 }
@@ -77,15 +79,17 @@ const pages: Record<string, () => React.ReactNode> = {
   '/payments': () => <FinanceScreen />,
 }
 
-export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly = false }: { path: string; doctorMode?: boolean; receptionistReadOnly?: boolean }) {
+export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly = false, adminDoctorMode = false }: { path: string; doctorMode?: boolean; receptionistReadOnly?: boolean; adminDoctorMode?: boolean }) {
   if (/^\/dashboard\/[a-z0-9-]+$/.test(path)) return <SuspendedPage><OverviewScreen /></SuspendedPage>
   if (doctorMode && path === '/reports') return <SuspendedPage><DoctorReportsScreen /></SuspendedPage>
   if (path === '/doctor/reports') return <SuspendedPage><DoctorReportsScreen /></SuspendedPage>
-  if (path === '/doctor/appointments') return <SuspendedPage><DoctorAppointmentsScreen /></SuspendedPage>
-  if (path === '/doctor/invoices') return <SuspendedPage><InvoicesScreen role="doctor" /></SuspendedPage>
+  if (path === '/appointments') return <SuspendedPage><AppointmentsRoute adminDoctorMode={adminDoctorMode} /></SuspendedPage>
+  if (path === '/doctor/appointments') return <SuspendedPage><DoctorAppointmentsScreen adminDoctorMode={adminDoctorMode} /></SuspendedPage>
+  if (path === '/doctor/today') return <SuspendedPage><DoctorTodayScreen adminDoctorMode={adminDoctorMode} /></SuspendedPage>
+  if (path === '/doctor/invoices') return <SuspendedPage><InvoicesScreen role="doctor" adminDoctorMode={adminDoctorMode} myDoctorView={adminDoctorMode} /></SuspendedPage>
   if (path === '/invoices') {
     const role = doctorMode ? 'doctor' : receptionistReadOnly ? 'receptionist' : 'admin'
-    return <SuspendedPage><InvoicesScreen role={role} /></SuspendedPage>
+    return <SuspendedPage><InvoicesScreen role={role} adminDoctorMode={adminDoctorMode} /></SuspendedPage>
   }
   const profileId = patientProfileId(path)
   if (profileId != null) return <SuspendedPage><DoctorPatientProfile patientId={profileId} /></SuspendedPage>

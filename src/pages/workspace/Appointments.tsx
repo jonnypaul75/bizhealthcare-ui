@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { JsonRecord, createRecord, deleteRecord, getAppointmentPrescription, getDoctorScheduleAvailability, getNextAppointmentNumber, getRecordById, getTenantFeatureAccess, listRecords, saveAppointmentPrescription, updateRecord, type AppointmentPrescriptionData, type DoctorScheduleAvailability, type SaveAppointmentPrescriptionRequest, type TenantFeatureAccess } from '../../api'
 import { ActionIcon } from '../../components/ActionIcon'
+import { AdminDoctorViewCapsules } from '../../components/AdminDoctorViewCapsules'
 import { Combobox } from '../../components/Combobox'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { DataTable, type DataColumn } from '../../components/DataTable'
@@ -13,6 +14,7 @@ import { VoiceDictationVitals, type VitalsValues } from '../../components/VoiceD
 import { errorMessage, formatTimeRange, formatWhenRange, idOrNull, nowInput, stamp, text } from '../../format'
 import { lookupChoices, lookupKind, lookupLabel, lookupRows, lookupStatusClass, lookupText, lookupValues } from '../../lookups'
 import { generateAppointmentSlots } from '../../schedule'
+import { useRoute } from '../../routing'
 
 type Draft = {
   appointmentNumber: string
@@ -212,7 +214,8 @@ const emptyDraft = (): Draft => ({
   notes: '',
 })
 
-export function AppointmentsScreen() {
+export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMode?: boolean }) {
+  const { navigate } = useRoute()
   const [rows, setRows] = useState<JsonRecord[]>([])
   const [patients, setPatients] = useState<JsonRecord[]>([])
   const [branches, setBranches] = useState<JsonRecord[]>([])
@@ -757,6 +760,13 @@ export function AppointmentsScreen() {
           <p>Schedule and manage patient visits.</p>
         </div>
       </section>
+      {adminDoctorMode && (
+        <AdminDoctorViewCapsules
+          area="appointments"
+          value="all"
+          onChange={(scope) => { if (scope === 'mine') navigate('/doctor/appointments') }}
+        />
+      )}
       <div className="visit-switch">
         <div className="visit-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={view === 'book'} className={view === 'book' ? 'on' : ''} onClick={() => setView('book')}>

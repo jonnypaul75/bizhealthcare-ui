@@ -392,7 +392,7 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
 
   return (
     <AppShell consoleName={clinic || 'Workspace'} sections={sections} profileName={profile.name || profile.email || 'Your account'} profileHint={roleHint} searchPlaceholder={doctorToolsEnabled ? 'Search patients, prescriptions…' : 'Search menu'} onLogout={onLogout}>
-      {loading ? <div className="empty-state"><LoadingIndicator label="Loading workspace" centered /></div> : menuError ? <div className="alert error page-alert">{menuError}</div> : current || doctorExtra || builderOpen ? <WorkspacePage path={path} doctorMode={doctorMode} receptionistReadOnly={receptionistReadOnly} /> : (
+      {loading ? <div className="empty-state"><LoadingIndicator label="Loading workspace" centered /></div> : menuError ? <div className="alert error page-alert">{menuError}</div> : current || doctorExtra || builderOpen ? <WorkspacePage path={path} doctorMode={doctorMode} receptionistReadOnly={receptionistReadOnly} adminDoctorMode={doctorToolsEnabled && !doctorMode} /> : (
         <section className="panel">
           <div className="empty-state">
             <h3>You do not have access to this page</h3>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createRecord, deleteRecord, emailInvoicePdf, getInvoicePdf, JsonRecord, listRecords, saveInvoicePdf } from '../../api'
+import { createRecord, deleteRecord, emailInvoicePdf, getAccessMe, getInvoicePdf, JsonRecord, listRecords, saveInvoicePdf } from '../../api'
 import { DataTable, type DataColumn } from '../../components/DataTable'
+import { AdminDoctorViewCapsules } from '../../components/AdminDoctorViewCapsules'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { generateAndSaveInvoicePdf, InvoiceDocument, renderInvoicePdf } from '../../components/InvoiceDocument'
@@ -8,6 +9,7 @@ import type { EnrichedInvoice, InvoiceClinic } from '../../components/InvoiceDoc
 import { Toast, type ToastTone } from '../../components/Toast'
 import { errorMessage, formatDay, formatWhen, money, text, todayInput } from '../../format'
 import { lookupKind, lookupLabel } from '../../lookups'
+import { useRoute } from '../../routing'
 import '../../styles/pages/invoice-queue.css'
 
 type BillTab = 'all' | 'pending' | 'paid'
@@ -75,7 +77,16 @@ function ActionIcon({ action }: { action: InvoiceAction }) {
   return <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[action]}</svg>
 }
 
-export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole }) {
+export function InvoicesScreen({
+  role = 'admin',
+  adminDoctorMode = false,
+  myDoctorView = false,
+}: {
+  role?: InvoiceScreenRole
+  adminDoctorMode?: boolean
+  myDoctorView?: boolean
+}) {
+  const { navigate } = useRoute()
   const [invoices, setInvoices] = useState<JsonRecord[]>([])
   const [invoiceLines, setInvoiceLines] = useState<JsonRecord[]>([])
   const [patients, setPatients] = useState<JsonRecord[]>([])
@@ -85,6 +96,7 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
   const [testOrders, setTestOrders] = useState<JsonRecord[]>([])
   const [tenants, setTenants] = useState<JsonRecord[]>([])
   const [branches, setBranches] = useState<JsonRecord[]>([])
+  const [linkedDoctorId, setLinkedDoctorId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
@@ -116,7 +128,7 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
     setLoading(true)
     setError('')
     try {
-      const [invoiceRows, lineRows, patientRows, doctorRows, departmentRows, appointmentRows, orderRows, tenantRows, branchRows] = await Promise.all([
+      const [invoiceRows, lineRows, patientRows, doctorRows, departmentRows, appointmentRows, orderRows, tenantRows, branchRows, me] = await Promise.all([
         listRecords('/api/Invoices'),
         listRecords('/api/InvoiceLines'),
         listRecords('/api/Patients'),
@@ -126,6 +138,7 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
         listRecords('/api/TestOrders'),
         listRecords('/api/Tenants'),
         listRecords('/api/Branches'),
+        adminDoctorMode ? getAccessMe() : Promise.resolve(null),
       ])
       setInvoices(invoiceRows.filter((row) => row.isDeleted !== true))
       setInvoiceLines(lineRows)
@@ -136,6 +149,7 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
       setTestOrders(orderRows.filter((row) => row.isDeleted !== true))
       setTenants(tenantRows.filter((row) => row.isDeleted !== true))
       setBranches(branchRows.filter((row) => row.isDeleted !== true))
+      setLinkedDoctorId(me?.doctorId ?? null)
     } catch (loadError) {
       setError(errorMessage(loadError))
     } finally {
@@ -214,7 +228,18 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
     })
   }, [invoices, invoiceLines, patients, doctors, departments, appointments, testOrders])
 
-  const activeBills = enrichedInvoices.filter(({ row }) => !invoiceIsVoid(row))
+  const scopedInvoices = useMemo(() => {
+    if (!adminDoctorMode || !myDoctorView) return enrichedInvoices
+    return enrichedInvoices.filter(({ row }) => {
+      if (linkedDoctorId == null) return false
+      const order = testOrders.find((item) => id(item.testOrderId) === id(row.testOrderId))
+      const appointmentId = row.appointmentId ?? order?.appointmentId
+      const appointment = appointments.find((item) => id(item.appointmentId) === id(appointmentId))
+      return Number(appointment?.doctorId) === linkedDoctorId
+    })
+  }, [adminDoctorMode, appointments, enrichedInvoices, linkedDoctorId, myDoctorView, testOrders])
+
+  const activeBills = scopedInvoices.filter(({ row }) => !invoiceIsVoid(row))
   const pendingBills = activeBills.filter(({ row }) => !invoiceIsPaid(row))
   const paidBills = activeBills.filter(({ row }) => invoiceIsPaid(row))
   const totalPendingAmount = pendingBills.reduce((sum, { row }) => sum + numeric(row.balanceDue), 0)
@@ -496,6 +521,16 @@ export function InvoicesScreen({ role = 'admin' }: { role?: InvoiceScreenRole })
           <button type="button" className="invoice-queue-button" onClick={() => void load()} disabled={loading}>{loading ? <LoadingIndicator label="Refreshing invoices" compact /> : 'Refresh'}</button>
         </div>
       </header>
+      {adminDoctorMode && (
+        <AdminDoctorViewCapsules
+          area="invoices"
+          value={myDoctorView ? 'mine' : 'all'}
+          onChange={(scope) => navigate(scope === 'mine' ? '/doctor/invoices' : '/invoices')}
+        />
+      )}
+      {adminDoctorMode && myDoctorView && linkedDoctorId == null && !loading && (
+        <div className="alert error page-alert" role="alert">Link this account to a doctor profile to view your invoices.</div>
+      )}
 
       <section className="invoice-queue-metrics" aria-label="Billing summary">
         {metrics.map((metric) => (
