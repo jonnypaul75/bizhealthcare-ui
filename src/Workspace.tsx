@@ -95,10 +95,12 @@ function combinedDoctorNavSections(allowedRoutes: Set<string>): NavSection[] {
   }
   const sections = doctorNavSections().map((section) => ({
     ...section,
-    items: section.items.map((item) => {
-      const separate = item.routePath ? separateRoutes[normalizePath(item.routePath)] : undefined
-      return separate ? { ...item, ...separate } : item
-    }),
+    items: section.items
+      .filter((item) => !item.routePath || normalizePath(item.routePath) !== '/consultations')
+      .map((item) => {
+        const separate = item.routePath ? separateRoutes[normalizePath(item.routePath)] : undefined
+        return separate ? { ...item, ...separate } : item
+      }),
   }))
   return filterDoctorNav(sections, allowedRoutes)
 }
@@ -232,6 +234,17 @@ const adminHiddenRoutes = new Set([
   '/billing/allocations',
 ])
 
+const adminDoctorLaboratoryRoutes = new Set([
+  '/lab/categories',
+  '/lab/parameters',
+  '/lab/ranges',
+  '/lab/panels',
+  '/lab/orders',
+  '/lab/order-items',
+  '/lab/samples',
+  '/lab/results',
+])
+
 export function Workspace({ onLogout }: { onLogout: () => Promise<void> }) {
   return (
     <RouteProvider>
@@ -256,7 +269,7 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
   const [, setCurrencyRevision] = useState(0)
   const current = findMenuItemForPath(menu, path)
   const profile = getSessionProfile()
-  const doctorExtra = doctorToolsEnabled
+  const doctorExtra = doctorMode
     && (path === '/consultations' || path.startsWith('/consultations/'))
     && doctorAllowedRoutes.includes('/consultations')
   const builderOpen = path === '/web-builder' && webBuilderAllowed
@@ -308,7 +321,9 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
             hiddenRoutes.add('/ai-assistant')
             hiddenRoutes.add('/web-builder')
           }
-          else adminHiddenRoutes.forEach((route) => hiddenRoutes.add(route))
+          else adminHiddenRoutes.forEach((route) => {
+            if (!hasDoctorTools || !adminDoctorLaboratoryRoutes.has(route)) hiddenRoutes.add(route)
+          })
           const inventoryMenu = keepInventoryOnlyInRecords(renameMedicineMasterMenu(renameFinanceMenu(withoutMenuRoutes(menuRows, hiddenRoutes))))
           const roleRows = receptionist ? moveMedicineMasterToFacility(inventoryMenu) : inventoryMenu
           const visibleRows = admin || receptionist ? addLabBookingsMenu(roleRows) : roleRows
@@ -370,10 +385,10 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
       navigate('/finance')
       return
     }
-    if (findMenuItemForPath(menu, path) || builderOpen || (doctorToolsEnabled && (path === '/consultations' || path.startsWith('/consultations/')))) return
+    if (findMenuItemForPath(menu, path) || builderOpen || doctorExtra) return
     const next = firstRoute(menu)
     if (next && normalizePath(next) !== path) navigate(next)
-  }, [loading, menuError, menu, path, navigate, doctorToolsEnabled, builderOpen])
+  }, [loading, menuError, menu, path, navigate, doctorExtra, builderOpen])
 
   return (
     <AppShell consoleName={clinic || 'Workspace'} sections={sections} profileName={profile.name || profile.email || 'Your account'} profileHint={roleHint} searchPlaceholder={doctorToolsEnabled ? 'Search patients, prescriptions…' : 'Search menu'} onLogout={onLogout}>
