@@ -160,6 +160,7 @@
 
     let currentUserMessage = null;
     let currentUserContent = null;
+    let doctorPromptSuggestions = null;
 
     let responseHasStarted = false;
     let isClearingConversation = false;
@@ -1288,6 +1289,7 @@
     }
 
     function addUserMessage(text) {
+        hideDoctorPromptSuggestions();
         const result = addMessage(text, "user");
 
         currentUserMessage = result?.message || null;
@@ -1327,6 +1329,10 @@
         currentAssistantContent.textContent += text;
 
         scrollConversation();
+    }
+
+    function hideDoctorPromptSuggestions() {
+        if (doctorPromptSuggestions) doctorPromptSuggestions.hidden = true;
     }
 
     /* =====================================================
@@ -2426,9 +2432,10 @@
         const thinking = $("thinkingMessage");
         if (conversation) {
             Array.from(conversation.children).forEach(message => {
-                if (message !== thinking) message.remove();
+                if (message !== thinking && message !== doctorPromptSuggestions) message.remove();
             });
         }
+        if (doctorPromptSuggestions) doctorPromptSuggestions.hidden = false;
         hideThinking();
 
         currentAssistantMessage = null;
@@ -2513,6 +2520,71 @@
         headerActions.insertBefore(clearButton, themeButton);
     }
 
+    function initializeDoctorAssistantPromptSuggestions() {
+        if (!CONFIG.WIDGET.doctorMedicineAssistant) return;
+
+        const conversation = $("conversation");
+        if (!conversation) {
+            throw new Error("The doctor assistant conversation area is unavailable.");
+        }
+
+        const examples = [
+            {
+                label: "Tests: diarrhea + HbA1c >7",
+                question: "For clinician decision support, what factors and tests may be considered for a patient with diarrhea and HbA1c above 7%? Include relevant red flags.",
+            },
+            {
+                label: "Fever medicine options",
+                question: "What general medicine options are commonly considered for fever, and what patient factors, contraindications, and red flags should a clinician check?",
+            },
+            {
+                label: "Generic equivalent",
+                question: "What generic equivalents may match [medicine] by active ingredient, strength, dosage form, route, and release characteristics?",
+            },
+            {
+                label: "Products by company",
+                question: "Which verified products from [company] contain [medicine/active ingredient] in [country]?",
+            },
+            {
+                label: "Lower-cost equivalent",
+                question: "Are there verified lower-cost equivalents for [medicine] in [country] with the same active ingredient, strength, and dosage form?",
+            },
+            {
+                label: "Check medicine spelling",
+                question: "Can you check the spelling of this medicine name: [medicine]?",
+            },
+        ];
+
+        const suggestions = document.createElement("div");
+        suggestions.className = "doctor-medicine-assistant-prompt-suggestions";
+        suggestions.setAttribute("aria-label", "Example clinical questions");
+
+        const label = document.createElement("span");
+        label.className = "doctor-medicine-assistant-prompt-suggestions-label";
+        label.textContent = "Try asking";
+        suggestions.appendChild(label);
+
+        const input = $("textInput");
+        if (!input) {
+            throw new Error("The doctor assistant message input is unavailable.");
+        }
+
+        examples.forEach(example => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = example.label;
+            button.setAttribute("aria-label", `Use example question: ${example.label}`);
+            button.addEventListener("click", () => {
+                input.value = example.question;
+                input.focus();
+            });
+            suggestions.appendChild(button);
+        });
+
+        doctorPromptSuggestions = suggestions;
+        conversation.insertBefore(suggestions, conversation.firstChild);
+    }
+
     function initializeWidget() {
         const launcher = $("chatLauncher");
         const card = $("chatCard");
@@ -2546,6 +2618,7 @@
         }
         updateMicrophoneControl(microphoneActive);
         initializeDoctorAssistantHeaderControls();
+        initializeDoctorAssistantPromptSuggestions();
         initializeDoctorAssistantResponseMenuDismissal();
 
         function fitCardToViewport() {

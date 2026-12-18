@@ -494,6 +494,40 @@
   cursor: wait;
 }
 
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 2px 8px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions[hidden] {
+  display: none;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-label {
+  width: 100%;
+  color: var(--vc-muted);
+  font-size: 11px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions button {
+  padding: 5px 8px;
+  border: 1px solid var(--vc-border);
+  border-radius: 999px;
+  color: var(--vc-text);
+  background: var(--vc-surface);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions button:hover,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions button:focus-visible {
+  border-color: var(--voice-chat-accent, #991b1b);
+}
+
 #bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-response {
   position: relative;
   padding-right: 34px;

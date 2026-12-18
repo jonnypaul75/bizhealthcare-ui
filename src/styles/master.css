@@ -1950,9 +1950,9 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   padding: 0;
 }
 .doctor-prescription-fields .doctor-prescription-card > .doctor-prescription-card-heading {
-  min-height: 52px;
+  min-height: 46px;
   border-radius: 14px 14px 0 0;
-  padding: 10px 14px;
+  padding: 8px 12px;
   color: #fff;
   background: var(--accent-gradient);
 }
