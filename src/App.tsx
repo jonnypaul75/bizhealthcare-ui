@@ -18,6 +18,7 @@ const demoRoles = [
   { role: 'Admin', email: 'admin@enterprise.clinic' },
   { role: 'Receptionist', email: 'reception@enterprise.clinic' },
   { role: 'Doctor', email: 'doctor@enterprise.clinic' },
+  { role: 'Admin/Doctor', email: 'admin.doctor@enterprise.clinic' },
 ] as const
 
 const authSlides = [PatientArt, VisitArt, ClinicArt, ChartArt, PulseArt]
