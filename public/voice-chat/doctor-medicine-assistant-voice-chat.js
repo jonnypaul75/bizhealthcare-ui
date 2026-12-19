@@ -2531,7 +2531,7 @@
             isExpanded = !isExpanded;
             root.style.setProperty(
                 "--voice-chat-widget-width",
-                `${isExpanded ? 600 : CONFIG.WIDGET.widgetWidth}px`
+                `${isExpanded ? 720 : CONFIG.WIDGET.widgetWidth}px`
             );
             updateWidthButton();
         });

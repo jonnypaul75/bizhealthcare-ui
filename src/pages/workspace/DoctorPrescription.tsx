@@ -752,6 +752,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
                 <p>
                   {patientNumber && <span>{patientNumber}</span>}
                   {sex && <span>{sex}</span>}
+                  {patientAge !== '—' && <span>Age: {patientAge}</span>}
                   {patientPhone && <span>{patientPhone}</span>}
                 </p>
               </div>
@@ -1078,6 +1079,9 @@ function patientAgeAtAppointment(patient: JsonRecord | undefined, appointmentSta
     if (age >= 0) return `${age} years`
   }
 
-  const approximateAge = Number(patient?.approximateAgeYears)
+  const approximateAgeValue = patient?.approximateAgeYears
+  const approximateAge = approximateAgeValue == null || approximateAgeValue === ''
+    ? Number.NaN
+    : Number(approximateAgeValue)
   return Number.isFinite(approximateAge) && approximateAge >= 0 ? `${approximateAge} years` : '—'
 }

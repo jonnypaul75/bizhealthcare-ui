@@ -206,7 +206,7 @@ export const screens: Screen[] = [
       lookup('departmentId', 'Department', 'department', true),
       textField('qualification', 'Qualification', { required: true }),
       textField('registrationNumber', 'Registration', { required: true }),
-      { type: 'tel', name: 'phone', label: 'Phone', required: true },
+      { type: 'tel', name: 'phone', label: 'Phone (10 digits)', required: true, maxLength: 10, pattern: '[0-9]{10}', title: 'Enter a 10-digit mobile number.' },
       { type: 'email', name: 'email', label: 'Email', required: true },
       { type: 'number', name: 'consultationFee', label: 'Fee', required: true, step: '0.01', defaultValue: '0' },
       { type: 'checkbox', name: 'isActive', label: 'Active', captionCode: 'record.state', captionValue: 1, defaultValue: 'true' },

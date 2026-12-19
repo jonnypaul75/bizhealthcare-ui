@@ -21,6 +21,8 @@ export type Field = {
   label: string
   required?: boolean
   placeholder?: string
+  pattern?: string
+  title?: string
   defaultValue?: string
   options?: { value: string; label: string }[]
   lookupCode?: string
@@ -459,7 +461,7 @@ function FieldControl({ field, value, lookups, sources, onChange }: { field: Fie
           onChange={(next) => onChange(field.name, next)}
         />
       ) : (
-        <input type={field.type === 'datetime' ? 'datetime-local' : field.type} step={field.step} value={value} placeholder={field.placeholder} required={field.required} maxLength={field.type === 'number' ? undefined : field.maxLength} onChange={(event) => onChange(field.name, field.maxLength ? event.target.value.slice(0, field.maxLength) : event.target.value)} />
+        <input type={field.type === 'datetime' ? 'datetime-local' : field.type} step={field.step} value={value} placeholder={field.placeholder} required={field.required} pattern={field.pattern} title={field.title} maxLength={field.type === 'number' ? undefined : field.maxLength} onChange={(event) => onChange(field.name, field.maxLength ? event.target.value.slice(0, field.maxLength) : event.target.value)} />
       )}
     </label>
   )
