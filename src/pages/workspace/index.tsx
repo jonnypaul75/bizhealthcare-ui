@@ -56,7 +56,6 @@ const pages: Record<string, () => React.ReactNode> = {
   '/': () => <OverviewScreen />,
   '/patients': () => <PatientsScreen />,
   '/appointments': () => <AppointmentsRoute />,
-  '/doctor/appointments': () => <DoctorAppointmentsScreen />,
   '/lab-bookings': () => <LabBookingsScreen />,
   '/users': () => <UsersScreen />,
   '/roles': () => <RolesScreen />,
@@ -69,7 +68,6 @@ const pages: Record<string, () => React.ReactNode> = {
   '/doctor/rx': () => <DoctorPrescriptionsScreen />,
   '/doctor/rx-settings': () => <DoctorPrescriptionSettingsScreen />,
   '/doctor/reports': () => <DoctorReportsScreen />,
-  '/doctor/invoices': () => <InvoicesScreen role="doctor" />,
   '/doctor/attendance': () => <DoctorAttendanceScreen />,
   '/doctor/schedule-setup': () => <DoctorScheduleSetupScreen />,
   '/doctor/support': () => <DoctorSupportScreen />,
@@ -84,9 +82,7 @@ export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly =
   if (doctorMode && path === '/reports') return <SuspendedPage><DoctorReportsScreen /></SuspendedPage>
   if (path === '/doctor/reports') return <SuspendedPage><DoctorReportsScreen /></SuspendedPage>
   if (path === '/appointments') return <SuspendedPage><AppointmentsRoute adminDoctorMode={adminDoctorMode} /></SuspendedPage>
-  if (path === '/doctor/appointments') return <SuspendedPage><DoctorAppointmentsScreen adminDoctorMode={adminDoctorMode} /></SuspendedPage>
-  if (path === '/doctor/today') return <SuspendedPage><DoctorTodayScreen adminDoctorMode={adminDoctorMode} /></SuspendedPage>
-  if (path === '/doctor/invoices') return <SuspendedPage><InvoicesScreen role="doctor" adminDoctorMode={adminDoctorMode} myDoctorView={adminDoctorMode} /></SuspendedPage>
+  if (path === '/doctor/today') return <SuspendedPage><DoctorTodayScreen /></SuspendedPage>
   if (path === '/invoices') {
     const role = doctorMode ? 'doctor' : receptionistReadOnly ? 'receptionist' : 'admin'
     return <SuspendedPage><InvoicesScreen role={role} adminDoctorMode={adminDoctorMode} /></SuspendedPage>

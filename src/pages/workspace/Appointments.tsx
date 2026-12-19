@@ -1,8 +1,8 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { JsonRecord, createRecord, deleteRecord, getAppointmentPrescription, getDoctorScheduleAvailability, getNextAppointmentNumber, getRecordById, getTenantFeatureAccess, listRecords, saveAppointmentPrescription, updateRecord, type AppointmentPrescriptionData, type DoctorScheduleAvailability, type SaveAppointmentPrescriptionRequest, type TenantFeatureAccess } from '../../api'
+import { JsonRecord, createRecord, deleteRecord, getAccessMe, getAppointmentPrescription, getDoctorScheduleAvailability, getNextAppointmentNumber, getRecordById, getTenantFeatureAccess, listRecords, saveAppointmentPrescription, updateRecord, type AppointmentPrescriptionData, type DoctorScheduleAvailability, type SaveAppointmentPrescriptionRequest, type TenantFeatureAccess } from '../../api'
 import { ActionIcon } from '../../components/ActionIcon'
-import { AdminDoctorViewCapsules } from '../../components/AdminDoctorViewCapsules'
+import { AdminDoctorViewCapsules, type AdminDoctorViewScope } from '../../components/AdminDoctorViewCapsules'
 import { Combobox } from '../../components/Combobox'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { DataTable, type DataColumn } from '../../components/DataTable'
@@ -250,6 +250,8 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
     asAppointmentRange(defaultRange) ?? 'all',
   )
   const [customAppointmentDay, setCustomAppointmentDay] = useState(() => dayKey(new Date()))
+  const [linkedDoctorId, setLinkedDoctorId] = useState<number | null>(null)
+  const [adminDoctorScope, setAdminDoctorScope] = useState<AdminDoctorViewScope>('all')
 
   function showToast(message: string, tone: ToastTone = 'ok') {
     setToast({ id: ++toastId.current, message, tone })
@@ -271,18 +273,20 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
     setLoading(true)
     setError('')
     try {
-      const [appointments, patientRows, branchRows, consultationRows, doctorRows] = await Promise.all([
+      const [appointments, patientRows, branchRows, consultationRows, doctorRows, me] = await Promise.all([
         listRecords('/api/Appointments'),
         listRecords('/api/Patients'),
         listRecords('/api/Branches'),
         listRecords('/api/Consultations'),
         listRecords('/api/Doctors'),
+        adminDoctorMode ? getAccessMe() : Promise.resolve(null),
       ])
       setRows(appointments.filter((row) => row.isDeleted !== true))
       setPatients(patientRows.filter((row) => row.isDeleted !== true))
       setBranches(branchRows.filter((row) => row.isDeleted !== true))
       setConsultations(consultationRows.filter((row) => row.isDeleted !== true))
       setDoctors(doctorRows.filter((row) => row.isDeleted !== true))
+      setLinkedDoctorId(me?.doctorId ?? null)
     } catch (loadError) {
       setError(errorMessage(loadError))
     } finally {
@@ -424,15 +428,30 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
       header: '',
       align: 'right',
       value: () => '',
-      render: (row) => row.hasPayment === true ? (
-        <PaymentLockInfo kind="appointment" number={text(row.appointmentNumber, '')} />
-      ) : (
+      render: (row) => (
         <span className="row-actions">
-          {![4, 5, 6].includes(Number(row.status)) && (
-            <button className="row-action action-vitals" type="button" title="Update patient vitals" aria-label="Update patient vitals" onClick={() => openVitals(row)}><ActionIcon name="vitals" /></button>
+          {adminDoctorMode && adminDoctorScope === 'mine' && Number(row.doctorId) === linkedDoctorId && (
+            <button
+              className="secondary-button"
+              type="button"
+              title="Consult this patient"
+              aria-label={`Consult ${patientLabelForId(row.patientId)}`}
+              onClick={() => navigate(`/doctor/rx/${text(row.appointmentId, '')}`)}
+            >
+              Consult
+            </button>
           )}
-          <button className="row-action action-edit" type="button" title="Edit appointment" aria-label="Edit appointment" onClick={() => openEdit(row)}><ActionIcon name="edit" /></button>
-          <button className="row-action action-remove" type="button" title="Remove appointment" aria-label="Remove appointment" onClick={() => setPending(row)}><ActionIcon name="remove" /></button>
+          {row.hasPayment === true ? (
+            <PaymentLockInfo kind="appointment" number={text(row.appointmentNumber, '')} />
+          ) : (
+            <>
+              {![4, 5, 6].includes(Number(row.status)) && (
+                <button className="row-action action-vitals" type="button" title="Update patient vitals" aria-label="Update patient vitals" onClick={() => openVitals(row)}><ActionIcon name="vitals" /></button>
+              )}
+              <button className="row-action action-edit" type="button" title="Edit appointment" aria-label="Edit appointment" onClick={() => openEdit(row)}><ActionIcon name="edit" /></button>
+              <button className="row-action action-remove" type="button" title="Remove appointment" aria-label="Remove appointment" onClick={() => setPending(row)}><ActionIcon name="remove" /></button>
+            </>
+          )}
         </span>
       ),
     },
@@ -687,18 +706,30 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
 
   const needsPatient = Boolean(draft) && patients.length === 0
   const needsBranch = Boolean(draft) && !draft?.branchId
-  const todayRows = rows.filter((row) => sameDay(row.startAt, new Date()))
+  const scopedRows = useMemo(
+    () => adminDoctorMode && adminDoctorScope === 'mine'
+      ? rows.filter((row) => linkedDoctorId != null && Number(row.doctorId) === linkedDoctorId)
+      : rows,
+    [adminDoctorMode, adminDoctorScope, linkedDoctorId, rows],
+  )
+  const scopedConsultations = useMemo(
+    () => adminDoctorMode && adminDoctorScope === 'mine'
+      ? consultations.filter((row) => linkedDoctorId != null && Number(row.doctorId) === linkedDoctorId)
+      : consultations,
+    [adminDoctorMode, adminDoctorScope, consultations, linkedDoctorId],
+  )
+  const todayRows = scopedRows.filter((row) => sameDay(row.startAt, new Date()))
   const filteredAppointmentRows = useMemo(() => {
     const today = dayKey(new Date())
     const tomorrow = dayKey(addDays(new Date(), 1))
-    return rows.filter((row) => {
+    return scopedRows.filter((row) => {
       if (appointmentRange === 'all') return true
       const key = dayKey(row.startAt)
       if (appointmentRange === 'today') return key === today
       if (appointmentRange === 'tomorrow') return key === tomorrow
       return key === customAppointmentDay
     })
-  }, [appointmentRange, customAppointmentDay, rows])
+  }, [appointmentRange, customAppointmentDay, scopedRows])
   const completedToday = todayRows.filter((row) => lookupKind('appointment.status', row.status) === 'done').length
   const cancelledToday = todayRows.filter((row) => lookupKind('appointment.status', row.status) === 'cancelled').length
   const remainingToday = todayRows.length - completedToday - cancelledToday
@@ -707,11 +738,11 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
     { label: lookupText('visit.summary', 'today'), value: figure(todayRows.length), tone: 'tone-today', icon: statIcons.calendar },
     { label: lookupText('visit.summary', 'done'), value: figure(completedToday), tone: 'tone-done', icon: statIcons.check },
     { label: lookupText('visit.summary', 'remaining'), value: figure(remainingToday), tone: 'tone-left', icon: statIcons.clock },
-    { label: lookupText('visit.summary', 'total'), value: figure(rows.length), tone: 'tone-all', icon: statIcons.list },
+    { label: lookupText('visit.summary', 'total'), value: figure(scopedRows.length), tone: 'tone-all', icon: statIcons.list },
     { label: lookupText('visit.summary', 'cancelled'), value: figure(cancelledToday), tone: 'tone-off', icon: statIcons.cancel },
   ]
   const todayKey = dayKey(new Date())
-  const followUps = consultations.filter((row) => dayKey(row.followUpDate))
+  const followUps = scopedConsultations.filter((row) => dayKey(row.followUpDate))
   const doneFollow = String(lookupValues('consultation.status', 'done')[0] ?? '')
   const openFollow = (row: JsonRecord) => {
     const kind = lookupKind('consultation.status', row.status)
@@ -763,9 +794,12 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
       {adminDoctorMode && (
         <AdminDoctorViewCapsules
           area="appointments"
-          value="all"
-          onChange={(scope) => { if (scope === 'mine') navigate('/doctor/appointments') }}
+          value={adminDoctorScope}
+          onChange={setAdminDoctorScope}
         />
+      )}
+      {adminDoctorMode && adminDoctorScope === 'mine' && linkedDoctorId == null && !loading && (
+        <div className="alert error page-alert" role="alert">Link this account to a doctor profile to view your appointments.</div>
       )}
       <div className="visit-switch">
         <div className="visit-tabs" role="tablist">

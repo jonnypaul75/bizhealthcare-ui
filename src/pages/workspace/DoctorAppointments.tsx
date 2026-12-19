@@ -4,7 +4,6 @@ import {
   getAppointmentPrescription,
   getAppointmentPrescriptionEmailJob,
   getAppointmentPrescriptionEmailJobs,
-  getAccessMe,
   hasPrescriptionRows,
   JsonRecord,
   listRecords,
@@ -13,7 +12,6 @@ import {
   updateRecord,
 } from '../../api'
 import { ActionIcon } from '../../components/ActionIcon'
-import { AdminDoctorViewCapsules } from '../../components/AdminDoctorViewCapsules'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
 import { PaymentLockInfo } from '../../components/PaymentLockInfo'
@@ -110,7 +108,7 @@ const icons = {
   cancel: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M15 9l-6 6', 'M9 9l6 6'],
 }
 
-export function DoctorAppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMode?: boolean }) {
+export function DoctorAppointmentsScreen() {
   const { navigate } = useRoute()
   const [appointments, setAppointments] = useState<JsonRecord[]>([])
   const [patients, setPatients] = useState<JsonRecord[]>([])
@@ -125,7 +123,6 @@ export function DoctorAppointmentsScreen({ adminDoctorMode = false }: { adminDoc
   const notifiedEmailJobs = useRef(new Set<string>())
   const emailStatusErrors = useRef(new Set<string>())
   const [profileId, setProfileId] = useState<number | null>(null)
-  const [linkedDoctorId, setLinkedDoctorId] = useState<number | null>(null)
   const rangeOptions = useMemo(() => lookupRows('appointment.range'), [])
   const defaultRange = asRange(rangeOptions.find((item) => item.isDefault)?.itemCode)
     ?? asRange(rangeOptions[0]?.itemCode)
@@ -141,16 +138,14 @@ export function DoctorAppointmentsScreen({ adminDoctorMode = false }: { adminDoc
     setLoading(true)
     setToast(null)
     try {
-      const [appointmentRows, patientRows, doctorRows, me] = await Promise.all([
+      const [appointmentRows, patientRows, doctorRows] = await Promise.all([
         listRecords('/api/Appointments'),
         listRecords('/api/Patients'),
         listRecords('/api/Doctors'),
-        adminDoctorMode ? getAccessMe() : Promise.resolve(null),
       ])
       setAppointments(appointmentRows.filter((row) => row.isDeleted !== true))
       setPatients(patientRows.filter((row) => row.isDeleted !== true))
       setDoctors(doctorRows.filter((row) => row.isDeleted !== true))
-      setLinkedDoctorId(me?.doctorId ?? null)
       try {
         const jobs = await getAppointmentPrescriptionEmailJobs()
         const latestJobs: Record<number, EmailJobStatus> = {}
@@ -234,17 +229,10 @@ export function DoctorAppointmentsScreen({ adminDoctorMode = false }: { adminDoc
     [],
   )
 
-  const scopedAppointments = useMemo(
-    () => adminDoctorMode
-      ? appointments.filter((row) => linkedDoctorId != null && Number(row.doctorId) === linkedDoctorId)
-      : appointments,
-    [adminDoctorMode, appointments, linkedDoctorId],
-  )
-
   const filtered = useMemo(() => {
     const today = dayKey(new Date())
     const tomorrow = dayKey(addDays(new Date(), 1))
-    return scopedAppointments
+    return appointments
       .filter((row) => {
         const key = dayKeyOf(row.startAt)
         if (range === 'today') return key === today
@@ -253,7 +241,7 @@ export function DoctorAppointmentsScreen({ adminDoctorMode = false }: { adminDoc
         return true
       })
       .sort((left, right) => String(left.startAt).localeCompare(String(right.startAt)))
-  }, [customDay, range, scopedAppointments])
+  }, [appointments, customDay, range])
 
   const activeRows = useMemo(
     () => filtered.filter((row) => !cancelledStatuses.has(Number(row.status))),
@@ -504,13 +492,6 @@ export function DoctorAppointmentsScreen({ adminDoctorMode = false }: { adminDoc
 
   return (
     <div className="doctor-appts">
-      {adminDoctorMode && (
-        <AdminDoctorViewCapsules
-          area="appointments"
-          value="mine"
-          onChange={(scope) => { if (scope === 'all') navigate('/appointments') }}
-        />
-      )}
       <section className="welcome-row doctor-appts-hero">
         <div>
           <p className="eyebrow">{lookupText('appointment.page', 'eyebrow')}</p>
@@ -523,9 +504,6 @@ export function DoctorAppointmentsScreen({ adminDoctorMode = false }: { adminDoc
       </section>
 
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
-      {adminDoctorMode && linkedDoctorId == null && !loading && (
-        <div className="alert error page-alert" role="alert">Link this account to a doctor profile to view your appointments.</div>
-      )}
 
       <section className="visit-stats cols-4 doctor-appts-stats" aria-label="Appointment summary">
         {stats.map((item) => (

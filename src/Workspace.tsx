@@ -88,19 +88,13 @@ function filterDoctorNav(sections: NavSection[], allowedRoutes: Set<string>): Na
 }
 
 function combinedDoctorNavSections(allowedRoutes: Set<string>): NavSection[] {
-  const separateRoutes: Record<string, { routePath: string; label: string }> = {
-    '/appointments': { routePath: '/doctor/appointments', label: 'Doctor Appointments' },
-    '/reports': { routePath: '/doctor/reports', label: 'Doctor Reports' },
-    '/invoices': { routePath: '/doctor/invoices', label: 'My Invoices' },
-  }
   const sections = doctorNavSections().map((section) => ({
     ...section,
     items: section.items
-      .filter((item) => !item.routePath || normalizePath(item.routePath) !== '/consultations')
-      .map((item) => {
-        const separate = item.routePath ? separateRoutes[normalizePath(item.routePath)] : undefined
-        return separate ? { ...item, ...separate } : item
-      }),
+      .filter((item) => item.routePath && ['/doctor/rx', '/doctor/rx-settings'].includes(normalizePath(item.routePath)))
+      .map((item) => item.routePath !== null && normalizePath(item.routePath) === '/doctor/rx-settings'
+        ? { ...item, label: 'Prescription Settings' }
+        : item),
   }))
   return filterDoctorNav(sections, allowedRoutes)
 }
@@ -234,17 +228,6 @@ const adminHiddenRoutes = new Set([
   '/billing/allocations',
 ])
 
-const adminDoctorLaboratoryRoutes = new Set([
-  '/lab/categories',
-  '/lab/parameters',
-  '/lab/ranges',
-  '/lab/panels',
-  '/lab/orders',
-  '/lab/order-items',
-  '/lab/samples',
-  '/lab/results',
-])
-
 export function Workspace({ onLogout }: { onLogout: () => Promise<void> }) {
   return (
     <RouteProvider>
@@ -321,9 +304,7 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
             hiddenRoutes.add('/ai-assistant')
             hiddenRoutes.add('/web-builder')
           }
-          else adminHiddenRoutes.forEach((route) => {
-            if (!hasDoctorTools || !adminDoctorLaboratoryRoutes.has(route)) hiddenRoutes.add(route)
-          })
+          else adminHiddenRoutes.forEach((route) => hiddenRoutes.add(route))
           const inventoryMenu = keepInventoryOnlyInRecords(renameMedicineMasterMenu(renameFinanceMenu(withoutMenuRoutes(menuRows, hiddenRoutes))))
           const roleRows = receptionist ? moveMedicineMasterToFacility(inventoryMenu) : inventoryMenu
           const visibleRows = admin || receptionist ? addLabBookingsMenu(roleRows) : roleRows

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { JsonRecord, getAccessMe, getSessionProfile, listRecords } from '../../api'
-import { AdminDoctorViewCapsules, type AdminDoctorViewScope } from '../../components/AdminDoctorViewCapsules'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
 import { errorMessage, formatTimeRange, text } from '../../format'
 import { lookupLabel, lookupRows, lookupStatusTone, lookupText, lookupValues } from '../../lookups'
@@ -85,7 +84,7 @@ const icons = {
   users: ['M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M22 19v-1a3.5 3.5 0 0 0-2.6-3.4', 'M16.5 11a2.5 2.5 0 1 0 0-5'],
 }
 
-export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode?: boolean }) {
+export function DoctorTodayScreen() {
   const { navigate } = useRoute()
   const [day, setDay] = useState(() => dayKey(new Date()))
   const [appointments, setAppointments] = useState<JsonRecord[]>([])
@@ -98,8 +97,6 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
   const [typeFilter, setTypeFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [doctorName, setDoctorName] = useState(getSessionProfile().name || 'Doctor')
-  const [linkedDoctorId, setLinkedDoctorId] = useState<number | null>(null)
-  const [adminDoctorScope, setAdminDoctorScope] = useState<AdminDoctorViewScope>('mine')
 
   async function load() {
     setLoading(true)
@@ -110,14 +107,13 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
         listRecords('/api/Patients'),
         listRecords('/api/Doctors'),
         listRecords('/api/CarePlans'),
-        adminDoctorMode ? getAccessMe() : getAccessMe().catch(() => null),
+        getAccessMe().catch(() => null),
       ])
       setAppointments(appointmentRows.filter((row) => row.isDeleted !== true))
       setPatients(patientRows.filter((row) => row.isDeleted !== true))
       setDoctors(doctorRows.filter((row) => row.isDeleted !== true))
       setCarePlans(carePlanRows.filter((row) => row.isDeleted !== true))
       if (me?.name) setDoctorName(me.name)
-      setLinkedDoctorId(me?.doctorId ?? null)
     } catch (loadError) {
       setError(errorMessage(loadError))
     } finally {
@@ -133,13 +129,6 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
     const doctor = doctors.find((item) => Number(item.doctorId) === doctorId)
     return doctor ? text(doctor.name, '') : ''
   }
-
-  const scopedAppointments = useMemo(
-    () => adminDoctorMode && adminDoctorScope === 'mine'
-      ? appointments.filter((row) => linkedDoctorId != null && Number(row.doctorId) === linkedDoctorId)
-      : appointments,
-    [adminDoctorMode, adminDoctorScope, appointments, linkedDoctorId],
-  )
 
   const cancelled = useMemo(
     () => new Set([...lookupValues('appointment.status', 'cancelled'), ...lookupValues('appointment.status', 'noshow')]),
@@ -158,7 +147,7 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
   }, [])
 
   const dayAppointments = useMemo(() => {
-    return scopedAppointments
+    return appointments
       .filter((row) => showAll || sameDay(row.startAt, day))
       .filter((row) => typeFilter === 'all' || Number(row.appointmentType) === Number(typeFilter))
       .filter((row) => {
@@ -166,20 +155,15 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
         return !query.trim() || hay.includes(query.trim().toLowerCase())
       })
       .sort((left, right) => String(left.startAt).localeCompare(String(right.startAt)))
-  }, [day, doctors, patients, query, scopedAppointments, showAll, typeFilter])
+  }, [appointments, day, doctors, patients, query, showAll, typeFilter])
 
   const todayActive = useMemo(
-    () => scopedAppointments.filter((row) => sameDay(row.startAt, day) && !cancelled.has(Number(row.status))),
-    [cancelled, day, scopedAppointments],
+    () => appointments.filter((row) => sameDay(row.startAt, day) && !cancelled.has(Number(row.status))),
+    [appointments, cancelled, day],
   )
   const completed = todayActive.filter((row) => done.has(Number(row.status))).length
   const remaining = Math.max(todayActive.length - completed, 0)
-  const activePlans = carePlans.filter((row) =>
-    activePlanStatuses.has(Number(row.status))
-    && (!adminDoctorMode || adminDoctorScope === 'all'
-      || linkedDoctorId != null && Number(row.doctorId) === linkedDoctorId),
-  ).length
-  const schedulePatientCount = new Set(scopedAppointments.map((row) => Number(row.patientId)).filter((id) => id > 0)).size
+  const activePlans = carePlans.filter((row) => activePlanStatuses.has(Number(row.status))).length
 
   const selected = parseDay(day)
   const calendarDays = monthMatrix(selected)
@@ -198,19 +182,12 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
     { key: 'today', label: lookupText('visit.summary', 'today'), value: todayActive.length, icon: icons.calendar, tone: 'visits' },
     { key: 'done', label: lookupText('visit.summary', 'done'), value: completed, icon: icons.check, tone: 'patients' },
     { key: 'left', label: lookupText('visit.summary', 'remaining'), value: remaining, icon: icons.clock, tone: 'money' },
-    { key: 'patients', label: lookupText('dash.metric', 'patients'), value: adminDoctorMode && adminDoctorScope === 'mine' ? schedulePatientCount : patients.length, icon: icons.users, tone: 'staff' },
+    { key: 'patients', label: lookupText('dash.metric', 'patients'), value: patients.length, icon: icons.users, tone: 'staff' },
     { key: 'plans', label: 'Active Treatment Plans', value: activePlans, icon: icons.calendar, tone: 'visits' },
   ]
 
   return (
     <div className="doctor-day">
-      {adminDoctorMode && (
-        <AdminDoctorViewCapsules
-          area="schedule"
-          value={adminDoctorScope}
-          onChange={setAdminDoctorScope}
-        />
-      )}
       <section className="doctor-hello">
         <div>
           <h2>{greeting()}, Dr. {doctorGreetingName(doctorName)}</h2>
@@ -220,10 +197,6 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
       </section>
 
       {error && <div className="alert error page-alert">{error}</div>}
-      {adminDoctorMode && adminDoctorScope === 'mine' && linkedDoctorId == null && !loading && (
-        <div className="alert error page-alert" role="alert">Link this account to a doctor profile to view your schedule.</div>
-      )}
-
       <section className="metrics doctor-metrics">
         {stats.map((item) => (
           <article className={`metric tone-${item.tone}`} key={item.key}>
@@ -297,7 +270,7 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
                     type="button"
                     className={`doctor-appt-row${isDone ? ' done' : ''}${isGone ? ' cancelled' : ''}`}
                     key={String(row.appointmentId)}
-                    onClick={() => navigate(adminDoctorMode ? '/doctor/appointments' : '/appointments')}
+                    onClick={() => navigate('/appointments')}
                   >
                     <strong>{formatTimeRange(row.startAt, row.endAt)}</strong>
                     <span className="doctor-appt-main">
@@ -335,7 +308,7 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
                     {week.map((date) => {
                       const key = dayKey(date)
                       const inMonth = date.getMonth() === selected.getMonth()
-                      const hasVisit = scopedAppointments.some((row) => sameDay(row.startAt, key) && !cancelled.has(Number(row.status)))
+                      const hasVisit = appointments.some((row) => sameDay(row.startAt, key) && !cancelled.has(Number(row.status)))
                       return (
                         <td key={key}>
                           <button
@@ -369,7 +342,7 @@ export function DoctorTodayScreen({ adminDoctorMode = false }: { adminDoctorMode
                 {queue.map((row) => {
                   const doctorName = assignedDoctorName(row)
                   return (
-                    <button type="button" className="doctor-queue-row" key={`q-${String(row.appointmentId)}`} onClick={() => navigate(adminDoctorMode ? '/doctor/appointments' : '/appointments')}>
+                    <button type="button" className="doctor-queue-row" key={`q-${String(row.appointmentId)}`} onClick={() => navigate('/appointments')}>
                       <strong>{patientName(patients, row.patientId)}</strong>
                       <span>{formatTimeRange(row.startAt, row.endAt)} · {lookupLabel('appointment.status', row.status)}</span>
                       {doctorName && <small>Doctor: {doctorName}</small>}

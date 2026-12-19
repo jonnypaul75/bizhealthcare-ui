@@ -46,6 +46,7 @@ export type RecordConfig = {
   canDelete?: boolean
   canEdit?: boolean
   fields?: Field[]
+  preserveFieldsOnUpdate?: string[]
   filterRows?: (row: JsonRecord) => boolean
   payload?: (form: Record<string, string>) => unknown
   primary: (row: JsonRecord, lookups: Record<string, JsonRecord[]>) => string
@@ -246,7 +247,12 @@ export function RecordPanel(config: RecordConfig) {
       const body = config.payload(form) as JsonRecord
       if (editing) {
         const id = recordId(editing, config.idKey)
-        const next: JsonRecord = { ...body, [config.idKey]: editing[config.idKey], isDeleted: false }
+        const preserved = Object.fromEntries(
+          (config.preserveFieldsOnUpdate ?? [])
+            .filter((field) => Object.prototype.hasOwnProperty.call(editing, field))
+            .map((field) => [field, editing[field]]),
+        )
+        const next: JsonRecord = { ...body, ...preserved, [config.idKey]: editing[config.idKey], isDeleted: false }
         if (editing.createdAt !== undefined) next.createdAt = editing.createdAt
         if (editing.tenantId !== undefined) next.tenantId = editing.tenantId
         await updateRecord(`${config.endpoint}/${id}`, next)
