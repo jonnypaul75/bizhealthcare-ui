@@ -34,7 +34,6 @@ export type Field = {
   captionValue?: number
   maxLength?: number
   truncate?: boolean
-  showInTable?: boolean
 }
 
 type Pill = { text: string; tone?: 'green' | 'gold' | 'red' | 'blue' | 'user-active' | 'user-inactive' }
@@ -61,6 +60,7 @@ export type RecordConfig = {
   meta: (row: JsonRecord, lookups: Record<string, JsonRecord[]>) => string
   pill?: (row: JsonRecord) => Pill
   summary?: (rows: JsonRecord[], loading: boolean) => React.ReactNode
+  activeStatusFilter?: boolean
   sort?: (left: JsonRecord, right: JsonRecord) => number
   lookups?: Record<string, LookupSource>
   autoOpen?: boolean
@@ -122,6 +122,7 @@ export function RecordPanel(config: RecordConfig) {
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string; row: JsonRecord } | null>(null)
   const [editing, setEditing] = useState<JsonRecord | null>(null)
   const [form, setForm] = useState<Record<string, string>>(() => blankForm(fields))
+  const [activeStatusView, setActiveStatusView] = useState<'all' | 'active' | 'inactive'>('all')
   const editable = config.canEdit !== false && Boolean(config.payload)
 
   function closeForm() {
@@ -206,7 +207,7 @@ export function RecordPanel(config: RecordConfig) {
     return <span className={mark.tone ? `pill ${mark.tone}` : 'pill'}>{mark.text}</span>
   }
 
-  const listed = fields.filter((field) => field.type !== 'textarea' && field.showInTable !== false)
+  const listed = fields.filter((field) => field.type !== 'textarea')
   const columns: DataColumn<JsonRecord>[] = listed.length > 0
     ? listed.map((field) => ({
       key: field.name,
@@ -250,6 +251,16 @@ export function RecordPanel(config: RecordConfig) {
       ),
     })
   }
+  const activeCount = rows.filter((row) => row.isActive === true || row.isActive === 'true').length
+  const inactiveCount = rows.length - activeCount
+  const tableRows = config.activeStatusFilter && activeStatusView !== 'all'
+    ? rows.filter((row) => (row.isActive === true || row.isActive === 'true') === (activeStatusView === 'active'))
+    : rows
+  const statusOptions: Array<{ value: typeof activeStatusView; label: string }> = [
+    { value: 'all', label: `All (${rows.length})` },
+    { value: 'active', label: `Active (${activeCount})` },
+    { value: 'inactive', label: `Inactive (${inactiveCount})` },
+  ]
 
   function update(name: string, value: string) {
     setForm((current) => ({ ...current, [name]: value }))
@@ -366,10 +377,28 @@ export function RecordPanel(config: RecordConfig) {
           </div>
         </div>
         {config.summary?.(rows, loading)}
+        {config.activeStatusFilter && (
+          <div className="doctor-toolbar-card doctor-appts-toolbar">
+            <div className="doctor-range-pills" role="tablist" aria-label="Filter doctors by status">
+              {statusOptions.map((option) => (
+                <button
+                  type="button"
+                  role="tab"
+                  key={option.value}
+                  aria-selected={activeStatusView === option.value}
+                  className={activeStatusView === option.value ? 'on' : ''}
+                  onClick={() => setActiveStatusView(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {error && rows.length === 0 && !loading && !config.toastFeedback ? <div className="empty-state"><h3>Could not load records</h3><p>Try again once the API is available.</p></div> : (
           <DataTable
             key={config.endpoint}
-            rows={rows}
+            rows={tableRows}
             columns={columns}
             rowKey={(row) => `${config.endpoint}-${String(row[config.idKey])}`}
             loading={loading}

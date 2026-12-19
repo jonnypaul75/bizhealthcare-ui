@@ -200,22 +200,7 @@ export const screens: Screen[] = [
     endpoint: '/api/Doctors', idKey: 'doctorId', lookups: { department }, panelEyebrow: 'FACILITY', panelTitle: 'Doctors',
     toastFeedback: true,
     preserveFieldsOnUpdate: ['specialty', 'userId'],
-    summary: (rows, loading) => {
-      const activeCount = rows.filter(userIsActive).length
-      const inactiveCount = rows.length - activeCount
-      return (
-        <div className="user-status-summary" aria-label="Doctor status counts">
-          <div className="user-status-card is-active">
-            <span className="user-status-label"><i aria-hidden="true" />Active doctors</span>
-            <strong>{loading ? '…' : activeCount}</strong>
-          </div>
-          <div className="user-status-card is-inactive">
-            <span className="user-status-label"><i aria-hidden="true" />Inactive doctors</span>
-            <strong>{loading ? '…' : inactiveCount}</strong>
-          </div>
-        </div>
-      )
-    },
+    activeStatusFilter: true,
     searchKeys: ['name', 'qualification', 'registrationNumber'], emptyTitle: 'No doctors yet', emptyCopy: 'Add the clinicians who see patients.',
     fields: [
       textField('name', 'Name', { required: true, full: true, truncate: true }),
@@ -225,7 +210,7 @@ export const screens: Screen[] = [
       { type: 'tel', name: 'phone', label: 'Phone (10 digits)', required: true, maxLength: 10, pattern: '[0-9]{10}', title: 'Enter a 10-digit mobile number.' },
       { type: 'email', name: 'email', label: 'Email', required: true, truncate: true },
       { type: 'number', name: 'consultationFee', label: 'Fee', required: true, step: '0.01', defaultValue: '0' },
-      { type: 'checkbox', name: 'isActive', label: 'Active', captionCode: 'record.state', captionValue: 1, defaultValue: 'true', showInTable: false },
+      { type: 'checkbox', name: 'isActive', label: 'Active', captionCode: 'record.state', captionValue: 1, defaultValue: 'true' },
     ],
     payload: (form) => ({
       name: form.name, departmentId: idOrNull(form.departmentId),
@@ -236,6 +221,7 @@ export const screens: Screen[] = [
     secondary: (row) => text(row.qualification, 'No qualification'),
     detail: (row) => money(row.consultationFee),
     meta: (row) => text(row.registrationNumber, 'No registration'),
+    pill: activePill,
   }),
   screen('/doctor-duties', 'Who is on today.', 'Assign a doctor to a date and a department.', {
     endpoint: '/api/DoctorDuties', idKey: 'doctorDutyId', lookups: { doctor, department }, panelEyebrow: 'FACILITY', panelTitle: 'Doctor duties', action: 'Add duty',
