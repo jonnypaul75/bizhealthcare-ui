@@ -1,4 +1,5 @@
 import type { MenuItem } from '../api'
+import { PrescriptionIcon } from './PrescriptionIcon'
 
 const glyphs: Record<string, string[]> = {
   dashboard: ['M4 10.5 12 4l8 6.5', 'M6 10v9h12v-9', 'M10 19v-5h4v5'],
@@ -91,7 +92,7 @@ const byCode: Record<string, string> = {
   'doctor-today': 'calendar',
   'doctor-appointments': 'calendar',
   'doctor-patients': 'users',
-  'doctor-rx': 'filePlus',
+  'doctor-rx': 'prescription',
   'doctor-rx-settings': 'settings',
   'doctor-attendance': 'check',
   'doctor-schedule-setup': 'clock',
@@ -101,7 +102,7 @@ const byCode: Record<string, string> = {
   'doctor-support': 'alert',
   "today's schedule": 'calendar',
   'my patients': 'users',
-  rx: 'filePlus',
+  rx: 'prescription',
   'prescription setting': 'settings',
   'my attendance': 'check',
   'schedule setup': 'clock',
@@ -181,6 +182,13 @@ export function assignMenuIcons(items: MenuItem[]) {
 }
 
 export function NavIcon({ name }: { name: string }) {
+  if (name === 'prescription') {
+    return (
+      <span className="nav-icon">
+        <PrescriptionIcon size={18} />
+      </span>
+    )
+  }
   const paths = glyphs[name] ?? glyphs.dot
   return (
     <span className="nav-icon">
@@ -194,5 +202,5 @@ export function NavIcon({ name }: { name: string }) {
 function choose(item: MenuItem) {
   const label = item.label.trim().toLowerCase()
   const preferred = byCode[item.menuCode] ?? byCode[label] ?? byName[item.iconName ?? ''] ?? 'dot'
-  return glyphs[preferred] ? preferred : 'dot'
+  return preferred === 'prescription' || glyphs[preferred] ? preferred : 'dot'
 }

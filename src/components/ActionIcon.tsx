@@ -1,6 +1,12 @@
-export type ActionIconName = 'view' | 'profile' | 'whatsapp' | 'email' | 'edit' | 'remove' | 'vitals'
+import { PrescriptionIcon } from './PrescriptionIcon'
+
+export type ActionIconName = 'view' | 'profile' | 'whatsapp' | 'email' | 'edit' | 'remove' | 'vitals' | 'prescription'
 
 export function ActionIcon({ name }: { name: ActionIconName }) {
+  if (name === 'prescription') {
+    return <PrescriptionIcon className={`action-button-icon action-button-icon-${name}`} size={14} />
+  }
+
   return (
     <svg
       className={`action-button-icon action-button-icon-${name}`}

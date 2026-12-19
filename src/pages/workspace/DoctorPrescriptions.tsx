@@ -177,7 +177,7 @@ export function DoctorPrescriptionsScreen() {
               aria-label="Open prescription"
               onClick={() => navigate(`/doctor/rx/${row.appointmentId}?from=prescriptions`)}
             >
-              <ActionIcon name="view" />
+              <ActionIcon name="prescription" />
             </button>
             {row.hasPayment && <PaymentLockInfo kind="appointment" number={row.appointmentNumber} iconOnly />}
             <select
