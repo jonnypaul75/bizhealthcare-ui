@@ -13,6 +13,11 @@ function roleBadgeTone(name: string | null | undefined) {
   return tone === 'admin' || tone === 'doctor' || tone === 'receptionist' ? tone : 'unassigned'
 }
 
+function isDoctorRole(name: string) {
+  const normalized = name.replace(/[^a-z0-9]/gi, '').toLocaleLowerCase()
+  return normalized === 'doctor' || normalized === 'admindoctor'
+}
+
 export function RolesScreen() {
   const [catalog, setCatalog] = useState<AccessCatalog | null>(null)
   const [selectedId, setSelectedId] = useState(0)
@@ -170,7 +175,10 @@ export function RolesScreen() {
                 />
               </label>
 
-              <p className="role-assignment-hint">Assigned members appear first alphabetically. Each person can have one role; saving moves selected people from their current role.</p>
+              <p className="role-assignment-hint">
+                Assigned members appear first alphabetically. Each person can have one role; saving moves selected people from their current role.
+                {isDoctorRole(selected.name) && ' Saving this role also adds selected members to the Doctors roster for appointment assignment.'}
+              </p>
 
               {catalog.users.length === 0 ? (
                 <div className="role-empty-state">No users have registered for this clinic yet.</div>
