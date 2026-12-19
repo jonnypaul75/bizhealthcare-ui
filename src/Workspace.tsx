@@ -68,6 +68,12 @@ function withoutMenuRoutes(items: MenuItem[], paths: Set<string>): MenuItem[] {
   })
 }
 
+function withoutFacilityMenu(items: MenuItem[]): MenuItem[] {
+  return items
+    .filter((item) => item.menuCode.trim().toLowerCase() !== 'facility' && item.label.trim().toLowerCase() !== 'facility')
+    .map((item) => ({ ...item, children: withoutFacilityMenu(item.children ?? []) }))
+}
+
 function filterDoctorNav(sections: NavSection[], allowedRoutes: Set<string>): NavSection[] {
   const accountRoutes = new Set(['/profile', '/theme', '/doctor/support'])
   const canAccess = (route: string | null) => {
@@ -299,13 +305,19 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
             isSuperAdminRole(me) ? withoutSuperAdminFacilityItems(rows) : rows,
             me?.primaryRole,
           )
+          const staff = me?.primaryRole?.trim().toLowerCase() === 'staff'
           const hiddenRoutes = new Set(['/profile', '/theme', '/care-plans', '/billing/lines'])
+          if (staff) {
+            hiddenRoutes.add(dashboardPath(me?.primaryRole))
+            hiddenRoutes.add('/resources')
+          }
           if (!admin) {
             hiddenRoutes.add('/ai-assistant')
             hiddenRoutes.add('/web-builder')
           }
           else adminHiddenRoutes.forEach((route) => hiddenRoutes.add(route))
-          const inventoryMenu = keepInventoryOnlyInRecords(renameMedicineMasterMenu(renameFinanceMenu(withoutMenuRoutes(menuRows, hiddenRoutes))))
+          const roleMenuRows = staff ? withoutFacilityMenu(menuRows) : menuRows
+          const inventoryMenu = keepInventoryOnlyInRecords(renameMedicineMasterMenu(renameFinanceMenu(withoutMenuRoutes(roleMenuRows, hiddenRoutes))))
           const roleRows = receptionist ? moveMedicineMasterToFacility(inventoryMenu) : inventoryMenu
           const visibleRows = admin || receptionist ? addLabBookingsMenu(roleRows) : roleRows
           const existingPaths = new Set<string>()
