@@ -17,6 +17,8 @@
 .patient-whatsapp-attachment { display: grid; gap: 6px; margin-top: 8px; }
 .patient-whatsapp-attachment audio { max-width: 100%; }
 .patient-whatsapp-attachment video { width: min(100%, 360px); max-height: 260px; border-radius: 10px; }
+.patient-whatsapp-image-link { display: block; width: fit-content; max-width: 100%; }
+.patient-whatsapp-image { display: block; width: auto; max-width: min(100%, 360px); max-height: 300px; border-radius: 10px; object-fit: contain; }
 .patient-whatsapp-attachment button, .patient-whatsapp-attachment a { width: fit-content; color: var(--accent); font-size: 12px; }
 .patient-whatsapp-attachment span { color: var(--muted); font-size: 11px; }
 .patient-whatsapp-attachment .patient-whatsapp-attachment-error { color: var(--danger, #b42318); }

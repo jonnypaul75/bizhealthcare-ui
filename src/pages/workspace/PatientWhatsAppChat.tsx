@@ -62,7 +62,12 @@ function Attachment({ patientId, message }: { patientId: number; message: WhatsA
       {!url && !error && <LoadingIndicator label="Loading attachment" compact />}
       {url && message.mediaType?.startsWith('audio/') && <audio controls src={url}>Your browser cannot play this audio.</audio>}
       {url && message.mediaType?.startsWith('video/') && <video controls preload="metadata" src={url}>Your browser cannot play this video.</video>}
-      {url && <a href={url} target="_blank" rel="noopener noreferrer" download={message.mediaType === 'application/pdf' ? undefined : (message.mediaFileName || 'attachment')}>{message.mediaType === 'application/pdf' ? 'Open PDF' : 'Download attachment'}</a>}
+      {url && message.mediaType?.startsWith('image/') && (
+        <a className="patient-whatsapp-image-link" href={url} target="_blank" rel="noopener noreferrer">
+          <img className="patient-whatsapp-image" src={url} alt={message.mediaFileName || 'Image received in WhatsApp chat'} />
+        </a>
+      )}
+      {url && <a href={url} target="_blank" rel="noopener noreferrer" download={message.mediaType === 'application/pdf' ? undefined : (message.mediaFileName || 'attachment')}>{message.mediaType === 'application/pdf' ? 'Open PDF' : message.mediaType?.startsWith('image/') ? 'Download image' : 'Download attachment'}</a>}
       {error && <><span className="patient-whatsapp-attachment-error" role="alert">{error}</span><button type="button" onClick={() => setRetry((current) => current + 1)}>Retry attachment</button></>}
     </div>
   )
@@ -201,9 +206,9 @@ export function PatientWhatsAppChat({
               <div className="patient-whatsapp-empty">No WhatsApp messages yet. Send an approved template to start the conversation.</div>
             ) : messages.map((message) => (
               <article key={message.patientMessageId} className={`patient-whatsapp-message${message.direction === 2 ? ' outgoing' : ' incoming'}`}>
-                <p>{message.body === '[Document received]' || message.body === '[Video received]'
+                {message.body && (message.body !== '[Image received]' || !message.hasMedia) && <p>{message.body === '[Document received]' || message.body === '[Video received]'
                   ? message.mediaFileName || (message.hasMedia ? (message.mediaType?.startsWith('audio/') ? 'Audio' : message.mediaType?.startsWith('video/') ? 'Video' : 'Document') : 'Attachment unavailable')
-                  : message.body}</p>
+                  : message.body}</p>}
                 {message.hasMedia && <Attachment patientId={patientId} message={message} />}
                 <small>{formatMessageTime(message.occurredAt)}{message.direction === 2 ? ` · ${messageStatus(message.status)}` : ''}</small>
               </article>
@@ -214,7 +219,7 @@ export function PatientWhatsAppChat({
             <form className="patient-whatsapp-composer" onSubmit={(event) => void send(event)}>
               <div className="patient-whatsapp-mode" role="group" aria-label="WhatsApp message type">
                 <button type="button" className={mode === 'template' ? 'selected' : ''} aria-pressed={mode === 'template'} onClick={() => setMode((current) => current === 'template' ? 'text' : 'template')}>Approved template</button>
-                <button type="button" className={mode === 'attachment' ? 'selected' : ''} aria-pressed={mode === 'attachment'} onClick={() => setMode((current) => current === 'attachment' ? 'text' : 'attachment')}>Audio, video or document</button>
+                <button type="button" className={mode === 'attachment' ? 'selected' : ''} aria-pressed={mode === 'attachment'} onClick={() => setMode((current) => current === 'attachment' ? 'text' : 'attachment')}>Image, audio, video or document</button>
               </div>
               {mode === 'text' ? (
                 <label className="patient-whatsapp-field patient-whatsapp-text-field">
@@ -250,7 +255,7 @@ export function PatientWhatsAppChat({
                 </div>
               ) : (
                 <label className={`patient-whatsapp-file-picker${file ? ' has-file' : ''}`}>
-                  <input ref={fileInput} type="file" aria-label="Choose audio, video or document" accept=".pdf,.doc,.docx,.mp3,.m4a,.mp4,.3gp,.aac,.amr,.ogg,.opus" onChange={(event) => setFile(event.target.files?.[0] ?? null)} required />
+                  <input ref={fileInput} type="file" aria-label="Choose an image, audio, video or document" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.mp3,.m4a,.mp4,.3gp,.aac,.amr,.ogg,.opus" onChange={(event) => setFile(event.target.files?.[0] ?? null)} required />
                   <span className="patient-whatsapp-file-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M12 16V4m-4 4 4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
@@ -258,13 +263,13 @@ export function PatientWhatsAppChat({
                   </span>
                   <span className="patient-whatsapp-file-copy">
                     <strong>{file ? file.name : 'Choose a file'}</strong>
-                    <small>{file ? `${(file.size / 1024 / 1024).toFixed(2)} MB · Ready to send` : 'PDF, Word, audio or video'}</small>
+                    <small>{file ? `${(file.size / 1024 / 1024).toFixed(2)} MB · Ready to send` : 'JPG, PNG, PDF, Word, audio or video'}</small>
                   </span>
                   <span className="patient-whatsapp-file-action" aria-hidden="true">{file ? 'Change' : 'Browse'}</span>
                 </label>
               )}
               <div className="patient-whatsapp-send-row">
-                <span>{mode === 'text' ? `${body.length}/4096 · Enter to send, Shift+Enter for a new line` : mode === 'template' ? 'Use the exact name and language of a Meta-approved template.' : 'Audio and video: up to 16 MB. Documents: up to 20 MB.'}</span>
+                <span>{mode === 'text' ? `${body.length}/4096 · Enter to send, Shift+Enter for a new line` : mode === 'template' ? 'Use the exact name and language of a Meta-approved template.' : 'Images: up to 5 MB. Audio/video: up to 16 MB. Documents: up to 20 MB.'}</span>
                 <button className="primary-button" type="submit" disabled={sending || !phone || (mode === 'text' ? !body.trim() : mode === 'template' ? !templateName.trim() : !file)}>
                   {sending ? 'Sending…' : 'Send WhatsApp'}
                 </button>

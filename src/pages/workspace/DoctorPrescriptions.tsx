@@ -171,7 +171,7 @@ export function DoctorPrescriptionsScreen() {
         return (
           <div className="doctor-appts-actions">
             <button
-              className="row-action action-view"
+              className="row-action action-view doctor-prescriptions-open"
               type="button"
               title="Open prescription"
               aria-label="Open prescription"
