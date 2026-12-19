@@ -178,6 +178,7 @@ export function DoctorPrescriptionsScreen() {
               onClick={() => navigate(`/doctor/rx/${row.appointmentId}?from=prescriptions`)}
             >
               <ActionIcon name="prescription" />
+              <span>Open Rx</span>
             </button>
             {row.hasPayment && <PaymentLockInfo kind="appointment" number={row.appointmentNumber} iconOnly />}
             <select
