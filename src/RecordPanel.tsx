@@ -33,6 +33,7 @@ export type Field = {
   captionCode?: string
   captionValue?: number
   maxLength?: number
+  truncate?: boolean
 }
 
 type Pill = { text: string; tone?: 'green' | 'gold' | 'red' | 'blue' | 'user-active' | 'user-inactive' }
@@ -211,7 +212,14 @@ export function RecordPanel(config: RecordConfig) {
       header: fieldCaption(field),
       value: (row) => field.name === 'status' && config.pill ? config.pill(row).text : fieldValue(field, row),
       sortValue: field.type === 'date' || field.type === 'datetime' ? (row) => String(row[field.name] ?? '') : undefined,
-      render: field.name === 'status' && config.pill ? (row) => badge(row) : undefined,
+      render: field.name === 'status' && config.pill
+        ? (row) => badge(row)
+        : field.truncate
+          ? (row) => {
+            const value = fieldValue(field, row)
+            return <span className="record-cell-truncate" title={value}>{value}</span>
+          }
+          : undefined,
     }))
     : [
       { key: 'primary', header: config.panelTitle, value: (row) => config.primary(row, lookupRows) },

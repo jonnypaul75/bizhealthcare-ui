@@ -19,6 +19,7 @@
 .data-grid th button { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 .data-grid th button:focus-visible { border-radius: 3px; outline: 2px solid rgba(255, 255, 255, .9); outline-offset: 3px; }
 .sort-mark { display: inline-block; width: 1.1em; color: rgba(255, 255, 255, .78); text-align: center; }
+.record-cell-truncate { display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
 .data-grid tbody tr:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .data-grid td.actions { text-align: right; }
 .data-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--muted); font-size: 11px; }
