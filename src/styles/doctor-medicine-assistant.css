@@ -452,12 +452,28 @@
   right: 0;
   bottom: auto;
   left: auto;
-  width: min(390px, calc(100vw - 32px));
+  width: min(var(--voice-chat-widget-width, 390px), calc(100vw - 32px));
   height: min(720px, calc(100dvh - 120px));
   max-width: calc(100vw - 32px);
   max-height: calc(100dvh - 120px);
   transform: none;
   pointer-events: auto;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-width-toggle {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-width-toggle:focus-visible {
+  outline: 2px solid var(--voice-chat-accent, #991b1b);
+  outline-offset: 2px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .bizsuite-voice-chat-app-card {
+  transition: width .2s ease, background .2s, color .2s;
 }
 
 #bizsuite-voice-chat.doctor-medicine-assistant .bizsuite-voice-chat-footer-note > span:first-child {
@@ -472,6 +488,10 @@
 }
 
 @media (max-width: 540px) {
+  #bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-width-toggle {
+    display: none;
+  }
+
   #bizsuite-voice-chat.doctor-medicine-assistant .bizsuite-voice-chat-app-card {
     width: calc(100vw - 24px);
     height: min(620px, calc(100dvh - 120px));

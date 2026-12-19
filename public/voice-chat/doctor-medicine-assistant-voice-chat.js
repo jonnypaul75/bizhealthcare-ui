@@ -2487,9 +2487,54 @@
 
         const themeButton = $("themeButton");
         const headerActions = themeButton?.parentElement;
-        if (!themeButton || !headerActions) {
+        const card = $("chatCard");
+        if (!themeButton || !headerActions || !card) {
             throw new Error("The doctor assistant header controls are unavailable.");
         }
+
+        const widthButton = document.createElement("button");
+        widthButton.type = "button";
+        widthButton.className = "bizsuite-voice-chat-icon-button doctor-medicine-assistant-width-toggle";
+        widthButton.setAttribute("aria-pressed", "false");
+
+        const widthIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        widthIcon.setAttribute("viewBox", "0 0 24 24");
+        widthIcon.setAttribute("width", "16");
+        widthIcon.setAttribute("height", "16");
+        widthIcon.setAttribute("fill", "none");
+        widthIcon.setAttribute("stroke", "currentColor");
+        widthIcon.setAttribute("stroke-width", "1.8");
+        widthIcon.setAttribute("stroke-linecap", "round");
+        widthIcon.setAttribute("stroke-linejoin", "round");
+        widthIcon.setAttribute("aria-hidden", "true");
+
+        const widthIconPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        widthIcon.appendChild(widthIconPath);
+        widthButton.appendChild(widthIcon);
+
+        let isExpanded = false;
+        const updateWidthButton = () => {
+            const label = isExpanded ? "Make assistant narrower" : "Make assistant wider";
+            widthButton.title = label;
+            widthButton.setAttribute("aria-label", label);
+            widthButton.setAttribute("aria-pressed", String(isExpanded));
+            widthIconPath.setAttribute(
+                "d",
+                isExpanded
+                    ? "M3 5l7 7-7 7M21 5l-7 7 7 7"
+                    : "M8 5l-7 7 7 7M16 5l7 7-7 7"
+            );
+        };
+        updateWidthButton();
+
+        widthButton.addEventListener("click", () => {
+            isExpanded = !isExpanded;
+            root.style.setProperty(
+                "--voice-chat-widget-width",
+                `${isExpanded ? 600 : CONFIG.WIDGET.widgetWidth}px`
+            );
+            updateWidthButton();
+        });
 
         const clearButton = document.createElement("button");
         clearButton.type = "button";
@@ -2518,6 +2563,7 @@
             void clearDoctorConversation(clearButton);
         });
         headerActions.insertBefore(clearButton, themeButton);
+        headerActions.insertBefore(widthButton, themeButton);
     }
 
     function initializeDoctorAssistantPromptSuggestions() {
