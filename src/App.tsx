@@ -62,12 +62,14 @@ export default function App() {
         await verifyEmail({ tenantId, email, code: verificationCode })
       } else {
         const result = await register({ tenantId, email, password, firstName, lastName })
+        setShowPassword(false)
         setAwaitingEmailVerification(true)
         setVerificationCode('')
         setNotice(result.message)
         return
       }
       window.history.replaceState(null, '', appUrl(authMode === 'platform' ? '/platform' : '/'))
+      setShowPassword(false)
       setAuthenticated(true)
     } catch (authError) {
       setError(errorMessage(authError))
@@ -82,6 +84,7 @@ export default function App() {
       setEmail('superadmin')
       setPassword('')
     }
+    setShowPassword(false)
     setError('')
     setNotice('')
     setAwaitingEmailVerification(false)
@@ -113,6 +116,7 @@ export default function App() {
     setAuthMode(kind === 'platform' ? 'platform' : 'login')
     if (kind === 'platform') setEmail('superadmin')
     setPassword('')
+    setShowPassword(false)
     setError(message)
     setAuthenticated(false)
     setRestoring(false)
@@ -165,6 +169,7 @@ export default function App() {
   async function handleLogout() {
     setThemePersist(null)
     await logout()
+    setShowPassword(false)
     setAuthenticated(false)
   }
 
