@@ -1,9 +1,10 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { JsonRecord, createRecord, deleteRecord, listRecords, updateRecord } from './api'
 import { ActionIcon } from './components/ActionIcon'
 import { Combobox } from './components/Combobox'
 import { DataTable, type DataColumn } from './components/DataTable'
+import { Toast, type ToastTone } from './components/Toast'
 import { databaseTextMaxLength } from './databaseTextLimits'
 import { errorMessage, formatDay, formatWhen, nowInput, text, todayInput } from './format'
 import { lookupChoices, lookupDefault, lookupLabel } from './lookups'
@@ -43,6 +44,7 @@ export type RecordConfig = {
   emptyTitle: string
   emptyCopy: string
   action?: string
+  toastFeedback?: boolean
   canDelete?: boolean
   canEdit?: boolean
   fields?: Field[]
@@ -111,6 +113,8 @@ export function RecordPanel(config: RecordConfig) {
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
+  const toastId = useRef(0)
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string; row: JsonRecord } | null>(null)
   const [editing, setEditing] = useState<JsonRecord | null>(null)
   const [form, setForm] = useState<Record<string, string>>(() => blankForm(fields))
@@ -125,6 +129,7 @@ export function RecordPanel(config: RecordConfig) {
     setEditing(null)
     setForm(blankForm(fields))
     setNotice('')
+    setToast(null)
     setShowForm(true)
   }
 
@@ -132,12 +137,13 @@ export function RecordPanel(config: RecordConfig) {
     setEditing(row)
     setForm(formFromRow(fields, row))
     setNotice('')
+    setToast(null)
     setShowForm(true)
   }
 
   async function load(silent = false) {
     if (!silent) setLoading(true)
-    setError('')
+    reportError('')
     try {
       const sources = Object.entries(config.lookups ?? {})
       const [records, loaded] = await Promise.all([
@@ -151,7 +157,7 @@ export function RecordPanel(config: RecordConfig) {
       setLookupRows(Object.fromEntries(loaded))
     } catch (loadError) {
       if (!silent) setRows([])
-      setError(errorMessage(loadError))
+      reportError(errorMessage(loadError))
     } finally {
       if (!silent) setLoading(false)
     }
@@ -238,11 +244,29 @@ export function RecordPanel(config: RecordConfig) {
     setForm((current) => ({ ...current, [name]: value }))
   }
 
+  function reportError(message: string) {
+    if (!config.toastFeedback) {
+      setError(message)
+      return
+    }
+    setError('')
+    if (message) setToast({ id: ++toastId.current, message, tone: 'error' })
+  }
+
+  function reportNotice(message: string) {
+    if (!config.toastFeedback) {
+      setNotice(message)
+      return
+    }
+    setNotice('')
+    if (message) setToast({ id: ++toastId.current, message, tone: 'ok' })
+  }
+
   async function handleSave(event: FormEvent) {
     event.preventDefault()
     if (!config.payload) return
     setSaving(true)
-    setError('')
+    reportError('')
     try {
       const body = config.payload(form) as JsonRecord
       if (editing) {
@@ -258,25 +282,25 @@ export function RecordPanel(config: RecordConfig) {
         await updateRecord(`${config.endpoint}/${id}`, next)
         setRows((current) => current.map((row) => recordId(row, config.idKey) === id ? { ...row, ...next } : row))
         closeForm()
-        setNotice('Saved. The record is updated.')
+        reportNotice('Saved. The record is updated.')
         try {
           await config.onSaved?.({ ...editing, ...next }, 'updated')
         } catch (pdfError) {
-          setError(`The record was saved, but its invoice PDF could not be updated: ${errorMessage(pdfError)}`)
+          reportError(`The record was saved, but its invoice PDF could not be updated: ${errorMessage(pdfError)}`)
         }
       } else {
         const created = await createRecord<JsonRecord>(config.endpoint, body)
         setRows((current) => [created, ...current])
         closeForm()
-        setNotice('Saved. It is now in the table.')
+        reportNotice('Saved. It is now in the table.')
         try {
           await config.onSaved?.(created, 'created')
         } catch (pdfError) {
-          setError(`The record was saved, but its invoice PDF could not be generated: ${errorMessage(pdfError)}`)
+          reportError(`The record was saved, but its invoice PDF could not be generated: ${errorMessage(pdfError)}`)
         }
       }
     } catch (saveError) {
-      setError(errorMessage(saveError))
+      reportError(errorMessage(saveError))
     } finally {
       setSaving(false)
     }
@@ -289,14 +313,14 @@ export function RecordPanel(config: RecordConfig) {
     try {
       await deleteRecord(`${config.endpoint}/${target.id}`)
       setRows((current) => current.filter((row) => recordId(row, config.idKey) !== target.id))
-      setNotice(`${target.title} was removed.`)
+      reportNotice(`${target.title} was removed.`)
       try {
         await config.onDeleted?.(target.row)
       } catch (pdfError) {
-        setError(`The record was removed, but its invoice PDF could not be updated: ${errorMessage(pdfError)}`)
+        reportError(`The record was removed, but its invoice PDF could not be updated: ${errorMessage(pdfError)}`)
       }
     } catch (deleteError) {
-      setError(errorMessage(deleteError))
+      reportError(errorMessage(deleteError))
     }
   }
 
@@ -316,8 +340,9 @@ export function RecordPanel(config: RecordConfig) {
 
   return (
     <>
-      {error && <div className="alert error page-alert">{error}</div>}
-      {notice && <div className="alert success page-alert" role="status">{notice}</div>}
+      {config.toastFeedback && toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
+      {!config.toastFeedback && error && <div className="alert error page-alert">{error}</div>}
+      {!config.toastFeedback && notice && <div className="alert success page-alert" role="status">{notice}</div>}
       <section className="panel">
         <div className="panel-heading">
           <div>
@@ -330,7 +355,7 @@ export function RecordPanel(config: RecordConfig) {
           </div>
         </div>
         {config.summary?.(rows, loading)}
-        {error && rows.length === 0 && !loading ? <div className="empty-state"><h3>Could not load records</h3><p>Try again once the API is available.</p></div> : (
+        {error && rows.length === 0 && !loading && !config.toastFeedback ? <div className="empty-state"><h3>Could not load records</h3><p>Try again once the API is available.</p></div> : (
           <DataTable
             key={config.endpoint}
             rows={rows}

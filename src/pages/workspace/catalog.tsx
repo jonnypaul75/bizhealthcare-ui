@@ -198,6 +198,7 @@ export const screens: Screen[] = [
   }),
   screen('/doctors', 'Clinicians on the roster.', 'Keep qualification, fee, and registration with each doctor.', {
     endpoint: '/api/Doctors', idKey: 'doctorId', lookups: { department }, panelEyebrow: 'FACILITY', panelTitle: 'Doctors',
+    toastFeedback: true,
     preserveFieldsOnUpdate: ['specialty', 'userId'],
     searchKeys: ['name', 'qualification', 'registrationNumber'], emptyTitle: 'No doctors yet', emptyCopy: 'Add the clinicians who see patients.',
     fields: [
