@@ -334,6 +334,10 @@ export function DoctorAppointmentsScreen() {
       key: 'when',
       header: lookupText('appointment.page', 'col-when'),
       value: (row) => `${formatDate(row.startAt)} ${formatTimeRange(row.startAt, row.endAt)}`,
+      sortValue: (row) => {
+        const timestamp = new Date(String(row.startAt ?? '')).getTime()
+        return Number.isNaN(timestamp) ? '' : new Date(timestamp).toISOString()
+      },
       render: (row) => (
         <div className="appointment-date-time">
           <span className="appointment-weekday">{formatWeekday(row.startAt)}</span>
@@ -563,6 +567,7 @@ export function DoctorAppointmentsScreen() {
             rowKey={(row) => String(row.appointmentId)}
             loading={loading}
             initialSortKey="when"
+            initialSortDirection="desc"
             searchPlaceholder="Search appointments or appointment number..."
             emptyTitle={lookupText('appointment.page', 'empty-title')}
             emptyCopy={lookupText('appointment.page', 'empty-copy')}

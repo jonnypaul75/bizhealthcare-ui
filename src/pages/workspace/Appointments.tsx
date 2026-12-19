@@ -418,6 +418,10 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
       key: 'when',
       header: 'When',
       value: (row) => formatWhenRange(row.startAt, row.endAt),
+      sortValue: (row) => {
+        const timestamp = new Date(String(row.startAt ?? '')).getTime()
+        return Number.isNaN(timestamp) ? '' : new Date(timestamp).toISOString()
+      },
       render: (row) => (
         <div className="appointment-date-time">
           <span className="appointment-weekday">{showWeekday(row.startAt)}</span>
@@ -911,6 +915,8 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
             columns={columns}
             rowKey={(row) => text(row.appointmentId)}
             loading={loading}
+            initialSortKey="when"
+            initialSortDirection="desc"
             searchPlaceholder="Search appointments or appointment number..."
             emptyTitle="No appointments yet"
             emptyCopy="Book the first visit."
