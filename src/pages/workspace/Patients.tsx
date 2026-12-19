@@ -7,7 +7,7 @@ import { Combobox } from '../../components/Combobox'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { databaseTextMaxLength } from '../../databaseTextLimits'
 import { Toast, type ToastTone } from '../../components/Toast'
-import { dayValue, errorMessage, formatDay, text } from '../../format'
+import { dayValue, errorMessage, formatDateOfBirth, formatDay, text } from '../../format'
 import { lookupChoices, lookupDefault, lookupLabel, lookupStatusClass, lookupSuccess, lookupText } from '../../lookups'
 import { DoctorPatientProfile } from './DoctorPatientProfile'
 import { PatientWhatsAppChat } from './PatientWhatsAppChat'
@@ -205,7 +205,7 @@ export function PatientsScreen() {
     { key: 'number', header: 'Number', value: (row) => text(row.patientNumber, '') },
     { key: 'name', header: 'Patient', value: (row) => text(row.displayName, '') },
     { key: 'sex', header: 'Sex', value: (row) => lookupLabel('patient.sex', row.sex) },
-    { key: 'dob', header: 'Date of birth', value: (row) => row.dateOfBirth ? formatDay(row.dateOfBirth) : '' },
+    { key: 'dob', header: 'Date of birth', value: (row) => formatDateOfBirth(row.dateOfBirth) },
     { key: 'phone', header: 'Phone', value: (row) => text(row.phone, '') },
     { key: 'email', header: 'Email', value: (row) => text(row.email, '') },
     {

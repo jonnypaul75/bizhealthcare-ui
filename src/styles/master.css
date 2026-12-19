@@ -522,7 +522,7 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
 .action-button-icon { display: block; flex: none; width: 14px; height: 14px; }
 .action-button-icon-view,
 .action-button-icon-profile { color: var(--action-view); }
-.action-button-icon-whatsapp,
+.action-button-icon-whatsapp { color: #63e6be; }
 .action-button-icon-email { color: var(--action-send); }
 .action-button-icon-edit { color: var(--action-edit); }
 .action-button-icon-remove { color: var(--action-remove); }

@@ -58,6 +58,28 @@ export function formatDay(value: unknown) {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+export function ageFromBirthDate(value: unknown) {
+  const match = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null
+  if (!match) return null
+
+  const year = Number(match[1])
+  const month = Number(match[2]) - 1
+  const day = Number(match[3])
+  const birthDate = new Date(year, month, day)
+  if (birthDate.getFullYear() !== year || birthDate.getMonth() !== month || birthDate.getDate() !== day) return null
+
+  const today = new Date()
+  let age = today.getFullYear() - year
+  if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1
+  return age >= 0 ? age : null
+}
+
+export function formatDateOfBirth(value: unknown) {
+  if (value == null || value === '') return ''
+  const age = ageFromBirthDate(value)
+  return `${formatDay(value)}${age == null ? '' : ` (${age} years)`}`
+}
+
 export function formatWhen(value: unknown) {
   if (!value) return '—'
   const date = new Date(String(value))

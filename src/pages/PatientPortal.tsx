@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { API_URL } from '../api'
 import { LoadingIndicator } from '../components/LoadingIndicator'
-import { errorMessage } from '../format'
+import { errorMessage, formatDateOfBirth } from '../format'
 import '../styles/pages/patient-portal.css'
 import '../styles/pages/invoice-queue.css'
 
@@ -514,7 +514,7 @@ export function PatientPortal() {
                       <dl>
                         <div><dt>Full name</dt><dd>{records.patientName}</dd></div>
                         <div><dt>Gender</dt><dd>{patientSexLabel(records.sex)}</dd></div>
-                        <div><dt>Date of birth</dt><dd>{records.dateOfBirth ? formatDate(records.dateOfBirth) : records.approximateAgeYears ? `${records.approximateAgeYears} years` : 'Not specified'}</dd></div>
+                        <div><dt>Date of birth</dt><dd>{records.dateOfBirth ? formatDateOfBirth(records.dateOfBirth) : records.approximateAgeYears != null ? `${records.approximateAgeYears} years` : 'Not specified'}</dd></div>
                         <div><dt>Blood group</dt><dd>{records.bloodGroup || 'Not specified'}</dd></div>
                       </dl>
                     </div>

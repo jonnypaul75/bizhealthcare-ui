@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { JsonRecord, getAccessMe, listRecords, recordPatientViews } from '../../api'
-import { errorMessage, formatTimeRange, money, text } from '../../format'
+import { errorMessage, formatDateOfBirth, formatTimeRange, money, text } from '../../format'
 import { lookupLabel, lookupStatusTone, lookupText } from '../../lookups'
 import { useRoute } from '../../routing'
 import { PatientAppointmentPrescription } from './PatientAppointmentPrescription'
@@ -213,6 +213,7 @@ export function DoctorPatientProfile({ patientId, onClose }: { patientId: number
             <dl>
               <div><dt>{lookupText('patient.profile', 'field-full-name')}</dt><dd>{name}</dd></div>
               <div><dt>{lookupText('patient.profile', 'field-gender')}</dt><dd>{sexLabel || '—'}</dd></div>
+              <div><dt>Date of birth</dt><dd>{patient.dateOfBirth ? formatDateOfBirth(patient.dateOfBirth) : patient.approximateAgeYears != null ? `${patient.approximateAgeYears} years` : '—'}</dd></div>
             </dl>
           </div>
           <div className="doctor-profile-block">
