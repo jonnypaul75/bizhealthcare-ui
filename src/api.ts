@@ -319,6 +319,22 @@ export async function verifyEmail(input: Pick<LoginRequest, 'tenantId' | 'email'
   return response
 }
 
+export async function requestPasswordReset(input: Pick<LoginRequest, 'tenantId' | 'email'>) {
+  return request<RegisterResponse>('/api/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  }, false)
+}
+
+export async function resetPassword(
+  input: Pick<LoginRequest, 'tenantId' | 'email'> & { token: string; password: string },
+) {
+  return request<RegisterResponse>('/api/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  }, false)
+}
+
 export async function logout() {
   const refreshToken = localStorage.getItem(REFRESH_KEY)
   try {

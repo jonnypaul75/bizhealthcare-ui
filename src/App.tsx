@@ -1,5 +1,5 @@
 import { FormEvent, lazy, ReactNode, Suspense, useEffect, useState } from 'react'
-import { getSessionKind, getTheme, hasLiveAccessToken, hasStoredSession, login, logout, onSessionExpired, platformLogin, register, restoreSession, saveTheme, verifyEmail } from './api'
+import { clearSession, getSessionKind, getTheme, hasLiveAccessToken, hasStoredSession, login, logout, onSessionExpired, platformLogin, register, requestPasswordReset, resetPassword, restoreSession, saveTheme, verifyEmail } from './api'
 import { errorMessage } from './format'
 import { LoadingIndicator } from './components/LoadingIndicator'
 import { LookupGate } from './components/LookupGate'
@@ -10,7 +10,7 @@ const PlatformConsole = lazy(() => import('./PlatformConsole').then((module) => 
 const Workspace = lazy(() => import('./Workspace').then((module) => ({ default: module.Workspace })))
 const PatientPortal = lazy(() => import('./pages/PatientPortal').then((module) => ({ default: module.PatientPortal })))
 
-type AuthMode = 'login' | 'register' | 'platform'
+type AuthMode = 'login' | 'register' | 'platform' | 'forgot'
 
 const demoTenantId = 'D284ABF4-A523-4E48-9453-B170746BB375'
 const demoPassword = 'DemoPass123!'
@@ -32,14 +32,17 @@ const authLines = [
 
 export default function App() {
   const isPatientPortalRoute = getAppPathname().replace(/\/+$/, '') === '/patient-portal'
-  const [authenticated, setAuthenticated] = useState(() => !isPatientPortalRoute && hasLiveAccessToken())
-  const [restoring, setRestoring] = useState(() => !isPatientPortalRoute && hasStoredSession() && !hasLiveAccessToken())
-  const [authMode, setAuthMode] = useState<AuthMode>('login')
+  const resetLinkParams = new URLSearchParams(window.location.hash.slice(1))
+  const hasPasswordResetLink = resetLinkParams.has('resetToken')
+  const [authenticated, setAuthenticated] = useState(() => !isPatientPortalRoute && !hasPasswordResetLink && hasLiveAccessToken())
+  const [restoring, setRestoring] = useState(() => !isPatientPortalRoute && !hasPasswordResetLink && hasStoredSession() && !hasLiveAccessToken())
+  const [authMode, setAuthMode] = useState<AuthMode>(hasPasswordResetLink ? 'forgot' : 'login')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [tenantId, setTenantId] = useState('')
-  const [email, setEmail] = useState('')
+  const [tenantId, setTenantId] = useState(hasPasswordResetLink ? resetLinkParams.get('tenantId') ?? '' : '')
+  const [email, setEmail] = useState(hasPasswordResetLink ? resetLinkParams.get('email') ?? '' : '')
   const [password, setPassword] = useState('')
+  const [resetToken, setResetToken] = useState(hasPasswordResetLink ? resetLinkParams.get('resetToken') ?? '' : '')
   const [showPassword, setShowPassword] = useState(false)
   const [slide, setSlide] = useState(0)
   const [firstName, setFirstName] = useState('')
@@ -54,7 +57,18 @@ export default function App() {
     setError('')
 
     try {
-      if (authMode === 'platform') {
+      if (authMode === 'forgot' && !resetToken) {
+        const result = await requestPasswordReset({ tenantId, email })
+        setNotice(result.message)
+        return
+      } else if (authMode === 'forgot') {
+        const result = await resetPassword({ tenantId, email, token: resetToken, password })
+        setPassword('')
+        setResetToken('')
+        setAuthMode('login')
+        setNotice(result.message)
+        return
+      } else if (authMode === 'platform') {
         await platformLogin({ email, password })
       } else if (authMode === 'login') {
         await login({ tenantId, email, password })
@@ -89,6 +103,8 @@ export default function App() {
     setNotice('')
     setAwaitingEmailVerification(false)
     setVerificationCode('')
+    if (mode !== 'forgot') setResetToken('')
+    if (mode === 'forgot') setPassword('')
   }
 
   async function resendVerificationCode() {
@@ -105,6 +121,12 @@ export default function App() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (!hasPasswordResetLink) return
+    clearSession()
+    window.history.replaceState(null, '', appUrl('/'))
+  }, [])
 
   useEffect(() => {
     if (authenticated || restoring) return
@@ -175,6 +197,8 @@ export default function App() {
 
   const heading = authMode === 'platform'
     ? 'Sign in as platform admin'
+    : authMode === 'forgot'
+      ? resetToken ? 'Choose a new password' : 'Reset your password'
     : authMode === 'login'
       ? 'Sign in to your workspace'
       : awaitingEmailVerification
@@ -182,6 +206,10 @@ export default function App() {
         : 'Create your workspace account'
   const copy = authMode === 'platform'
     ? 'Use your platform staff email and password. No tenant ID is required.'
+    : authMode === 'forgot'
+      ? resetToken
+        ? 'Choose a new password to finish resetting your account.'
+        : 'Enter your clinic tenant ID and account email. We will email a secure reset link if the account matches.'
     : authMode === 'login'
       ? 'Enter your credentials to continue.'
       : awaitingEmailVerification
@@ -212,7 +240,7 @@ export default function App() {
             <div className="mobile-brand"><div className="brand-mark">B</div><span>BIZSUITE Health-Care</span></div>
             <AuthSlides slide={slide} mobile />
             <div className="auth-heading">
-              <p className="eyebrow">{authMode === 'platform' ? 'PLATFORM' : 'WELCOME BACK'}</p>
+              <p className="eyebrow">{authMode === 'platform' ? 'PLATFORM' : authMode === 'forgot' ? 'PASSWORD RESET' : 'WELCOME BACK'}</p>
               <h2>{heading}</h2>
               <p>{copy}</p>
             </div>
@@ -225,19 +253,23 @@ export default function App() {
                 <label>Last name<input value={lastName} maxLength={100} onChange={(event) => setLastName(event.target.value)} required /></label>
               </div>
             )}
-            {authMode !== 'platform' && !awaitingEmailVerification && <label>Tenant ID<input value={tenantId} maxLength={36} onChange={(event) => setTenantId(event.target.value)} placeholder="00000000-0000-0000-0000-000000000000" required /></label>}
+            {authMode !== 'platform' && !awaitingEmailVerification && <label>Tenant ID<input value={tenantId} readOnly={Boolean(resetToken)} maxLength={36} onChange={(event) => setTenantId(event.target.value)} placeholder="00000000-0000-0000-0000-000000000000" required /></label>}
             {authMode === 'register' && awaitingEmailVerification ? (
               <>
                 <p className="form-note">Enter the 6-digit verification code sent to {email}.</p>
                 <label>Verification code<input type="text" value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
               </>
+            ) : authMode === 'forgot' && resetToken ? (
+              <p className="form-note">This secure reset link expires in 30 minutes and can only be used once.</p>
             ) : (
+              <label>{authMode === 'platform' ? 'Email or username' : 'Email address'}<input type={authMode === 'platform' ? 'text' : 'email'} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={authMode === 'platform' ? 'superadmin' : 'you@clinic.com'} autoComplete={authMode === 'platform' ? 'username' : 'email'} maxLength={256} required /></label>
+            )}
+            {authMode !== 'forgot' || resetToken ? (
               <>
-                <label>{authMode === 'platform' ? 'Email or username' : 'Email address'}<input type={authMode === 'platform' ? 'text' : 'email'} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={authMode === 'platform' ? 'superadmin' : 'you@clinic.com'} autoComplete={authMode === 'platform' ? 'username' : 'email'} maxLength={256} required /></label>
                 <label>
-                  Password
+                  {authMode === 'forgot' ? 'New password' : 'Password'}
                   <span className="password-wrap">
-                    <input type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={authMode === 'register' ? 'At least 8 characters' : 'Enter your password'} minLength={authMode === 'register' ? 8 : undefined} autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} required />
+                    <input type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={authMode === 'register' || authMode === 'forgot' ? 'At least 8 characters' : 'Enter your password'} minLength={authMode === 'register' || authMode === 'forgot' ? 8 : undefined} maxLength={authMode === 'forgot' ? 128 : undefined} autoComplete={authMode === 'register' || authMode === 'forgot' ? 'new-password' : 'current-password'} required />
                     <button className="password-toggle" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>
                       {showPassword ? (
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -255,11 +287,21 @@ export default function App() {
                     </button>
                   </span>
                 </label>
+                {authMode === 'login' && (
+                  <div className="auth-forgot-link">
+                    <button type="button" onClick={() => switchMode('forgot')}>Forgot password?</button>
+                  </div>
+                )}
               </>
+            ) : null}
+            {authMode === 'forgot' && resetToken && (
+              <label>Email address<input value={email} readOnly maxLength={256} required /></label>
             )}
-            <button className="primary-button full-width" disabled={loading}>{loading ? <LoadingIndicator label="Signing in" compact /> : <>{awaitingEmailVerification ? 'Verify email' : authMode === 'register' ? 'Create account' : 'Sign in'}<span>→</span></>}</button>
+            <button className="primary-button full-width" disabled={loading}>{loading ? <LoadingIndicator label="Submitting" compact /> : <>{authMode === 'forgot' ? resetToken ? 'Reset password' : 'Email reset link' : awaitingEmailVerification ? 'Verify email' : authMode === 'register' ? 'Create account' : 'Sign in'}<span>→</span></>}</button>
             {authMode === 'platform' ? (
               <p className="auth-switch">Clinic workspace? <button type="button" onClick={() => switchMode('login')}>Sign in</button></p>
+            ) : authMode === 'forgot' ? (
+              <p className="auth-switch"><button type="button" onClick={() => switchMode('login')}>Back to sign in</button></p>
             ) : awaitingEmailVerification ? (
               <p className="auth-switch">
                 <button type="button" disabled={loading} onClick={resendVerificationCode}>Resend code</button>
