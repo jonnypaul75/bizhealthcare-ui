@@ -34,6 +34,7 @@ export type Field = {
   captionValue?: number
   maxLength?: number
   truncate?: boolean
+  showInTable?: boolean
 }
 
 type Pill = { text: string; tone?: 'green' | 'gold' | 'red' | 'blue' | 'user-active' | 'user-inactive' }
@@ -207,7 +208,7 @@ export function RecordPanel(config: RecordConfig) {
     return <span className={mark.tone ? `pill ${mark.tone}` : 'pill'}>{mark.text}</span>
   }
 
-  const listed = fields.filter((field) => field.type !== 'textarea')
+  const listed = fields.filter((field) => field.type !== 'textarea' && field.showInTable !== false)
   const columns: DataColumn<JsonRecord>[] = listed.length > 0
     ? listed.map((field) => ({
       key: field.name,

@@ -210,7 +210,7 @@ export const screens: Screen[] = [
       { type: 'tel', name: 'phone', label: 'Phone (10 digits)', required: true, maxLength: 10, pattern: '[0-9]{10}', title: 'Enter a 10-digit mobile number.' },
       { type: 'email', name: 'email', label: 'Email', required: true, truncate: true },
       { type: 'number', name: 'consultationFee', label: 'Fee', required: true, step: '0.01', defaultValue: '0' },
-      { type: 'checkbox', name: 'isActive', label: 'Active', captionCode: 'record.state', captionValue: 1, defaultValue: 'true' },
+      { type: 'checkbox', name: 'isActive', label: 'Active', captionCode: 'record.state', captionValue: 1, defaultValue: 'true', showInTable: false },
     ],
     payload: (form) => ({
       name: form.name, departmentId: idOrNull(form.departmentId),
