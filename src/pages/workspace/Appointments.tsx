@@ -221,6 +221,7 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
   const [branches, setBranches] = useState<JsonRecord[]>([])
   const [consultations, setConsultations] = useState<JsonRecord[]>([])
   const [doctors, setDoctors] = useState<JsonRecord[]>([])
+  const [doctorOptionsLoading, setDoctorOptionsLoading] = useState(false)
   const [view, setView] = useState<'book' | 'follow'>('book')
   const [followWhen, setFollowWhen] = useState<'today' | 'upcoming' | 'overdue' | 'all'>('upcoming')
   const [followStatus, setFollowStatus] = useState('all')
@@ -291,6 +292,18 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
       setError(errorMessage(loadError))
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function refreshDoctorOptions() {
+    setDoctorOptionsLoading(true)
+    try {
+      const doctorRows = await listRecords('/api/Doctors')
+      setDoctors(doctorRows.filter((row) => row.isDeleted !== true))
+    } catch (loadError) {
+      setError(`Could not refresh the doctor list: ${errorMessage(loadError)}`)
+    } finally {
+      setDoctorOptionsLoading(false)
     }
   }
 
@@ -482,6 +495,7 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
     setGeneratingNumber(false)
     setToast(null)
     setError('')
+    void refreshDoctorOptions()
     setEditing(row)
     setDraft({
       appointmentNumber: text(row.appointmentNumber, ''),
@@ -644,6 +658,7 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
     setFindingSlot(false)
     setToast(null)
     setError('')
+    void refreshDoctorOptions()
     setEditing(null)
     const defaultBranch = branches.find((branch) => branch.isActive !== false && branch.isMainBranch === true)
       ?? branches.find((branch) => branch.isActive !== false)
@@ -1048,7 +1063,9 @@ export function AppointmentsScreen({ adminDoctorMode = false }: { adminDoctorMod
                             value={draft.doctorId}
                             allowClear
                             placeholder="No doctor assigned"
-                            options={doctors.filter((doctor) => doctor.isActive !== false).map((doctor) => ({ value: text(doctor.doctorId), label: text(doctor.name, 'Doctor') }))}
+                            options={doctorOptionsLoading ? [] : doctors.filter((doctor) => doctor.isActive !== false).map((doctor) => ({ value: text(doctor.doctorId), label: text(doctor.name, 'Doctor') }))}
+                            loading={doctorOptionsLoading}
+                            emptyMessage="No active doctors found."
                             onChange={handleDoctorChange}
                           />
                         </label>
