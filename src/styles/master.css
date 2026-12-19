@@ -1699,13 +1699,13 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   gap: 6px;
 }
 .doctor-prescriptions-table .doctor-appts-actions .doctor-prescriptions-open {
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
   flex: 0 0 auto;
   padding: 0;
   border-color: #2563eb;
-  border-radius: 11px;
+  border-radius: 9px;
   color: #fff;
   background: #2563eb;
   box-shadow: 0 3px 9px color-mix(in srgb, #2563eb 28%, transparent);
@@ -1718,8 +1718,8 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   background: #1d4ed8;
 }
 .doctor-prescriptions-open .action-button-icon {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
 }
 .doctor-prescriptions-table .doctor-appts-status {
   width: auto;
