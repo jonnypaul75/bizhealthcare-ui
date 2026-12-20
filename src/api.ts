@@ -524,6 +524,7 @@ export type AppointmentPrescriptionData = {
   consultationFeeOverride?: boolean
   privateNotes: string
   audioFiles?: Partial<Record<ConsultationAudioField, string>>
+  prescriptionFiles?: Record<string, string>
 }
 
 export type ConsultationAudioField =

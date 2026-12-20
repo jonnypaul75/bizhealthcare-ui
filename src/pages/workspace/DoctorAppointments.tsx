@@ -414,7 +414,7 @@ export function DoctorAppointmentsScreen() {
               className="primary-button doctor-appts-consult"
               title={consultLabel}
               aria-label={`${consultLabel} for ${patientName(patients, row.patientId)}`}
-              onClick={() => navigate(`/doctor/rx/${id}`)}
+              onClick={() => navigate(`/doctor/rx/${id}/prescription-voice`)}
             >
               <ConsultationIcon />
             </button>

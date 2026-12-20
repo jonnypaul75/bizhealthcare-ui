@@ -150,7 +150,7 @@
   outline-offset: 2px;
 }
 .voice-prescription-demo-field-actions .voice-dictation-control.is-listening {
-  animation: voice-demo-pulse 1.4s ease-out infinite;
+  animation: prescription-voice-pulse 1.4s ease-out infinite;
 }
 .voice-prescription-demo-fields textarea {
   width: 100%;
@@ -213,7 +213,7 @@
   font-size: 10px;
   text-align: center;
 }
-@keyframes voice-demo-pulse {
+@keyframes prescription-voice-pulse {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); }
   100% { box-shadow: 0 0 0 13px color-mix(in srgb, var(--accent) 0%, transparent); }
 }

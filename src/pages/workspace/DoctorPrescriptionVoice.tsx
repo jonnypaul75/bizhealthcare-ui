@@ -5,27 +5,34 @@ import {
   getDoctorPrescriptionPreview,
   getDoctorPrescriptionSignature,
   getDoctorPrescriptionTemplate,
+  hasPrescriptionRows,
   getRecordById,
   getTenantFeatureAccess,
+  saveAppointmentPrescription,
   type AppointmentPrescriptionRecord,
   type DoctorPrescriptionLetterhead,
   type DoctorPrescriptionPreview,
   type JsonRecord,
+  type PrescriptionLabTestData,
+  type PrescriptionMedicationData,
   type PrescriptionTemplate,
   type TenantFeatureAccess,
 } from '../../api'
+import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
 import {
   PrescriptionDocument,
   PrescriptionPdfDownloadButton,
   type PrescriptionDocumentData,
 } from '../../components/PrescriptionPdf'
 import { DoctorMedicineAssistantWidget } from '../../components/DoctorMedicineAssistantWidget'
+import { Toast, type ToastTone } from '../../components/Toast'
+import type { VitalsValues } from '../../components/VoiceDictationVitals'
 import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
 import { errorMessage, formatTimeRange, text } from '../../format'
 import { lookupKind, lookupLabel, lookupStatusClass } from '../../lookups'
 import { useRoute } from '../../routing'
 import { GeminiSocketDictation } from '../../voice/GeminiSocketDictation'
-import '../../styles/pages/doctor-prescription-voice-demo.css'
+import '../../styles/pages/doctor-prescription-voice.css'
 
 type DraftField = 'chiefComplaint' | 'prescription' | 'diagnosis' | 'medicine' | 'labTest' | 'followUp'
 type Draft = Record<DraftField, string>
@@ -122,6 +129,56 @@ function emptyDraft(): Draft {
   }
 }
 
+function emptyVitals(): VitalsValues {
+  return {
+    'Blood Pressure': '',
+    Pulse: '',
+    Temperature: '',
+    Weight: '',
+    Height: '',
+    'SpO₂': '',
+    'Respiratory Rate': '',
+  }
+}
+
+function serializeMedicineLines(medications: PrescriptionMedicationData[]) {
+  return medications.map((item) => item.medication.trim()).filter(Boolean).join('\n')
+}
+
+function serializeLabTestLines(labTests: PrescriptionLabTestData[]) {
+  return labTests.map((item) => item.testId.trim() || item.notes.trim()).filter(Boolean).join('\n')
+}
+
+function medicationsFromLines(value: string, existing: PrescriptionMedicationData[]) {
+  const unused = [...existing]
+  let nextId = Math.max(0, ...existing.map((item) => item.id)) + 1
+  return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+    const matchIndex = unused.findIndex((item) => item.medication.trim().toLocaleLowerCase() === line.toLocaleLowerCase())
+    if (matchIndex >= 0) return unused.splice(matchIndex, 1)[0]
+    return {
+      id: nextId++,
+      medication: line,
+      dosage: '',
+      frequency: '',
+      duration: '',
+      route: '',
+      instructions: '',
+    }
+  })
+}
+
+function labTestsFromLines(value: string, existing: PrescriptionLabTestData[]) {
+  const unused = [...existing]
+  let nextId = Math.max(0, ...existing.map((item) => item.id)) + 1
+  return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+    const matchIndex = unused.findIndex((item) =>
+      (item.testId.trim() || item.notes.trim()).toLocaleLowerCase() === line.toLocaleLowerCase(),
+    )
+    if (matchIndex >= 0) return unused.splice(matchIndex, 1)[0]
+    return { id: nextId++, testId: line, priority: '', notes: '' }
+  })
+}
+
 export function DoctorPrescriptionVoiceScreen({
   appointmentId = DEFAULT_VOICE_APPOINTMENT_ID,
 }: {
@@ -132,6 +189,9 @@ export function DoctorPrescriptionVoiceScreen({
   const [patient, setPatient] = useState<JsonRecord>()
   const [doctor, setDoctor] = useState<JsonRecord>()
   const [savedPrescription, setSavedPrescription] = useState<AppointmentPrescriptionRecord | null>(null)
+  const [vitals, setVitals] = useState<VitalsValues>(emptyVitals)
+  const [savingAction, setSavingAction] = useState<'draft' | 'complete' | null>(null)
+  const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
   const [doctorPrescriptionPreview, setDoctorPrescriptionPreview] = useState<DoctorPrescriptionPreview | null>(null)
   const [letterhead, setLetterhead] = useState<DoctorPrescriptionLetterhead | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
@@ -145,6 +205,7 @@ export function DoctorPrescriptionVoiceScreen({
   const [pdfError, setPdfError] = useState('')
   const [pdfSettingsLoading, setPdfSettingsLoading] = useState(true)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const draftBaselineRef = useRef<Draft>(emptyDraft())
   const [activeField, setActiveField] = useState<DraftField>('chiefComplaint')
   const [interimTranscript, setInterimTranscript] = useState('')
   const [listening, setListening] = useState(false)
@@ -158,6 +219,12 @@ export function DoctorPrescriptionVoiceScreen({
   const transcriptionFieldRef = useRef<DraftField | null>(null)
   const currentTurnTranscriptRef = useRef('')
   const dictationLanguageRef = useRef('en-US')
+  const appointmentCompleted = lookupKind('appointment.status', appointment?.status) === 'done'
+  const paymentLocked = appointment?.hasPayment === true
+
+  function showToast(message: string, tone: ToastTone = 'ok') {
+    setToast({ id: Date.now(), message, tone })
+  }
 
   useEffect(() => {
     const dictation = new GeminiSocketDictation({
@@ -203,7 +270,10 @@ export function DoctorPrescriptionVoiceScreen({
     setPatient(undefined)
     setDoctor(undefined)
     setSavedPrescription(null)
-    setDraft(emptyDraft())
+    setVitals(emptyVitals())
+    const initialDraft = emptyDraft()
+    draftBaselineRef.current = initialDraft
+    setDraft(initialDraft)
     setActiveField('chiefComplaint')
     dictationRef.current?.cancel()
     transcriptionFieldRef.current = null
@@ -241,6 +311,18 @@ export function DoctorPrescriptionVoiceScreen({
         setPatient(patientRecord?.isDeleted === true ? undefined : patientRecord ?? undefined)
         setDoctor(doctorRecord?.isDeleted === true ? undefined : doctorRecord ?? undefined)
         setSavedPrescription(prescriptionRecord)
+        const data = prescriptionRecord?.data
+        const loadedDraft: Draft = {
+          chiefComplaint: prescriptionRecord?.chiefComplaint ?? text(foundAppointment.reason, ''),
+          prescription: data?.prescriptionNotes ?? '',
+          diagnosis: data?.diagnosis ?? '',
+          medicine: serializeMedicineLines(data?.medications ?? []),
+          labTest: serializeLabTestLines(data?.labTests ?? []),
+          followUp: data?.followUpNotes ?? '',
+        }
+        draftBaselineRef.current = loadedDraft
+        setDraft(loadedDraft)
+        setVitals({ ...emptyVitals(), ...(data?.vitals ?? {}) })
       } catch (cause: unknown) {
         if (active) setLoadError(errorMessage(cause))
       } finally {
@@ -307,7 +389,8 @@ export function DoctorPrescriptionVoiceScreen({
   }
 
   async function startListening(targetField: DraftField) {
-    if (startingField || listening || stoppingField || (pausedField && pausedField !== targetField)) return
+    if (loading || savingAction !== null || paymentLocked || appointmentCompleted
+      || startingField || listening || stoppingField || (pausedField && pausedField !== targetField)) return
 
     if (pausedField !== targetField) {
       currentTurnTranscriptRef.current = ''
@@ -366,6 +449,7 @@ export function DoctorPrescriptionVoiceScreen({
     transcriptionFieldRef.current = null
     currentTurnTranscriptRef.current = ''
     setDraft(emptyDraft())
+    setVitals(emptyVitals())
     setListening(false)
     setStartingField(null)
     setListeningField(null)
@@ -391,6 +475,10 @@ export function DoctorPrescriptionVoiceScreen({
   }
 
   function copyAssistantResponseToPrescription(response: string) {
+    if (paymentLocked || appointmentCompleted) {
+      showToast('This prescription cannot be updated.', 'error')
+      return false
+    }
     const value = response.trim()
     if (!value) return false
     setDraft((current) => ({
@@ -406,6 +494,79 @@ export function DoctorPrescriptionVoiceScreen({
     setActiveField(field)
   }
 
+  async function saveConsultation(action: 'draft' | 'complete') {
+    if (savingAction !== null || loading || !appointment) return
+    if (paymentLocked) {
+      showToast('This prescription cannot be updated because payment is complete.', 'error')
+      return
+    }
+    if (appointmentCompleted) {
+      showToast('This appointment is already completed.', 'error')
+      return
+    }
+    if (startingField || listening || stoppingField || pausedField) {
+      showToast('Stop dictation before saving the consultation.', 'error')
+      return
+    }
+
+    const currentData = savedPrescription?.data
+    const existingMedications = currentData?.medications ?? []
+    const existingLabTests = currentData?.labTests ?? []
+    const medications = draft.medicine === draftBaselineRef.current.medicine
+      ? existingMedications
+      : medicationsFromLines(draft.medicine, existingMedications)
+    const labTests = draft.labTest === draftBaselineRef.current.labTest
+      ? existingLabTests
+      : labTestsFromLines(draft.labTest, existingLabTests)
+    if (action === 'complete' && !hasPrescriptionRows({ medications, labTests })) {
+      showToast('Add at least one medication or lab test before completing this appointment.', 'error')
+      return
+    }
+
+    setSavingAction(action)
+    setToast(null)
+    try {
+      const saved = await saveAppointmentPrescription(appointmentId, {
+        status: action === 'draft' ? 1 : 3,
+        chiefComplaint: draft.chiefComplaint,
+        followUpDate: savedPrescription?.followUpDate ?? null,
+        data: {
+          vitals,
+          prescriptionNotes: draft.prescription,
+          diagnosis: draft.diagnosis,
+          medications,
+          labTests,
+          advice: currentData?.advice ?? '',
+          followUpNotes: draft.followUp,
+          consultationFee: currentData?.consultationFee ?? '',
+          consultationFeeOverride: currentData?.consultationFeeOverride ?? false,
+          privateNotes: currentData?.privateNotes ?? '',
+          audioFiles: currentData?.audioFiles,
+          prescriptionFiles: currentData?.prescriptionFiles,
+        },
+      })
+      setSavedPrescription(saved)
+      draftBaselineRef.current = { ...draft }
+      if (action === 'draft') {
+        showToast('Draft saved.')
+        return
+      }
+
+      setAppointment((current) => current ? { ...current, status: 4 } : current)
+      try {
+        await generateAndSaveInvoicePdfForAppointment(appointmentId, true)
+      } catch (pdfError) {
+        showToast(`Appointment completed, but its invoice PDF could not be saved: ${errorMessage(pdfError)}`, 'error')
+        return
+      }
+      navigate('/appointments?completed=1')
+    } catch (cause: unknown) {
+      showToast(errorMessage(cause), 'error')
+    } finally {
+      setSavingAction(null)
+    }
+  }
+
   const liveDraft = { ...draft }
   if (interimTranscript && transcriptionFieldRef.current) {
     const field = transcriptionFieldRef.current
@@ -417,7 +578,6 @@ export function DoctorPrescriptionVoiceScreen({
   const patientAge = patientAgeAtAppointment(patient, appointment?.startAt)
   const appointmentNumber = text(appointment?.appointmentNumber, `Appointment #${appointmentId}`)
   const appointmentType = lookupLabel('appointment.type', appointment?.appointmentType) || text(appointment?.appointmentType)
-  const appointmentCompleted = lookupKind('appointment.status', appointment?.status) === 'done'
   const doctorName = text(doctor?.name, '—')
   const clinicName = letterhead?.clinicName.trim() || ''
   const clinicAddress = [
@@ -444,7 +604,6 @@ export function DoctorPrescriptionVoiceScreen({
     doctorPrescriptionPreview?.specialty,
     doctorPrescriptionPreview?.qualification,
   ].filter(Boolean).join(' · ')
-  const vitalValues = savedPrescription?.data?.vitals
   const medicineLines = liveDraft.medicine.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
   const labTestLines = liveDraft.labTest.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
   const prescriptionDocumentData: PrescriptionDocumentData = {
@@ -464,8 +623,8 @@ export function DoctorPrescriptionVoiceScreen({
     patientGender: sex || '—',
     prescriptionDate: appointmentDate(appointment?.startAt),
     vitals: {
-      bloodPressure: text(vitalValues?.['Blood Pressure'], ''),
-      pulse: text(vitalValues?.Pulse, ''),
+      bloodPressure: text(vitals['Blood Pressure'], ''),
+      pulse: text(vitals.Pulse, ''),
     },
     chiefComplaint: liveDraft.chiefComplaint,
     diagnosis: liveDraft.diagnosis,
@@ -479,12 +638,12 @@ export function DoctorPrescriptionVoiceScreen({
   return (
     <div className="doctor-prescription voice-prescription-demo">
       <header className="doctor-prescription-toolbar voice-prescription-demo-toolbar">
-        <button type="button" className="secondary-button" onClick={() => navigate('/doctor/rx')}>
-          Back to prescriptions
+        <button type="button" className="secondary-button" onClick={() => navigate('/appointments')}>
+          Back to appointments
         </button>
         <div className="doctor-prescription-heading">
           <strong>Voice prescription</strong>
-          <span>{appointmentNumber} · Draft only</span>
+          <span>{appointmentNumber}</span>
         </div>
         <div className="doctor-prescription-toolbar-actions voice-prescription-demo-toolbar-actions">
           <PrescriptionPdfDownloadButton
@@ -507,11 +666,54 @@ export function DoctorPrescriptionVoiceScreen({
             </span>
           )}
           <DoctorMedicineAssistantWidget onCopyToPrescription={copyAssistantResponseToPrescription} />
-          <button type="button" className="secondary-button" onClick={clearDraft}>Clear draft</button>
+          {!appointmentCompleted && (
+            <>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void saveConsultation('draft')}
+                disabled={loading || savingAction !== null || paymentLocked || Boolean(startingField || listening || stoppingField || pausedField)}
+              >
+                {savingAction === 'draft' ? 'Saving draft…' : 'Save Draft'}
+              </button>
+              <button
+                type="button"
+                className="primary-button doctor-prescription-complete"
+                onClick={() => void saveConsultation('complete')}
+                disabled={loading || savingAction !== null || paymentLocked || Boolean(startingField || listening || stoppingField || pausedField)}
+              >
+                {savingAction === 'complete' ? 'Completing…' : 'Complete'}
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={clearDraft}
+            disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
+          >
+            Clear draft
+          </button>
         </div>
       </header>
 
       {loadError && <div className="alert error page-alert" role="alert">{loadError}</div>}
+      {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
+      {paymentLocked && (
+        <div className="doctor-prescription-payment-notice" role="status" aria-live="polite">
+          <span className="doctor-prescription-payment-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 10V7a5 5 0 0 1 10 0v3" />
+              <rect x="4" y="10" width="16" height="11" rx="2" />
+              <path d="m9 15 2 2 4-4" />
+            </svg>
+          </span>
+          <span className="doctor-prescription-payment-copy">
+            <strong>Payment completed</strong>
+            <span>Payment has already been made. This appointment and prescription cannot be updated.</span>
+          </span>
+        </div>
+      )}
       {previewError && <div className="alert error page-alert" role="alert">Prescription appearance could not be loaded: {previewError}</div>}
       {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
       {pdfError && <div className="alert error page-alert" role="alert">{pdfError}</div>}
@@ -545,7 +747,14 @@ export function DoctorPrescriptionVoiceScreen({
           {VITAL_LABELS.map((label) => (
             <label key={label}>
               <span>{label}</span>
-              <strong>{text(savedPrescription?.data?.vitals?.[label])}</strong>
+              <input
+                aria-label={label}
+                type={label === 'Blood Pressure' ? 'text' : 'number'}
+                step={label === 'Blood Pressure' ? undefined : 'any'}
+                value={vitals[label] ?? ''}
+                onChange={(event) => setVitals((current) => ({ ...current, [label]: event.target.value }))}
+                disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
+              />
             </label>
           ))}
         </div>
@@ -587,7 +796,7 @@ export function DoctorPrescriptionVoiceScreen({
                         type="button"
                         className={`voice-dictation-control${listening && listeningField === key ? ' is-listening' : ''}`}
                         onClick={() => void startListening(key)}
-                        disabled={startingField !== null || listening || stoppingField !== null || pausedField !== null}
+                        disabled={loading || startingField !== null || listening || stoppingField !== null || pausedField !== null || savingAction !== null || paymentLocked || appointmentCompleted}
                         title="Start Gemini dictation"
                         aria-label={`Start Gemini dictation for ${label}`}
                       >
@@ -599,7 +808,7 @@ export function DoctorPrescriptionVoiceScreen({
                         type="button"
                         className={`voice-dictation-control is-pause${pausedField === key ? ' is-resume' : ''}`}
                         onClick={pausedField === key ? () => resumeFieldListening(key) : () => pauseFieldListening(key)}
-                        disabled={startingField !== null || stoppingField !== null || !(listening && listeningField === key) && pausedField !== key}
+                        disabled={startingField !== null || stoppingField !== null || !(listening && listeningField === key) && pausedField !== key || savingAction !== null || paymentLocked || appointmentCompleted}
                         title={pausedField === key ? 'Resume' : 'Pause'}
                         aria-label={`${pausedField === key ? 'Resume' : 'Pause'} Gemini dictation for ${label}`}
                       >
@@ -611,7 +820,7 @@ export function DoctorPrescriptionVoiceScreen({
                         type="button"
                         className="voice-dictation-control is-stop"
                         onClick={() => stopFieldListening(key)}
-                        disabled={stoppingField === key || !(listening && listeningField === key) && pausedField !== key}
+                        disabled={stoppingField === key || !(listening && listeningField === key) && pausedField !== key || savingAction !== null || paymentLocked || appointmentCompleted}
                         title="Stop"
                         aria-label={`Stop Gemini dictation for ${label}`}
                       >
@@ -627,6 +836,7 @@ export function DoctorPrescriptionVoiceScreen({
                       }}
                       title={`Clear ${label}`}
                       aria-label={`Clear ${label}`}
+                      disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
                     >
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
@@ -641,6 +851,7 @@ export function DoctorPrescriptionVoiceScreen({
                   onFocus={() => selectField(key)}
                   onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
                   placeholder={label}
+                  disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
                 />
               </div>
             ))}
@@ -661,7 +872,7 @@ export function DoctorPrescriptionVoiceScreen({
             </div>
           </header>
           <PrescriptionDocument ref={pdfDocumentRef} data={prescriptionDocumentData} />
-          <p className="voice-prescription-demo-preview-note">Demo only. Changes are not saved to the appointment.</p>
+          <p className="voice-prescription-demo-preview-note">Save the draft to keep these changes on the appointment.</p>
         </aside>
       </div>
     </div>
