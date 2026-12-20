@@ -66,6 +66,24 @@ function appendDictationText(current: string, transcript: string) {
   return `${base}${separator}${formatted.replace(/^[ \t]+/, '')}`
 }
 
+function transcriptAfterBaseline(transcript: string, baseline: string) {
+  if (!baseline) return transcript
+  if (transcript.toLocaleLowerCase().startsWith(baseline.toLocaleLowerCase())) {
+    return transcript.slice(baseline.length)
+  }
+
+  const baselineWords = baseline.split(/\s+/)
+  const transcriptWords = transcript.split(/\s+/)
+  const maximumOverlap = Math.min(baselineWords.length, transcriptWords.length)
+  for (let overlap = maximumOverlap; overlap > 0; overlap -= 1) {
+    const baselineTail = baselineWords.slice(-overlap).join(' ').toLocaleLowerCase()
+    const transcriptHead = transcriptWords.slice(0, overlap).join(' ').toLocaleLowerCase()
+    if (baselineTail === transcriptHead) return transcriptWords.slice(overlap).join(' ')
+  }
+
+  return transcript
+}
+
 function mergeTranscript(current: string, next: string) {
   const previous = current.trim()
   const incoming = next.trim()
@@ -230,6 +248,7 @@ export function DoctorPrescriptionVoiceScreen({
   const dictationRef = useRef<GeminiSocketDictation | null>(null)
   const transcriptionFieldRef = useRef<DraftField | null>(null)
   const currentTurnTranscriptRef = useRef('')
+  const absorbedTranscriptRef = useRef('')
   const dictationLanguageRef = useRef('en-US')
   const appointmentCompleted = lookupKind('appointment.status', appointment?.status) === 'done'
   const paymentLocked = appointment?.hasPayment === true
@@ -411,7 +430,10 @@ export function DoctorPrescriptionVoiceScreen({
 
   function commitInterimTranscript() {
     const field = transcriptionFieldRef.current
-    const transcript = currentTurnTranscriptRef.current.trim()
+    const transcript = transcriptAfterBaseline(
+      currentTurnTranscriptRef.current,
+      absorbedTranscriptRef.current,
+    ).trim()
     if (field && transcript) {
       setDraft((current) => ({
         ...current,
@@ -419,7 +441,15 @@ export function DoctorPrescriptionVoiceScreen({
       }))
     }
     currentTurnTranscriptRef.current = ''
+    absorbedTranscriptRef.current = ''
     setInterimTranscript('')
+  }
+
+  function updateDraftField(field: DraftField, value: string) {
+    setDraft((current) => ({ ...current, [field]: value }))
+    if (transcriptionFieldRef.current === field) {
+      absorbedTranscriptRef.current = interimTranscript
+    }
   }
 
   async function startListening(targetField: DraftField) {
@@ -428,6 +458,7 @@ export function DoctorPrescriptionVoiceScreen({
 
     if (pausedField !== targetField) {
       currentTurnTranscriptRef.current = ''
+      absorbedTranscriptRef.current = ''
       setInterimTranscript('')
     }
     selectField(targetField)
@@ -444,6 +475,7 @@ export function DoctorPrescriptionVoiceScreen({
     } catch (cause: unknown) {
       if (transcriptionFieldRef.current === targetField) {
         currentTurnTranscriptRef.current = ''
+        absorbedTranscriptRef.current = ''
         setInterimTranscript('')
         transcriptionFieldRef.current = null
         setListening(false)
@@ -482,6 +514,7 @@ export function DoctorPrescriptionVoiceScreen({
     dictationRef.current?.cancel()
     transcriptionFieldRef.current = null
     currentTurnTranscriptRef.current = ''
+    absorbedTranscriptRef.current = ''
     setDraft(emptyDraft())
     setVitals(emptyVitals())
     setListening(false)
@@ -498,6 +531,7 @@ export function DoctorPrescriptionVoiceScreen({
       dictationRef.current?.cancel()
       transcriptionFieldRef.current = null
       currentTurnTranscriptRef.current = ''
+      absorbedTranscriptRef.current = ''
       setListening(false)
       setStartingField(null)
       setListeningField(null)
@@ -604,7 +638,11 @@ export function DoctorPrescriptionVoiceScreen({
   const liveDraft = { ...draft }
   if (interimTranscript && transcriptionFieldRef.current) {
     const field = transcriptionFieldRef.current
-    liveDraft[field] = appendDictationText(draft[field], interimTranscript)
+    const pendingTranscript = transcriptAfterBaseline(
+      interimTranscript,
+      absorbedTranscriptRef.current,
+    )
+    liveDraft[field] = appendDictationText(draft[field], pendingTranscript)
   }
   const patientNumber = text(patient?.patientNumber, '')
   const patientPhone = text(patient?.phone, '')
@@ -873,7 +911,7 @@ export function DoctorPrescriptionVoiceScreen({
                   rows={rows}
                   value={liveDraft[key]}
                   onFocus={() => selectField(key)}
-                  onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
+                  onChange={(event) => updateDraftField(key, event.target.value)}
                   placeholder={label}
                   disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
                 />
