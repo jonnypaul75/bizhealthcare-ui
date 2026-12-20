@@ -93,7 +93,7 @@
   gap: 0;
   margin-top: 2px;
 }
-.voice-prescription-demo-fields label {
+.voice-prescription-demo-field {
   display: grid;
   min-width: 0;
   gap: 6px;
@@ -101,16 +101,39 @@
   padding: 12px 0;
   transition: background-color .15s ease, box-shadow .15s ease, padding .15s ease;
 }
-.voice-prescription-demo-fields label.is-active {
+.voice-prescription-demo-field.is-active {
   padding-left: 10px;
   background: color-mix(in srgb, var(--accent) 4%, transparent);
   box-shadow: inset 3px 0 0 var(--accent);
 }
-.voice-prescription-demo-fields label > span {
+.voice-prescription-demo-field-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.voice-prescription-demo-field-heading label {
   color: var(--ink);
   font-size: 12px;
   font-weight: 700;
 }
+.voice-prescription-demo-clear {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--muted);
+  background: var(--surface);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.voice-prescription-demo-clear:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.voice-prescription-demo-clear:disabled { cursor: not-allowed; opacity: .55; }
 .voice-prescription-demo-fields textarea {
   width: 100%;
   min-width: 0;
