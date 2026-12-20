@@ -17,7 +17,7 @@ const RolesScreen = lazy(() => import('./Roles').then((module) => ({ default: mo
 const DoctorTodayScreen = lazy(() => import('./DoctorPages').then((module) => ({ default: module.DoctorTodayScreen })))
 const DoctorScheduleSetupScreen = lazy(() => import('./DoctorScheduleSetup').then((module) => ({ default: module.DoctorScheduleSetupScreen })))
 const DoctorPrescriptionScreen = lazy(() => import('./DoctorPrescription').then((module) => ({ default: module.DoctorPrescriptionScreen })))
-const DoctorPrescriptionVoiceDemoScreen = lazy(() => import('./DoctorPrescriptionVoiceDemo').then((module) => ({ default: module.DoctorPrescriptionVoiceDemoScreen })))
+const DoctorPrescriptionVoiceScreen = lazy(() => import('./DoctorPrescriptionVoice').then((module) => ({ default: module.DoctorPrescriptionVoiceScreen })))
 const DoctorPrescriptionSettingsScreen = lazy(() => import('./DoctorPrescriptionSettings').then((module) => ({ default: module.DoctorPrescriptionSettingsScreen })))
 const DoctorAttendanceScreen = lazy(() => import('./DoctorAttendance').then((module) => ({ default: module.DoctorAttendanceScreen })))
 const DoctorPrescriptionsScreen = lazy(() => import('./DoctorPrescriptions').then((module) => ({ default: module.DoctorPrescriptionsScreen })))
@@ -93,9 +93,9 @@ export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly =
   const voiceDemoMatch = path.match(/^\/doctor\/rx\/(\d+)\/voice-demo$/)
   if (voiceDemoMatch) {
     const appointmentId = Number(voiceDemoMatch[1])
-    return <SuspendedPage><DoctorPrescriptionVoiceDemoScreen key={appointmentId} appointmentId={appointmentId} /></SuspendedPage>
+    return <SuspendedPage><DoctorPrescriptionVoiceScreen key={appointmentId} appointmentId={appointmentId} /></SuspendedPage>
   }
-  if (path === '/doctor/rx/voice-demo') return <SuspendedPage><DoctorPrescriptionVoiceDemoScreen /></SuspendedPage>
+  if (path === '/doctor/rx/voice-demo') return <SuspendedPage><DoctorPrescriptionVoiceScreen /></SuspendedPage>
   const prescriptionMatch = path.match(/^\/doctor\/rx\/(\d+)$/)
   if (prescriptionMatch) {
     return (

@@ -24,34 +24,13 @@ import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '
 import { errorMessage, formatTimeRange, text } from '../../format'
 import { lookupKind, lookupLabel, lookupStatusClass } from '../../lookups'
 import { useRoute } from '../../routing'
+import { GeminiSocketDictation } from '../../voice/GeminiSocketDictation'
 import '../../styles/pages/doctor-prescription-voice-demo.css'
 
-type SpeechResult = { isFinal: boolean; 0: { transcript: string } }
-type SpeechEvent = { resultIndex: number; results: ArrayLike<SpeechResult> }
-type SpeechErrorEvent = { error: string }
-type SpeechRecognitionLike = {
-  lang: string
-  continuous: boolean
-  interimResults: boolean
-  onstart: (() => void) | null
-  onresult: ((event: SpeechEvent) => void) | null
-  onerror: ((event: SpeechErrorEvent) => void) | null
-  onend: (() => void) | null
-  start: () => void
-  stop: () => void
-  abort: () => void
-}
-type SpeechRecognitionConstructor = new () => SpeechRecognitionLike
 type DraftField = 'chiefComplaint' | 'prescription' | 'diagnosis' | 'medicine' | 'labTest' | 'followUp'
 type Draft = Record<DraftField, string>
-type VoiceCommand =
-  | { type: 'select'; field: DraftField }
-  | { type: 'write'; field: DraftField; text: string }
-  | { type: 'clear'; field: DraftField }
-  | { type: 'clearAll' }
-  | { type: 'dictate'; text: string }
 
-const DEFAULT_DEMO_APPOINTMENT_ID = 50
+const DEFAULT_VOICE_APPOINTMENT_ID = 50
 const VITAL_LABELS = ['Blood Pressure', 'Pulse', 'Temperature', 'Weight', 'Height', 'SpO₂', 'Respiratory Rate'] as const
 const DRAFT_FIELDS: Array<{ key: DraftField; label: string; rows: number }> = [
   { key: 'chiefComplaint', label: 'Chief complaint', rows: 3 },
@@ -61,127 +40,11 @@ const DRAFT_FIELDS: Array<{ key: DraftField; label: string; rows: number }> = [
   { key: 'labTest', label: 'Lab test', rows: 3 },
   { key: 'followUp', label: 'Follow-up', rows: 2 },
 ]
-const FIELD_ALIASES: Array<{ field: DraftField; alias: string }> = [
-  { field: 'chiefComplaint', alias: 'chief complaint' },
-  { field: 'chiefComplaint', alias: 'complaint' },
-  { field: 'prescription', alias: 'prescription notes' },
-  { field: 'prescription', alias: 'prescription' },
-  { field: 'diagnosis', alias: 'diagnosis' },
-  { field: 'medicine', alias: 'medications' },
-  { field: 'medicine', alias: 'medication' },
-  { field: 'medicine', alias: 'medicines' },
-  { field: 'medicine', alias: 'medicine' },
-  { field: 'medicine', alias: 'drugs' },
-  { field: 'medicine', alias: 'drug' },
-  { field: 'labTest', alias: 'lab tests' },
-  { field: 'labTest', alias: 'lab test' },
-  { field: 'labTest', alias: 'labs' },
-  { field: 'followUp', alias: 'follow up' },
-  { field: 'followUp', alias: 'follow-up' },
-  { field: 'followUp', alias: 'followup' },
-]
-FIELD_ALIASES.sort((left, right) => right.alias.length - left.alias.length)
-
-function speechConstructor(): SpeechRecognitionConstructor | undefined {
-  const speechWindow = window as Window & {
-    SpeechRecognition?: SpeechRecognitionConstructor
-    webkitSpeechRecognition?: SpeechRecognitionConstructor
-  }
-  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition
-}
 
 function appendText(current: string, next: string) {
   const value = next.trim()
   if (!value) return current
   return current.trim() ? `${current.trim()} ${value}` : value
-}
-
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-function fieldTarget(value: string) {
-  const source = value.trim().replace(/[.!?]+$/, '').replace(/^(?:the|my)\s+/i, '')
-  for (const { field, alias } of FIELD_ALIASES) {
-    const matcher = new RegExp(`^${escapeRegExp(alias)}(?=$|[\\s,.:;-])`, 'i')
-    const match = matcher.exec(source)
-    if (!match) continue
-
-    let remainder = source.slice(match[0].length).trim()
-    let previous = ''
-    while (previous !== remainder) {
-      previous = remainder
-      remainder = remainder
-        .replace(/^(?:box|field|section|text|contents?|entry)\b\s*/i, '')
-        .replace(/^[,.:;-]+\s*/, '')
-        .trim()
-    }
-    remainder = remainder
-      .replace(/^(?:(?:and|then)\s+)?(?:please\s+)?(?:write|put|add|enter|type|dictate)\s+/i, '')
-      .trim()
-    if (/^(?:please|now|there|here|okay|ok)$/i.test(remainder)) remainder = ''
-    return { field, remainder }
-  }
-  return null
-}
-
-function interpretVoiceCommand(spoken: string, activeField: DraftField): VoiceCommand | null {
-  const commandText = spoken.trim().replace(/[.!?]+$/, '').trim()
-  if (!commandText) return null
-
-  if (/^(?:please\s+)?(?:clear|remove|erase|delete)\s+(?:all(?:\s+(?:fields|boxes|text))?|everything|the whole draft|the entire draft)$/i.test(commandText)
-    || /^(?:reset|clear)\s+(?:the\s+)?draft$/i.test(commandText)) {
-    return { type: 'clearAll' }
-  }
-
-  const clearActiveMatch = commandText.match(/^(?:please\s+)?(?:clear|remove|erase|delete)\s+(?:(?:the|my)\s+)?(?:current|active|this)(?:\s+(?:box|field|text|entry))?$/i)
-  if (clearActiveMatch) return { type: 'clear', field: activeField }
-
-  const clearMatch = commandText.match(/^(?:please\s+)?(?:clear|remove|erase|delete)\s+(.+)$/i)
-  if (clearMatch) {
-    const fromField = clearMatch[1].match(/^(?:the\s+)?(?:text|contents?|entry)\s+(?:in|from|inside|of)\s+(.+)$/i)?.[1]
-    const target = fieldTarget(fromField ?? clearMatch[1])
-    if (target && !target.remainder) return { type: 'clear', field: target.field }
-  }
-
-  const writeMatch = commandText.match(/^(?:please\s+)?(?:write|put|add|enter|type|dictate)\s+(?:(?:this|it|that)\s+)?(?:(?:in|into|to)\s+)?(?:(?:the|my)\s+)?(.+)$/i)
-  if (writeMatch) {
-    const target = fieldTarget(writeMatch[1])
-    if (target) {
-      return target.remainder
-        ? { type: 'write', field: target.field, text: target.remainder }
-        : { type: 'select', field: target.field }
-    }
-  }
-
-  const selectMatch = commandText.match(/^(?:please\s+)?(?:switch|change|select|focus|open|go|move|use)\s+(?:(?:to|into|in|on)\s+)?(?:(?:the|my)\s+)?(.+)$/i)
-  if (selectMatch) {
-    const target = fieldTarget(selectMatch[1])
-    if (target && !target.remainder) return { type: 'select', field: target.field }
-  }
-
-  const directTarget = fieldTarget(commandText)
-  if (directTarget && !directTarget.remainder && /\b(?:box|field|section)\b/i.test(commandText)) {
-    return { type: 'select', field: directTarget.field }
-  }
-
-  return { type: 'dictate', text: spoken.trim() }
-}
-
-function isVoiceCommandInProgress(spoken: string) {
-  return /^(?:(?:please|now|okay|ok|um+|uh+)\s+)*(?:write|put|add|enter|type|dictate|switch|change|select|focus|open|go|move|use|clear|remove|erase|delete|reset)\b/i
-    .test(spoken.trim())
-}
-
-function isIncompleteFieldCommand(spoken: string) {
-  const command = spoken.trim().replace(/[.!?]+$/, '').trim()
-  const match = command.match(/^(?:please\s+)?(?:write|put|add|enter|type|dictate)\s+(?:(?:this|it|that)\s+)?(?:(?:in|into|to|on)(?:\s+|$))?(?:(?:the|my)\s+)?(.*)$/i)
-  if (!match) return false
-  const targetText = match[1].trim()
-  if (!targetText) return true
-  if (fieldTarget(targetText)) return false
-  const prefix = targetText.replace(/\s+(?:box|field|section)$/i, '').toLowerCase()
-  return FIELD_ALIASES.some(({ alias }) => alias.startsWith(prefix))
 }
 
 function patientName(patient: JsonRecord | undefined, patientId: unknown) {
@@ -235,8 +98,8 @@ function emptyDraft(): Draft {
   }
 }
 
-export function DoctorPrescriptionVoiceDemoScreen({
-  appointmentId = DEFAULT_DEMO_APPOINTMENT_ID,
+export function DoctorPrescriptionVoiceScreen({
+  appointmentId = DEFAULT_VOICE_APPOINTMENT_ID,
 }: {
   appointmentId?: number
 }) {
@@ -260,19 +123,51 @@ export function DoctorPrescriptionVoiceDemoScreen({
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [activeField, setActiveField] = useState<DraftField>('chiefComplaint')
   const [interimTranscript, setInterimTranscript] = useState('')
-  const [interimField, setInterimField] = useState<DraftField | null>(null)
   const [listening, setListening] = useState(false)
+  const [startingField, setStartingField] = useState<DraftField | null>(null)
   const [listeningField, setListeningField] = useState<DraftField | null>(null)
   const [pausedField, setPausedField] = useState<DraftField | null>(null)
-  const [pauseRequestedField, setPauseRequestedField] = useState<DraftField | null>(null)
+  const [stoppingField, setStoppingField] = useState<DraftField | null>(null)
   const [speechError, setSpeechError] = useState('')
-  const [commandFeedback, setCommandFeedback] = useState('')
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const pdfDocumentRef = useRef<HTMLElement>(null)
-  const activeFieldRef = useRef<DraftField>('chiefComplaint')
-  const pendingCommandRef = useRef('')
-  const pauseRequestedRef = useRef<DraftField | null>(null)
-  const recognitionAvailable = Boolean(speechConstructor())
+  const dictationRef = useRef<GeminiSocketDictation | null>(null)
+  const transcriptionFieldRef = useRef<DraftField | null>(null)
+  const interimTranscriptRef = useRef('')
+
+  useEffect(() => {
+    const dictation = new GeminiSocketDictation({
+      onTranscript: (transcript) => {
+        if (!transcriptionFieldRef.current) return
+        interimTranscriptRef.current = transcript.trim()
+        setInterimTranscript(interimTranscriptRef.current)
+      },
+      onTurnComplete: commitInterimTranscript,
+      onStopped: () => {
+        commitInterimTranscript()
+        transcriptionFieldRef.current = null
+        setListening(false)
+        setListeningField(null)
+        setPausedField(null)
+        setStartingField(null)
+        setStoppingField(null)
+      },
+      onError: (cause) => {
+        commitInterimTranscript()
+        transcriptionFieldRef.current = null
+        setListening(false)
+        setListeningField(null)
+        setPausedField(null)
+        setStartingField(null)
+        setStoppingField(null)
+        setSpeechError(errorMessage(cause))
+      },
+    })
+    dictationRef.current = dictation
+    return () => {
+      dictation.cancel()
+      dictationRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -284,17 +179,15 @@ export function DoctorPrescriptionVoiceDemoScreen({
     setSavedPrescription(null)
     setDraft(emptyDraft())
     setActiveField('chiefComplaint')
-    activeFieldRef.current = 'chiefComplaint'
-    pendingCommandRef.current = ''
-    pauseRequestedRef.current = null
-    recognitionRef.current?.abort()
-    recognitionRef.current = null
+    dictationRef.current?.cancel()
+    transcriptionFieldRef.current = null
+    interimTranscriptRef.current = ''
     setListening(false)
+    setStartingField(null)
     setListeningField(null)
     setPausedField(null)
-    setPauseRequestedField(null)
+    setStoppingField(null)
     setInterimTranscript('')
-    setInterimField(null)
 
     async function loadAppointment() {
       try {
@@ -371,225 +264,97 @@ export function DoctorPrescriptionVoiceDemoScreen({
     return () => { active = false }
   }, [])
 
-  useEffect(() => () => {
-    recognitionRef.current?.abort()
-    recognitionRef.current = null
-  }, [])
-
   function fieldLabel(field: DraftField) {
     return DRAFT_FIELDS.find((item) => item.key === field)?.label ?? field
   }
 
-  function handleRecognizedText(spoken: string) {
-    const pending = pendingCommandRef.current
-    const combined = pending ? appendText(pending, spoken) : spoken.trim()
-    if (isIncompleteFieldCommand(combined)) {
-      pendingCommandRef.current = combined
-      return
-    }
-
-    pendingCommandRef.current = ''
-    const command = interpretVoiceCommand(
-      pending && !isIncompleteFieldCommand(spoken) && interpretVoiceCommand(combined, activeFieldRef.current)?.type === 'dictate'
-        ? spoken
-        : combined,
-      activeFieldRef.current,
-    )
-    if (!command) return
-
-    if (command.type === 'select') {
-      selectField(command.field)
-      setCommandFeedback(`Selected ${fieldLabel(command.field)}.`)
-      return
-    }
-
-    if (command.type === 'write') {
-      selectField(command.field)
+  function commitInterimTranscript() {
+    const field = transcriptionFieldRef.current
+    const transcript = interimTranscriptRef.current.trim()
+    if (field && transcript) {
       setDraft((current) => ({
         ...current,
-        [command.field]: appendText(current[command.field], command.text),
+        [field]: appendText(current[field], transcript),
       }))
-      return
     }
-
-    if (command.type === 'clear') {
-      selectField(command.field)
-      setDraft((current) => ({ ...current, [command.field]: '' }))
-      setCommandFeedback(`Cleared ${fieldLabel(command.field)}.`)
-      return
-    }
-
-    if (command.type === 'clearAll') {
-      setDraft(emptyDraft())
-      setCommandFeedback('Cleared all draft fields.')
-      return
-    }
-
-    const targetField = activeFieldRef.current
-    setDraft((current) => ({
-      ...current,
-      [targetField]: appendText(current[targetField], command.text),
-    }))
-    setCommandFeedback('')
+    interimTranscriptRef.current = ''
+    setInterimTranscript('')
   }
 
-  function startListening(targetField?: DraftField) {
-    if (recognitionRef.current) return
-    const Constructor = speechConstructor()
-    if (!Constructor) {
-      setSpeechError('Voice recognition is not available in this browser.')
-      return
-    }
+  async function startListening(targetField: DraftField) {
+    if (startingField || listening || stoppingField || (pausedField && pausedField !== targetField)) return
 
-    if (targetField) selectField(targetField)
+    selectField(targetField)
     setSpeechError('')
-    pauseRequestedRef.current = null
-    setPauseRequestedField(null)
-    setPausedField(null)
-    setListeningField(targetField ?? null)
-    const recognition = new Constructor()
-    recognition.lang = 'en-IN'
-    recognition.continuous = true
-    recognition.interimResults = true
-    recognition.onstart = () => setListening(true)
-    recognition.onresult = (event) => {
-      let finalText = ''
-      let interimText = ''
-      for (let index = event.resultIndex; index < event.results.length; index += 1) {
-        const result = event.results[index]
-        if (result.isFinal) finalText += result[0].transcript
-        else interimText += result[0].transcript
-      }
-      if (finalText.trim()) {
-        if (targetField) {
-          setDraft((current) => ({
-            ...current,
-            [targetField]: appendText(current[targetField], finalText),
-          }))
-        } else {
-          handleRecognizedText(finalText)
-        }
-      }
-      setInterimTranscript(interimText.trim())
-      setInterimField(targetField ?? activeFieldRef.current)
-    }
-    recognition.onerror = (event) => {
-      setListening(false)
-      if (event.error === 'aborted') return
-      pauseRequestedRef.current = null
-      setPauseRequestedField(null)
-      setSpeechError(event.error === 'not-allowed' || event.error === 'service-not-allowed'
-        ? 'Allow microphone access in your browser and try again.'
-        : 'Speech recognition stopped. Please try again.')
-    }
-    recognition.onend = () => {
-      if (recognitionRef.current !== recognition) return
-      recognitionRef.current = null
-      setListening(false)
-      setInterimTranscript('')
-      setInterimField(null)
-      pendingCommandRef.current = ''
-      const paused = targetField !== undefined && pauseRequestedRef.current === targetField
-      pauseRequestedRef.current = null
-      setPauseRequestedField(null)
-      if (paused) {
-        setPausedField(targetField)
-        setListeningField(targetField)
-      } else {
-        setPausedField(null)
-        setListeningField(null)
-      }
-    }
-    recognitionRef.current = recognition
-
+    setStartingField(targetField)
+    transcriptionFieldRef.current = targetField
     try {
-      recognition.start()
-    } catch {
-      recognitionRef.current = null
-      setListening(false)
-      setListeningField(null)
-      setSpeechError('Voice recognition could not start. Please try again.')
+      if (!dictationRef.current) throw new Error('Gemini dictation is not ready. Please try again.')
+      await dictationRef.current.start()
+      if (transcriptionFieldRef.current !== targetField) return
+      setListening(true)
+      setListeningField(targetField)
+      setPausedField(null)
+    } catch (cause: unknown) {
+      if (transcriptionFieldRef.current === targetField) {
+        transcriptionFieldRef.current = null
+        setListening(false)
+        setListeningField(null)
+        setPausedField(null)
+        setSpeechError(errorMessage(cause))
+      }
+    } finally {
+      setStartingField((current) => current === targetField ? null : current)
     }
   }
 
   function pauseFieldListening(field: DraftField) {
-    if (!listening || listeningField !== field || pauseRequestedRef.current) return
-    pauseRequestedRef.current = field
-    setPauseRequestedField(field)
-    try {
-      recognitionRef.current?.stop()
-    } catch {
-      pauseRequestedRef.current = null
-      setPauseRequestedField(null)
-      setSpeechError('Speech recognition could not be paused. Please try again.')
-    }
+    if (!listening || listeningField !== field) return
+    dictationRef.current?.pause()
+    setListening(false)
+    setListeningField(null)
+    setPausedField(field)
   }
 
   function resumeFieldListening(field: DraftField) {
-    if (pausedField !== field || recognitionRef.current) return
-    startListening(field)
+    if (pausedField !== field) return
+    void startListening(field)
   }
 
   function stopFieldListening(field: DraftField) {
-    if (pausedField === field) {
-      setPausedField(null)
-      setListeningField(null)
-      setInterimTranscript('')
-      setInterimField(null)
-      return
-    }
-    if (!listening || listeningField !== field) return
-    pauseRequestedRef.current = null
-    setPauseRequestedField(null)
-    try {
-      recognitionRef.current?.stop()
-    } catch {
-      setSpeechError('Speech recognition could not be stopped. Please try again.')
-    }
-  }
-
-  function stopListening() {
-    pauseRequestedRef.current = null
-    setPauseRequestedField(null)
-    setPausedField(null)
-    try {
-      recognitionRef.current?.stop()
-    } catch {
-      setSpeechError('Speech recognition could not be stopped. Please try again.')
-    }
-  }
-
-  function clearDraft() {
-    pauseRequestedRef.current = null
-    recognitionRef.current?.abort()
-    recognitionRef.current = null
-    pendingCommandRef.current = ''
+    if (!(listening && listeningField === field) && pausedField !== field) return
+    setStoppingField(field)
     setListening(false)
     setListeningField(null)
     setPausedField(null)
-    setPauseRequestedField(null)
-    setInterimTranscript('')
-    setInterimField(null)
+    dictationRef.current?.stop()
+  }
+
+  function clearDraft() {
+    dictationRef.current?.cancel()
+    transcriptionFieldRef.current = null
+    interimTranscriptRef.current = ''
     setDraft(emptyDraft())
+    setListening(false)
+    setStartingField(null)
+    setListeningField(null)
+    setPausedField(null)
+    setStoppingField(null)
+    setInterimTranscript('')
     setSpeechError('')
-    setCommandFeedback('')
   }
 
   function clearDraftField(field: DraftField) {
-    if (listening && (listeningField === field || (listeningField === null && activeFieldRef.current === field))) {
-      pauseRequestedRef.current = null
-      recognitionRef.current?.abort()
-      recognitionRef.current = null
-      pendingCommandRef.current = ''
+    if (transcriptionFieldRef.current === field) {
+      dictationRef.current?.cancel()
+      transcriptionFieldRef.current = null
+      interimTranscriptRef.current = ''
       setListening(false)
+      setStartingField(null)
       setListeningField(null)
       setPausedField(null)
-      setPauseRequestedField(null)
+      setStoppingField(null)
       setInterimTranscript('')
-      setInterimField(null)
-    } else if (pausedField === field) {
-      setPausedField(null)
-      setListeningField(null)
     }
     setDraft((current) => ({ ...current, [field]: '' }))
   }
@@ -607,21 +372,13 @@ export function DoctorPrescriptionVoiceDemoScreen({
   }
 
   function selectField(field: DraftField) {
-    activeFieldRef.current = field
     setActiveField(field)
-    setInterimTranscript('')
-    setInterimField(null)
-    setCommandFeedback('')
   }
 
-  const isFieldDictation = listeningField !== null
-  const visibleInterim = !isFieldDictation && (pendingCommandRef.current || isVoiceCommandInProgress(interimTranscript))
-    ? ''
-    : interimTranscript
   const liveDraft = { ...draft }
-  if (visibleInterim) {
-    const interimTarget = interimField ?? activeField
-    liveDraft[interimTarget] = appendText(draft[interimTarget], visibleInterim)
+  if (interimTranscript && transcriptionFieldRef.current) {
+    const field = transcriptionFieldRef.current
+    liveDraft[field] = appendText(draft[field], interimTranscript)
   }
   const patientNumber = text(patient?.patientNumber, '')
   const patientPhone = text(patient?.phone, '')
@@ -695,8 +452,8 @@ export function DoctorPrescriptionVoiceDemoScreen({
           Back to prescriptions
         </button>
         <div className="doctor-prescription-heading">
-          <strong>Voice prescription demo</strong>
-          <span>{appointmentNumber} · Demo draft only</span>
+          <strong>Voice prescription</strong>
+          <span>{appointmentNumber} · Draft only</span>
         </div>
         <div className="doctor-prescription-toolbar-actions voice-prescription-demo-toolbar-actions">
           <PrescriptionPdfDownloadButton
@@ -713,18 +470,6 @@ export function DoctorPrescriptionVoiceDemoScreen({
             </span>
           )}
           <DoctorMedicineAssistantWidget onCopyToPrescription={copyAssistantResponseToPrescription} />
-          <button
-            type="button"
-            className={`voice-prescription-demo-mic${listening ? ' is-listening' : ''}`}
-            onClick={listening ? stopListening : () => startListening()}
-            disabled={!recognitionAvailable || pausedField !== null}
-            aria-label={listening ? 'Stop listening' : 'Start listening'}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="9" y="2" width="6" height="12" rx="3" />
-              <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" />
-            </svg>
-          </button>
           <button type="button" className="secondary-button" onClick={clearDraft}>Clear draft</button>
         </div>
       </header>
@@ -774,18 +519,21 @@ export function DoctorPrescriptionVoiceDemoScreen({
           <div className="voice-prescription-demo-editor-heading">
             <div>
               <h2>Prescription details</h2>
-              <span>Use each field’s mic for direct dictation or the toolbar mic for voice commands.</span>
+              <span>Use each field’s mic to dictate directly into its textbox.</span>
             </div>
           </div>
           <p className="voice-prescription-demo-listening-status" role="status">
             {listening
               ? `Listening for ${fieldLabel(listeningField ?? activeField).toLowerCase()}...`
-              : pausedField
-                ? `Paused for ${fieldLabel(pausedField).toLowerCase()}`
-                : recognitionAvailable ? 'Ready to listen' : 'Voice recognition unavailable'}
+              : startingField
+                ? `Connecting to Gemini for ${fieldLabel(startingField).toLowerCase()}...`
+                : stoppingField
+                  ? `Finishing ${fieldLabel(stoppingField).toLowerCase()} transcription...`
+                  : pausedField
+                    ? `Paused for ${fieldLabel(pausedField).toLowerCase()}`
+                    : 'Ready for Gemini dictation'}
           </p>
-          {commandFeedback && <p className="voice-prescription-demo-command-feedback" role="status">{commandFeedback}</p>}
-          <p className="voice-prescription-demo-command-hint">Say "write in medicine box" to switch fields, or "remove medicine box" to clear it.</p>
+          <p className="voice-prescription-demo-dictation-hint">Gemini detects the spoken language automatically. Speech streams live and is not saved; only the transcript is added.</p>
           {speechError && <p className="voice-prescription-demo-error" role="alert">{speechError}</p>}
           <div className="voice-prescription-demo-fields">
             {DRAFT_FIELDS.map(({ key, label, rows }) => (
@@ -801,10 +549,10 @@ export function DoctorPrescriptionVoiceDemoScreen({
                       <button
                         type="button"
                         className={`voice-dictation-control${listening && listeningField === key ? ' is-listening' : ''}`}
-                        onClick={() => startListening(key)}
-                        disabled={!recognitionAvailable || listening || recognitionRef.current !== null || pausedField !== null}
-                        title="Start"
-                        aria-label={`Start listening for ${label}`}
+                        onClick={() => void startListening(key)}
+                        disabled={startingField !== null || listening || stoppingField !== null || pausedField !== null}
+                        title="Start Gemini dictation"
+                        aria-label={`Start Gemini dictation for ${label}`}
                       >
                         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                           <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z" />
@@ -814,9 +562,9 @@ export function DoctorPrescriptionVoiceDemoScreen({
                         type="button"
                         className={`voice-dictation-control is-pause${pausedField === key ? ' is-resume' : ''}`}
                         onClick={pausedField === key ? () => resumeFieldListening(key) : () => pauseFieldListening(key)}
-                        disabled={pauseRequestedField === key || !(listening && listeningField === key) && pausedField !== key}
-                        title={pauseRequestedField === key ? 'Pausing' : pausedField === key ? 'Resume' : 'Pause'}
-                        aria-label={`${pauseRequestedField === key ? 'Pausing' : pausedField === key ? 'Resume' : 'Pause'} listening for ${label}`}
+                        disabled={startingField !== null || stoppingField !== null || !(listening && listeningField === key) && pausedField !== key}
+                        title={pausedField === key ? 'Resume' : 'Pause'}
+                        aria-label={`${pausedField === key ? 'Resume' : 'Pause'} Gemini dictation for ${label}`}
                       >
                         {pausedField === key
                           ? <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7L8 5z" /></svg>
@@ -826,9 +574,9 @@ export function DoctorPrescriptionVoiceDemoScreen({
                         type="button"
                         className="voice-dictation-control is-stop"
                         onClick={() => stopFieldListening(key)}
-                        disabled={!(listening && listeningField === key) && pausedField !== key}
+                        disabled={stoppingField === key || !(listening && listeningField === key) && pausedField !== key}
                         title="Stop"
-                        aria-label={`Stop listening for ${label}`}
+                        aria-label={`Stop Gemini dictation for ${label}`}
                       >
                         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 7h10v10H7V7z" /></svg>
                       </button>

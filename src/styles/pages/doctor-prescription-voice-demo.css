@@ -75,14 +75,12 @@
   color: var(--muted);
   font-size: 11px;
 }
-.voice-prescription-demo-command-feedback,
-.voice-prescription-demo-command-hint {
+.voice-prescription-demo-dictation-hint {
   margin: -4px 0 0;
+  color: var(--muted);
   font-size: 10px;
   line-height: 1.4;
 }
-.voice-prescription-demo-command-feedback { color: var(--accent-2); }
-.voice-prescription-demo-command-hint { color: var(--muted); }
 .voice-prescription-demo-error {
   margin: 0;
   color: var(--danger);
@@ -170,26 +168,6 @@
 .voice-prescription-demo-fields textarea:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 28%, transparent);
   border-color: var(--accent);
-}
-.voice-prescription-demo-mic {
-  display: grid;
-  width: 46px;
-  height: 46px;
-  flex: 0 0 46px;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  color: white;
-  background: var(--accent-gradient);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent);
-  cursor: pointer;
-  transition: transform .18s ease, box-shadow .18s ease;
-}
-.voice-prescription-demo-mic:hover:not(:disabled) { transform: translateY(-2px); }
-.voice-prescription-demo-mic:disabled { cursor: not-allowed; opacity: .55; }
-.voice-prescription-demo-mic svg { width: 21px; height: 21px; }
-.voice-prescription-demo-mic.is-listening {
-  animation: voice-demo-pulse 1.4s ease-out infinite;
 }
 .voice-prescription-demo-preview {
   min-width: 0;
