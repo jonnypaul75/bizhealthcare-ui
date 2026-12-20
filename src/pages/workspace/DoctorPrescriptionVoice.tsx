@@ -56,7 +56,7 @@ function appendText(current: string, next: string) {
 
 function appendDictationText(current: string, transcript: string) {
   const formatted = transcript
-    .replace(/\s*\bnewline\b[,.!?;:]?\s*/gi, '\n')
+    .replace(/\s*\b(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
     .replace(/^[ \t]+|[ \t]+$/g, '')
   if (!formatted.trim() && !formatted.includes('\n')) return current
   if (!current.trim()) return formatted.trimStart()
@@ -389,7 +389,7 @@ export function DoctorPrescriptionVoiceScreen({
 
   function fieldStatus(field: DraftField) {
     if (listening && listeningField === field) return `Listening for ${fieldLabel(field).toLowerCase()}...`
-    if (startingField === field) return `Connecting to Gemini for ${fieldLabel(field).toLowerCase()}...`
+    if (startingField === field) return `Starting dictation for ${fieldLabel(field).toLowerCase()}...`
     if (stoppingField === field) return `Microphone stopped; finalizing ${fieldLabel(field).toLowerCase()} transcription...`
     if (pausedField === field) return `Paused for ${fieldLabel(field).toLowerCase()}`
     return null
