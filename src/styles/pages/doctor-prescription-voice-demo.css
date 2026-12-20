@@ -1,0 +1,90 @@
+.voice-prescription-demo { gap: 16px; }
+.voice-prescription-demo-toolbar { min-height: 62px; }
+.voice-prescription-demo-panel {
+  display: grid;
+  width: 100%;
+  max-width: 1000px;
+  min-height: min(68vh, 680px);
+  grid-template-rows: auto minmax(280px, 1fr) auto auto;
+  gap: 14px;
+  align-self: center;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--surface);
+  box-shadow: 0 10px 24px rgba(8, 15, 35, .06);
+}
+.voice-prescription-demo-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.voice-prescription-demo-panel-heading strong { color: var(--ink); font-size: 15px; }
+.voice-prescription-demo-panel-heading span { color: var(--muted); font-size: 12px; }
+.voice-prescription-demo-transcript {
+  min-height: 280px;
+  max-height: 62vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  background: color-mix(in srgb, var(--surface-2) 45%, var(--surface));
+}
+.voice-prescription-demo-transcript p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.voice-prescription-demo-transcript .voice-prescription-demo-placeholder {
+  color: var(--muted);
+  font-size: 15px;
+}
+.voice-prescription-demo-interim { color: var(--muted); }
+.voice-prescription-demo-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+.voice-prescription-demo-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0 2px;
+}
+.voice-prescription-demo-mic {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  background: var(--accent-gradient);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 32%, transparent);
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.voice-prescription-demo-mic:hover:not(:disabled) { transform: translateY(-2px); }
+.voice-prescription-demo-mic:disabled { cursor: not-allowed; opacity: .55; }
+.voice-prescription-demo-mic svg { width: 25px; height: 25px; }
+.voice-prescription-demo-mic.is-listening {
+  animation: voice-demo-pulse 1.4s ease-out infinite;
+}
+.voice-prescription-demo-controls strong { color: var(--ink); font-size: 13px; }
+@keyframes voice-demo-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); }
+  100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@media (max-width: 620px) {
+  .voice-prescription-demo-toolbar { gap: 8px; }
+  .voice-prescription-demo-toolbar .doctor-prescription-heading { flex-basis: 100%; order: 2; }
+  .voice-prescription-demo-toolbar .doctor-prescription-heading + button { margin-left: auto; }
+  .voice-prescription-demo-panel { min-height: 70vh; padding: 12px; }
+  .voice-prescription-demo-transcript { min-height: 240px; padding: 14px; }
+  .voice-prescription-demo-transcript p { font-size: 16px; }
+}

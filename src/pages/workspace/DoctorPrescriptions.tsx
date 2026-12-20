@@ -215,6 +215,9 @@ export function DoctorPrescriptionsScreen() {
             <h2>Prescriptions</h2>
           </div>
           <div className="panel-tools">
+            <button type="button" className="secondary-button" onClick={() => navigate('/doctor/rx/voice-demo')}>
+              Voice prescription demo
+            </button>
             {!loading && <span className="count-pill">{rows.length} {rows.length === 1 ? 'record' : 'records'}</span>}
           </div>
         </div>

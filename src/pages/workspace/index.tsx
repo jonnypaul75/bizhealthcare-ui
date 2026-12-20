@@ -17,6 +17,7 @@ const RolesScreen = lazy(() => import('./Roles').then((module) => ({ default: mo
 const DoctorTodayScreen = lazy(() => import('./DoctorPages').then((module) => ({ default: module.DoctorTodayScreen })))
 const DoctorScheduleSetupScreen = lazy(() => import('./DoctorScheduleSetup').then((module) => ({ default: module.DoctorScheduleSetupScreen })))
 const DoctorPrescriptionScreen = lazy(() => import('./DoctorPrescription').then((module) => ({ default: module.DoctorPrescriptionScreen })))
+const DoctorPrescriptionVoiceDemoScreen = lazy(() => import('./DoctorPrescriptionVoiceDemo').then((module) => ({ default: module.DoctorPrescriptionVoiceDemoScreen })))
 const DoctorPrescriptionSettingsScreen = lazy(() => import('./DoctorPrescriptionSettings').then((module) => ({ default: module.DoctorPrescriptionSettingsScreen })))
 const DoctorAttendanceScreen = lazy(() => import('./DoctorAttendance').then((module) => ({ default: module.DoctorAttendanceScreen })))
 const DoctorPrescriptionsScreen = lazy(() => import('./DoctorPrescriptions').then((module) => ({ default: module.DoctorPrescriptionsScreen })))
@@ -89,6 +90,7 @@ export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly =
   }
   const profileId = patientProfileId(path)
   if (profileId != null) return <SuspendedPage><DoctorPatientProfile patientId={profileId} /></SuspendedPage>
+  if (path === '/doctor/rx/voice-demo') return <SuspendedPage><DoctorPrescriptionVoiceDemoScreen /></SuspendedPage>
   const prescriptionMatch = path.match(/^\/doctor\/rx\/(\d+)$/)
   if (prescriptionMatch) {
     return (
