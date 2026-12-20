@@ -11,6 +11,7 @@ type GeminiServerMessage = {
   type?: unknown
   error?: unknown
   message?: unknown
+  correlationId?: unknown
   setupComplete?: unknown
   serverContent?: {
     inputTranscription?: { text?: unknown }
@@ -177,7 +178,11 @@ export class GeminiSocketDictation {
             : typeof message.error === 'string'
               ? message.error
               : 'The Gemini connection failed.'
-          const error = new Error(errorMessage)
+          const correlationId = typeof message.correlationId === 'string'
+            && /^[a-f0-9]{32}$/i.test(message.correlationId)
+            ? ` (Reference: ${message.correlationId})`
+            : ''
+          const error = new Error(`${errorMessage}${correlationId}`)
           if (!ready) {
             rejectConnection(error)
             if (this.socket === socket) this.socket = null
