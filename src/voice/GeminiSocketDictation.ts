@@ -1,4 +1,4 @@
-import { API_URL, createDoctorMedicineAssistantVoiceTicket } from '../api'
+import { API_URL, createDoctorPrescriptionDictationVoiceTicket } from '../api'
 
 type GeminiDictationCallbacks = {
   onTranscript: (text: string) => void
@@ -132,7 +132,7 @@ export class GeminiSocketDictation {
   }
 
   private async openSocket(generation: number) {
-    const { ticket } = await createDoctorMedicineAssistantVoiceTicket()
+    const { ticket } = await createDoctorPrescriptionDictationVoiceTicket()
     if (generation !== this.generation) return
     if (!ticket.trim()) throw new Error('The assistant did not return a voice connection ticket.')
 

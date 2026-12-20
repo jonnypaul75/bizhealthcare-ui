@@ -1203,6 +1203,13 @@ export function createDoctorMedicineAssistantVoiceTicket() {
   )
 }
 
+export function createDoctorPrescriptionDictationVoiceTicket() {
+  return request<{ success: boolean; ticket: string; expiresAt: string }>(
+    '/api/doctor/prescription-dictation/voice-ticket',
+    { method: 'POST' },
+  )
+}
+
 export function listDoctorPrescriptions() {
   return listRecords<DoctorPrescriptionListRecord>('/api/Consultations/prescriptions')
 }
