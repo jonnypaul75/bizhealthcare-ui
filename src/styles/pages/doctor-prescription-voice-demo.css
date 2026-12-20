@@ -5,7 +5,12 @@
   z-index: 40;
   margin-top: 10px;
   min-height: 62px;
-  background: var(--surface);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 15%, var(--surface)),
+    color-mix(in srgb, var(--accent-2) 9%, var(--surface)) 65%,
+    var(--surface)
+  );
 }
 .voice-prescription-demo-patient-card {
   display: grid;
