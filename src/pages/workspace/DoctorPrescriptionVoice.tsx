@@ -665,7 +665,6 @@ export function DoctorPrescriptionVoiceScreen({
               Completed
             </span>
           )}
-          <DoctorMedicineAssistantWidget onCopyToPrescription={copyAssistantResponseToPrescription} />
           {!appointmentCompleted && (
             <>
               <button
@@ -694,6 +693,7 @@ export function DoctorPrescriptionVoiceScreen({
           >
             Clear draft
           </button>
+          <DoctorMedicineAssistantWidget onCopyToPrescription={copyAssistantResponseToPrescription} />
         </div>
       </header>
 
