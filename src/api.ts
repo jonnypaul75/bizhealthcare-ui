@@ -1203,10 +1203,10 @@ export function createDoctorMedicineAssistantVoiceTicket() {
   )
 }
 
-export function createDoctorPrescriptionDictationVoiceTicket() {
+export function createDoctorPrescriptionDictationVoiceTicket(languageCode: string) {
   return request<{ success: boolean; ticket: string; expiresAt: string }>(
     '/api/doctor/prescription-dictation/voice-ticket',
-    { method: 'POST' },
+    { method: 'POST', body: JSON.stringify({ languageCode }) },
   )
 }
 

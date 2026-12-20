@@ -133,6 +133,7 @@ export function DoctorPrescriptionVoiceScreen({
   const dictationRef = useRef<GeminiSocketDictation | null>(null)
   const transcriptionFieldRef = useRef<DraftField | null>(null)
   const interimTranscriptRef = useRef('')
+  const dictationLanguageRef = useRef('en-US')
 
   useEffect(() => {
     const dictation = new GeminiSocketDictation({
@@ -161,6 +162,7 @@ export function DoctorPrescriptionVoiceScreen({
         setStoppingField(null)
         setSpeechError(errorMessage(cause))
       },
+      getLanguageCode: () => dictationLanguageRef.current,
     })
     dictationRef.current = dictation
     return () => {
@@ -460,6 +462,12 @@ export function DoctorPrescriptionVoiceScreen({
             targetRef={pdfDocumentRef}
             fileName={`prescription-${text(appointment?.appointmentNumber, String(appointmentId))}.pdf`}
             onError={setPdfError}
+            onLanguageChange={(language) => {
+              dictationLanguageRef.current = language === 'Hindi'
+                ? 'hi-IN'
+                : language === 'Bengali' ? 'bn-IN' : 'en-US'
+            }}
+            languageDisabled={Boolean(startingField || listening || pausedField || stoppingField)}
             translationOptions={featureAccess?.multilingualPdfEnabled ? PRESCRIPTION_PDF_TRANSLATION_OPTIONS : []}
             translatePdf={(language) => translatePrescriptionPdf(prescriptionDocumentData, language)}
             disabled={pdfSettingsLoading}
@@ -533,7 +541,7 @@ export function DoctorPrescriptionVoiceScreen({
                     ? `Paused for ${fieldLabel(pausedField).toLowerCase()}`
                     : 'Ready for Gemini dictation'}
           </p>
-          <p className="voice-prescription-demo-dictation-hint">Gemini detects the spoken language automatically. Speech streams live and is not saved; only the transcript is added.</p>
+          <p className="voice-prescription-demo-dictation-hint">Dictation uses the language selected beside Download PDF. Speech streams live and is not saved; only the transcript is appended.</p>
           {speechError && <p className="voice-prescription-demo-error" role="alert">{speechError}</p>}
           <div className="voice-prescription-demo-fields">
             {DRAFT_FIELDS.map(({ key, label, rows }) => (

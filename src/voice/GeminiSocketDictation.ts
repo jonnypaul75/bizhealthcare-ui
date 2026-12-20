@@ -5,6 +5,7 @@ type GeminiDictationCallbacks = {
   onTurnComplete: () => void
   onStopped: () => void
   onError: (error: Error) => void
+  getLanguageCode: () => string
 }
 
 type GeminiServerMessage = {
@@ -133,7 +134,7 @@ export class GeminiSocketDictation {
   }
 
   private async openSocket(generation: number) {
-    const { ticket } = await createDoctorPrescriptionDictationVoiceTicket()
+    const { ticket } = await createDoctorPrescriptionDictationVoiceTicket(this.callbacks.getLanguageCode())
     if (generation !== this.generation) return
     if (!ticket.trim()) throw new Error('The assistant did not return a voice connection ticket.')
 

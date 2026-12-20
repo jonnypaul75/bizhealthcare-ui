@@ -268,6 +268,8 @@ export function PrescriptionPdfDownloadButton({
   targetRef,
   fileName,
   onError,
+  onLanguageChange,
+  languageDisabled = false,
   translationOptions,
   translatePdf,
   disabled = false,
@@ -275,6 +277,8 @@ export function PrescriptionPdfDownloadButton({
   targetRef: RefObject<HTMLElement | null>
   fileName: string
   onError: (message: string) => void
+  onLanguageChange?: (language: string) => void
+  languageDisabled?: boolean
   translationOptions?: Array<{ value: string; label: string }>
   translatePdf?: (language: string) => Promise<PrescriptionDocumentData>
   disabled?: boolean
@@ -338,8 +342,12 @@ export function PrescriptionPdfDownloadButton({
             className="doctor-rx-download-language"
             aria-label="PDF language"
             value={selectedLanguage}
-            onChange={(event) => setSelectedLanguage(event.target.value)}
-            disabled={downloading || disabled}
+            onChange={(event) => {
+              const language = event.target.value
+              setSelectedLanguage(language)
+              onLanguageChange?.(language)
+            }}
+            disabled={downloading || disabled || languageDisabled}
           >
             <option value="en">English</option>
             {translationOptions.map((option) => (
