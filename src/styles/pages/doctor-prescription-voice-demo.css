@@ -31,6 +31,8 @@
   align-items: start;
 }
 .voice-prescription-demo-editor {
+  position: sticky;
+  top: 12px;
   display: grid;
   min-width: 0;
   gap: 10px;
@@ -136,6 +138,8 @@
   animation: voice-demo-pulse 1.4s ease-out infinite;
 }
 .voice-prescription-demo-preview {
+  position: sticky;
+  top: 12px;
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -186,6 +190,8 @@
 @media (max-width: 900px) {
   .voice-prescription-demo-patient-card { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .voice-prescription-demo-editor-preview { grid-template-columns: minmax(0, 1fr); }
+  .voice-prescription-demo-editor,
+  .voice-prescription-demo-preview { position: static; }
 }
 @media (max-width: 620px) {
   .voice-prescription-demo-toolbar { gap: 8px; }
