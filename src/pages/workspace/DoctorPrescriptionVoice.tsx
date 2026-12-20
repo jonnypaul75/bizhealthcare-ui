@@ -146,6 +146,7 @@ export function DoctorPrescriptionVoiceScreen({
   const [pdfSettingsLoading, setPdfSettingsLoading] = useState(true)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [activeField, setActiveField] = useState<DraftField>('chiefComplaint')
+  const [interimTranscript, setInterimTranscript] = useState('')
   const [listening, setListening] = useState(false)
   const [startingField, setStartingField] = useState<DraftField | null>(null)
   const [listeningField, setListeningField] = useState<DraftField | null>(null)
@@ -155,7 +156,6 @@ export function DoctorPrescriptionVoiceScreen({
   const pdfDocumentRef = useRef<HTMLElement>(null)
   const dictationRef = useRef<GeminiSocketDictation | null>(null)
   const transcriptionFieldRef = useRef<DraftField | null>(null)
-  const completedTranscriptRef = useRef('')
   const currentTurnTranscriptRef = useRef('')
   const dictationLanguageRef = useRef('en-US')
 
@@ -164,10 +164,11 @@ export function DoctorPrescriptionVoiceScreen({
       onTranscript: (transcript) => {
         if (!transcriptionFieldRef.current) return
         currentTurnTranscriptRef.current = mergeTranscript(currentTurnTranscriptRef.current, transcript)
+        setInterimTranscript(currentTurnTranscriptRef.current)
       },
-      onTurnComplete: finalizeTranscriptTurn,
+      onTurnComplete: commitInterimTranscript,
       onStopped: () => {
-        commitDictationTranscript()
+        commitInterimTranscript()
         transcriptionFieldRef.current = null
         setListening(false)
         setListeningField(null)
@@ -176,8 +177,7 @@ export function DoctorPrescriptionVoiceScreen({
         setStoppingField(null)
       },
       onError: (cause) => {
-        completedTranscriptRef.current = ''
-        currentTurnTranscriptRef.current = ''
+        commitInterimTranscript()
         transcriptionFieldRef.current = null
         setListening(false)
         setListeningField(null)
@@ -207,13 +207,13 @@ export function DoctorPrescriptionVoiceScreen({
     setActiveField('chiefComplaint')
     dictationRef.current?.cancel()
     transcriptionFieldRef.current = null
-    completedTranscriptRef.current = ''
     currentTurnTranscriptRef.current = ''
     setListening(false)
     setStartingField(null)
     setListeningField(null)
     setPausedField(null)
     setStoppingField(null)
+    setInterimTranscript('')
     async function loadAppointment() {
       try {
         const foundAppointment = await getRecordById(`/api/Appointments/${appointmentId}`)
@@ -293,33 +293,25 @@ export function DoctorPrescriptionVoiceScreen({
     return DRAFT_FIELDS.find((item) => item.key === field)?.label ?? field
   }
 
-  function finalizeTranscriptTurn() {
-    const transcript = currentTurnTranscriptRef.current.trim()
-    if (transcript) {
-      completedTranscriptRef.current = appendText(completedTranscriptRef.current, transcript)
-    }
-    currentTurnTranscriptRef.current = ''
-  }
-
-  function commitDictationTranscript() {
-    finalizeTranscriptTurn()
+  function commitInterimTranscript() {
     const field = transcriptionFieldRef.current
-    const transcript = completedTranscriptRef.current.trim()
+    const transcript = currentTurnTranscriptRef.current.trim()
     if (field && transcript) {
       setDraft((current) => ({
         ...current,
         [field]: appendText(current[field], transcript),
       }))
     }
-    completedTranscriptRef.current = ''
+    currentTurnTranscriptRef.current = ''
+    setInterimTranscript('')
   }
 
   async function startListening(targetField: DraftField) {
     if (startingField || listening || stoppingField || (pausedField && pausedField !== targetField)) return
 
     if (pausedField !== targetField) {
-      completedTranscriptRef.current = ''
       currentTurnTranscriptRef.current = ''
+      setInterimTranscript('')
     }
     selectField(targetField)
     setSpeechError('')
@@ -334,8 +326,8 @@ export function DoctorPrescriptionVoiceScreen({
       setPausedField(null)
     } catch (cause: unknown) {
       if (transcriptionFieldRef.current === targetField) {
-        completedTranscriptRef.current = ''
         currentTurnTranscriptRef.current = ''
+        setInterimTranscript('')
         transcriptionFieldRef.current = null
         setListening(false)
         setListeningField(null)
@@ -372,7 +364,6 @@ export function DoctorPrescriptionVoiceScreen({
   function clearDraft() {
     dictationRef.current?.cancel()
     transcriptionFieldRef.current = null
-    completedTranscriptRef.current = ''
     currentTurnTranscriptRef.current = ''
     setDraft(emptyDraft())
     setListening(false)
@@ -380,6 +371,7 @@ export function DoctorPrescriptionVoiceScreen({
     setListeningField(null)
     setPausedField(null)
     setStoppingField(null)
+    setInterimTranscript('')
     setSpeechError('')
   }
 
@@ -387,13 +379,13 @@ export function DoctorPrescriptionVoiceScreen({
     if (transcriptionFieldRef.current === field) {
       dictationRef.current?.cancel()
       transcriptionFieldRef.current = null
-      completedTranscriptRef.current = ''
       currentTurnTranscriptRef.current = ''
       setListening(false)
       setStartingField(null)
       setListeningField(null)
       setPausedField(null)
       setStoppingField(null)
+      setInterimTranscript('')
     }
     setDraft((current) => ({ ...current, [field]: '' }))
   }
@@ -414,7 +406,11 @@ export function DoctorPrescriptionVoiceScreen({
     setActiveField(field)
   }
 
-  const liveDraft = draft
+  const liveDraft = { ...draft }
+  if (interimTranscript && transcriptionFieldRef.current) {
+    const field = transcriptionFieldRef.current
+    liveDraft[field] = appendText(draft[field], interimTranscript)
+  }
   const patientNumber = text(patient?.patientNumber, '')
   const patientPhone = text(patient?.phone, '')
   const sex = lookupLabel('patient.sex', patient?.sex) || text(patient?.sex, '')
@@ -574,7 +570,7 @@ export function DoctorPrescriptionVoiceScreen({
                     ? `Paused for ${fieldLabel(pausedField).toLowerCase()}`
                     : 'Ready for Gemini dictation'}
           </p>
-          <p className="voice-prescription-demo-dictation-hint">Dictation uses the language selected beside Download PDF. Audio is not saved; the complete transcript is appended only when you stop.</p>
+          <p className="voice-prescription-demo-dictation-hint">Dictation uses the language selected beside Download PDF. Recognized text appends live; audio is not saved.</p>
           {speechError && <p className="voice-prescription-demo-error" role="alert">{speechError}</p>}
           <div className="voice-prescription-demo-fields">
             {DRAFT_FIELDS.map(({ key, label, rows }) => (
@@ -661,7 +657,7 @@ export function DoctorPrescriptionVoiceScreen({
             </span>
             <div>
               <h2>Live prescription preview</h2>
-              <p>Printable prescription format · updates after you stop dictating</p>
+              <p>Printable prescription format · updates as you speak</p>
             </div>
           </header>
           <PrescriptionDocument ref={pdfDocumentRef} data={prescriptionDocumentData} />
