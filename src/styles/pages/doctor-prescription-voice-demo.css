@@ -113,27 +113,47 @@
   justify-content: space-between;
   gap: 8px;
 }
+.voice-prescription-demo-field-heading > label {
+  display: block;
+  min-width: 0;
+  margin: 0;
+}
 .voice-prescription-demo-field-heading label {
   color: var(--ink);
   font-size: 12px;
   font-weight: 700;
 }
-.voice-prescription-demo-clear {
+.voice-prescription-demo-field-actions {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.voice-prescription-demo-clear {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 8px;
+  border-radius: 7px;
+  padding: 0;
   color: var(--muted);
   background: var(--surface);
-  font: inherit;
-  font-size: 10px;
   cursor: pointer;
 }
 .voice-prescription-demo-clear:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
 }
-.voice-prescription-demo-clear:disabled { cursor: not-allowed; opacity: .55; }
+.voice-prescription-demo-clear svg { width: 14px; height: 14px; }
+.voice-prescription-demo-clear:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  outline-offset: 2px;
+}
+.voice-prescription-demo-field-actions .voice-dictation-control.is-listening {
+  animation: voice-demo-pulse 1.4s ease-out infinite;
+}
 .voice-prescription-demo-fields textarea {
   width: 100%;
   min-width: 0;
