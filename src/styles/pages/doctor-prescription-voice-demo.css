@@ -136,12 +136,7 @@
   animation: voice-demo-pulse 1.4s ease-out infinite;
 }
 .voice-prescription-demo-preview {
-  position: sticky;
-  top: 12px;
   min-width: 0;
-  max-height: calc(100vh - 28px);
-  gap: 14px;
-  overflow: auto;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -191,7 +186,6 @@
 @media (max-width: 900px) {
   .voice-prescription-demo-patient-card { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .voice-prescription-demo-editor-preview { grid-template-columns: minmax(0, 1fr); }
-  .voice-prescription-demo-preview { position: static; max-height: none; }
 }
 @media (max-width: 620px) {
   .voice-prescription-demo-toolbar { gap: 8px; }
