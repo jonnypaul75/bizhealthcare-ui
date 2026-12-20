@@ -176,6 +176,7 @@
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 .voice-prescription-demo-preview-icon svg { width: 19px; height: 19px; }
+.voice-prescription-demo-preview-heading .voice-prescription-demo-mic { margin-left: auto; }
 .voice-prescription-demo-preview-note {
   margin: 0;
   border-top: 1px solid var(--line);
