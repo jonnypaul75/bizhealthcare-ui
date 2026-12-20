@@ -54,6 +54,18 @@ function appendText(current: string, next: string) {
   return current.trim() ? `${current.trim()} ${value}` : value
 }
 
+function appendDictationText(current: string, transcript: string) {
+  const formatted = transcript
+    .replace(/\s*\bnewline\b[,.!?;:]?\s*/gi, '\n')
+    .replace(/^[ \t]+|[ \t]+$/g, '')
+  if (!formatted.trim() && !formatted.includes('\n')) return current
+  if (!current.trim()) return formatted.trimStart()
+
+  const base = current.replace(/[ \t]+$/, '')
+  const separator = formatted.startsWith('\n') || base.endsWith('\n') ? '' : ' '
+  return `${base}${separator}${formatted.replace(/^[ \t]+/, '')}`
+}
+
 function mergeTranscript(current: string, next: string) {
   const previous = current.trim()
   const incoming = next.trim()
@@ -375,13 +387,35 @@ export function DoctorPrescriptionVoiceScreen({
     return DRAFT_FIELDS.find((item) => item.key === field)?.label ?? field
   }
 
+  function fieldStatus(field: DraftField) {
+    if (listening && listeningField === field) return `Listening for ${fieldLabel(field).toLowerCase()}...`
+    if (startingField === field) return `Connecting to Gemini for ${fieldLabel(field).toLowerCase()}...`
+    if (stoppingField === field) return `Microphone stopped; finalizing ${fieldLabel(field).toLowerCase()} transcription...`
+    if (pausedField === field) return `Paused for ${fieldLabel(field).toLowerCase()}`
+    return null
+  }
+
+  function renderFieldStatus(field: DraftField) {
+    const status = fieldStatus(field)
+    if (!status) return null
+
+    return (
+      <p
+        className={`voice-prescription-demo-listening-status${listening && listeningField === field ? ' is-listening' : ''}`}
+        role="status"
+      >
+        {status}
+      </p>
+    )
+  }
+
   function commitInterimTranscript() {
     const field = transcriptionFieldRef.current
     const transcript = currentTurnTranscriptRef.current.trim()
     if (field && transcript) {
       setDraft((current) => ({
         ...current,
-        [field]: appendText(current[field], transcript),
+        [field]: appendDictationText(current[field], transcript),
       }))
     }
     currentTurnTranscriptRef.current = ''
@@ -570,7 +604,7 @@ export function DoctorPrescriptionVoiceScreen({
   const liveDraft = { ...draft }
   if (interimTranscript && transcriptionFieldRef.current) {
     const field = transcriptionFieldRef.current
-    liveDraft[field] = appendText(draft[field], interimTranscript)
+    liveDraft[field] = appendDictationText(draft[field], interimTranscript)
   }
   const patientNumber = text(patient?.patientNumber, '')
   const patientPhone = text(patient?.phone, '')
@@ -768,17 +802,6 @@ export function DoctorPrescriptionVoiceScreen({
               <span>Use each field’s mic to dictate directly into its textbox.</span>
             </div>
           </div>
-          <p className={`voice-prescription-demo-listening-status${listening ? ' is-listening' : ''}`} role="status">
-            {listening
-              ? `Listening for ${fieldLabel(listeningField ?? activeField).toLowerCase()}...`
-              : startingField
-                ? `Connecting to Gemini for ${fieldLabel(startingField).toLowerCase()}...`
-                : stoppingField
-                  ? `Microphone stopped; finalizing ${fieldLabel(stoppingField).toLowerCase()} transcription...`
-                  : pausedField
-                    ? `Paused for ${fieldLabel(pausedField).toLowerCase()}`
-                    : 'Ready for Gemini dictation'}
-          </p>
           <p className="voice-prescription-demo-dictation-hint">Dictation uses the language selected beside Download PDF. Recognized text appends live; audio is not saved.</p>
           {speechError && <p className="voice-prescription-demo-error" role="alert">{speechError}</p>}
           <div className="voice-prescription-demo-fields">
@@ -844,6 +867,7 @@ export function DoctorPrescriptionVoiceScreen({
                     </button>
                   </div>
                 </div>
+                {renderFieldStatus(key)}
                 <textarea
                   id={`voice-prescription-demo-${key}`}
                   rows={rows}
