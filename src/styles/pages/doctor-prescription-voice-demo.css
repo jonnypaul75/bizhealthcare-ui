@@ -138,92 +138,54 @@
 .voice-prescription-demo-preview {
   position: sticky;
   top: 12px;
-  display: grid;
   min-width: 0;
   max-height: calc(100vh - 28px);
   gap: 14px;
   overflow: auto;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
-  border-radius: 15px;
-  padding: 16px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 5%, var(--surface)), var(--surface) 48%);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .voice-prescription-demo-preview-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 16px 18px;
 }
-.voice-prescription-demo-preview-heading > div { display: grid; gap: 4px; }
-.voice-prescription-demo-preview-heading > div > span {
-  color: var(--accent-2);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .12em;
-}
-.voice-prescription-demo-preview-heading > i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--ok);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 14%, transparent);
-}
-.voice-prescription-demo-preview-patient {
-  display: grid;
-  gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 11px;
-  background: var(--surface);
-}
-.voice-prescription-demo-preview-patient span,
-.voice-prescription-demo-preview-patient small,
-.voice-prescription-demo-preview-vitals span {
-  color: var(--muted);
-  font-size: 10px;
-}
-.voice-prescription-demo-preview-patient strong { color: var(--ink); font-size: 14px; }
-.voice-prescription-demo-preview-vitals {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-.voice-prescription-demo-preview-vitals > div {
-  display: grid;
-  gap: 3px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px;
-  background: var(--surface);
-}
-.voice-prescription-demo-preview-vitals strong { color: var(--ink); font-size: 11px; }
-.voice-prescription-demo-preview-sections { display: grid; gap: 8px; }
-.voice-prescription-demo-preview-sections section {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 9px 10px;
-  background: var(--surface);
-}
-.voice-prescription-demo-preview-sections h3 {
-  margin: 0 0 5px;
-  color: var(--accent-2);
-  font-size: 10px;
-  font-weight: 750;
-  text-transform: uppercase;
-}
-.voice-prescription-demo-preview-sections p {
-  min-height: 18px;
+.voice-prescription-demo-preview-heading > div { min-width: 0; }
+.voice-prescription-demo-preview-heading h2 {
   margin: 0;
   color: var(--ink);
+  font-size: 15px;
+}
+.voice-prescription-demo-preview-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
   font-size: 12px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+}
+.voice-prescription-demo-preview-icon {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.voice-prescription-demo-preview-icon svg { width: 19px; height: 19px; }
+.voice-prescription-demo-preview-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
 }
 .voice-prescription-demo-preview-note {
   margin: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px 16px;
   color: var(--muted);
   font-size: 10px;
   text-align: center;

@@ -171,6 +171,18 @@ export function DoctorPrescriptionsScreen() {
         return (
           <div className="doctor-appts-actions">
             <button
+              className="row-action action-view doctor-prescriptions-voice"
+              type="button"
+              title={`Start voice prescription for ${row.patientName}`}
+              aria-label={`Start voice prescription for ${row.patientName}`}
+              onClick={() => navigate(`/doctor/rx/${row.appointmentId}/voice-demo`)}
+            >
+              <svg className="action-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="9" y="2" width="6" height="12" rx="3" />
+                <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" />
+              </svg>
+            </button>
+            <button
               className="row-action action-view doctor-prescriptions-open"
               type="button"
               title="Open prescription"
@@ -215,9 +227,6 @@ export function DoctorPrescriptionsScreen() {
             <h2>Prescriptions</h2>
           </div>
           <div className="panel-tools">
-            <button type="button" className="secondary-button" onClick={() => navigate('/doctor/rx/voice-demo')}>
-              Voice prescription demo
-            </button>
             {!loading && <span className="count-pill">{rows.length} {rows.length === 1 ? 'record' : 'records'}</span>}
           </div>
         </div>

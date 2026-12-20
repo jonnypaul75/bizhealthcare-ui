@@ -1,10 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   getAppointmentPrescription,
+  getDoctorPrescriptionLetterhead,
+  getDoctorPrescriptionPreview,
+  getDoctorPrescriptionSignature,
+  getDoctorPrescriptionTemplate,
   getRecordById,
+  getTenantFeatureAccess,
   type AppointmentPrescriptionRecord,
+  type DoctorPrescriptionLetterhead,
+  type DoctorPrescriptionPreview,
   type JsonRecord,
+  type PrescriptionTemplate,
+  type TenantFeatureAccess,
 } from '../../api'
+import {
+  PrescriptionDocument,
+  PrescriptionPdfDownloadButton,
+  type PrescriptionDocumentData,
+} from '../../components/PrescriptionPdf'
+import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
 import { errorMessage, formatTimeRange, text } from '../../format'
 import { lookupLabel } from '../../lookups'
 import { useRoute } from '../../routing'
@@ -35,7 +50,7 @@ type VoiceCommand =
   | { type: 'clearAll' }
   | { type: 'dictate'; text: string }
 
-const DEMO_APPOINTMENT_ID = 50
+const DEFAULT_DEMO_APPOINTMENT_ID = 50
 const VITAL_LABELS = ['Blood Pressure', 'Pulse', 'Temperature', 'Weight', 'Height', 'SpO₂', 'Respiratory Rate'] as const
 const DRAFT_FIELDS: Array<{ key: DraftField; label: string; rows: number }> = [
   { key: 'chiefComplaint', label: 'Chief complaint', rows: 3 },
@@ -152,6 +167,22 @@ function interpretVoiceCommand(spoken: string, activeField: DraftField): VoiceCo
   return { type: 'dictate', text: spoken.trim() }
 }
 
+function isVoiceCommandInProgress(spoken: string) {
+  return /^(?:(?:please|now|okay|ok|um+|uh+)\s+)*(?:write|put|add|enter|type|dictate|switch|change|select|focus|open|go|move|use|clear|remove|erase|delete|reset)\b/i
+    .test(spoken.trim())
+}
+
+function isIncompleteFieldCommand(spoken: string) {
+  const command = spoken.trim().replace(/[.!?]+$/, '').trim()
+  const match = command.match(/^(?:please\s+)?(?:write|put|add|enter|type|dictate)\s+(?:(?:this|it|that)\s+)?(?:(?:in|into|to|on)(?:\s+|$))?(?:(?:the|my)\s+)?(.*)$/i)
+  if (!match) return false
+  const targetText = match[1].trim()
+  if (!targetText) return true
+  if (fieldTarget(targetText)) return false
+  const prefix = targetText.replace(/\s+(?:box|field|section)$/i, '').toLowerCase()
+  return FIELD_ALIASES.some(({ alias }) => alias.startsWith(prefix))
+}
+
 function patientName(patient: JsonRecord | undefined, patientId: unknown) {
   if (!patient) return `Patient #${text(patientId)}`
   const displayName = text(patient.displayName, '')
@@ -203,14 +234,28 @@ function emptyDraft(): Draft {
   }
 }
 
-export function DoctorPrescriptionVoiceDemoScreen() {
+export function DoctorPrescriptionVoiceDemoScreen({
+  appointmentId = DEFAULT_DEMO_APPOINTMENT_ID,
+}: {
+  appointmentId?: number
+}) {
   const { navigate } = useRoute()
   const [appointment, setAppointment] = useState<JsonRecord | null>(null)
   const [patient, setPatient] = useState<JsonRecord>()
   const [doctor, setDoctor] = useState<JsonRecord>()
   const [savedPrescription, setSavedPrescription] = useState<AppointmentPrescriptionRecord | null>(null)
+  const [doctorPrescriptionPreview, setDoctorPrescriptionPreview] = useState<DoctorPrescriptionPreview | null>(null)
+  const [letterhead, setLetterhead] = useState<DoctorPrescriptionLetterhead | null>(null)
+  const [signature, setSignature] = useState<string | null>(null)
+  const [template, setTemplate] = useState<PrescriptionTemplate>('normal')
+  const [accentColor, setAccentColor] = useState<string | null>(null)
+  const [featureAccess, setFeatureAccess] = useState<TenantFeatureAccess | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [previewError, setPreviewError] = useState('')
+  const [featureAccessError, setFeatureAccessError] = useState('')
+  const [pdfError, setPdfError] = useState('')
+  const [pdfSettingsLoading, setPdfSettingsLoading] = useState(true)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [activeField, setActiveField] = useState<DraftField>('chiefComplaint')
   const [interimTranscript, setInterimTranscript] = useState('')
@@ -218,16 +263,33 @@ export function DoctorPrescriptionVoiceDemoScreen() {
   const [speechError, setSpeechError] = useState('')
   const [commandFeedback, setCommandFeedback] = useState('')
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
+  const pdfDocumentRef = useRef<HTMLElement>(null)
   const activeFieldRef = useRef<DraftField>('chiefComplaint')
+  const pendingCommandRef = useRef('')
   const recognitionAvailable = Boolean(speechConstructor())
 
   useEffect(() => {
     let active = true
+    setLoading(true)
+    setLoadError('')
+    setAppointment(null)
+    setPatient(undefined)
+    setDoctor(undefined)
+    setSavedPrescription(null)
+    setDraft(emptyDraft())
+    setActiveField('chiefComplaint')
+    activeFieldRef.current = 'chiefComplaint'
+    pendingCommandRef.current = ''
+    recognitionRef.current?.abort()
+    recognitionRef.current = null
+    setListening(false)
+    setInterimTranscript('')
+
     async function loadAppointment() {
       try {
-        const foundAppointment = await getRecordById(`/api/Appointments/${DEMO_APPOINTMENT_ID}`)
+        const foundAppointment = await getRecordById(`/api/Appointments/${appointmentId}`)
         if (!foundAppointment || foundAppointment.isDeleted === true) {
-          if (active) setLoadError(`Appointment #${DEMO_APPOINTMENT_ID} could not be found.`)
+          if (active) setLoadError(`Appointment #${appointmentId} could not be found.`)
           return
         }
 
@@ -242,7 +304,7 @@ export function DoctorPrescriptionVoiceDemoScreen() {
         const [patientRecord, doctorRecord, prescriptionRecord] = await Promise.all([
           patientRequest,
           doctorRequest,
-          getAppointmentPrescription(DEMO_APPOINTMENT_ID),
+          getAppointmentPrescription(appointmentId),
         ])
         if (!active) return
 
@@ -259,6 +321,43 @@ export function DoctorPrescriptionVoiceDemoScreen() {
 
     void loadAppointment()
     return () => { active = false }
+  }, [appointmentId])
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      getDoctorPrescriptionLetterhead(),
+      getDoctorPrescriptionPreview(),
+      getDoctorPrescriptionSignature(),
+      getDoctorPrescriptionTemplate(),
+    ])
+      .then(([savedLetterhead, savedPreview, savedSignature, savedTemplate]) => {
+        if (!active) return
+        setLetterhead(savedLetterhead)
+        setDoctorPrescriptionPreview(savedPreview)
+        setSignature(savedSignature.dataUrl)
+        setTemplate(savedTemplate.template)
+        setAccentColor(savedTemplate.accentColor ?? null)
+      })
+      .catch((cause: unknown) => {
+        if (active) setPreviewError(errorMessage(cause))
+      })
+      .finally(() => {
+        if (active) setPdfSettingsLoading(false)
+      })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    getTenantFeatureAccess()
+      .then((access) => {
+        if (active) setFeatureAccess(access)
+      })
+      .catch((cause: unknown) => {
+        if (active) setFeatureAccessError(`PDF features could not be loaded: ${errorMessage(cause)}`)
+      })
+    return () => { active = false }
   }, [])
 
   useEffect(() => () => {
@@ -271,7 +370,20 @@ export function DoctorPrescriptionVoiceDemoScreen() {
   }
 
   function handleRecognizedText(spoken: string) {
-    const command = interpretVoiceCommand(spoken, activeFieldRef.current)
+    const pending = pendingCommandRef.current
+    const combined = pending ? appendText(pending, spoken) : spoken.trim()
+    if (isIncompleteFieldCommand(combined)) {
+      pendingCommandRef.current = combined
+      return
+    }
+
+    pendingCommandRef.current = ''
+    const command = interpretVoiceCommand(
+      pending && !isIncompleteFieldCommand(spoken) && interpretVoiceCommand(combined, activeFieldRef.current)?.type === 'dictate'
+        ? spoken
+        : combined,
+      activeFieldRef.current,
+    )
     if (!command) return
 
     if (command.type === 'select') {
@@ -344,6 +456,7 @@ export function DoctorPrescriptionVoiceDemoScreen() {
     recognition.onend = () => {
       setListening(false)
       setInterimTranscript('')
+      pendingCommandRef.current = ''
       if (recognitionRef.current === recognition) recognitionRef.current = null
     }
     recognitionRef.current = recognition
@@ -364,6 +477,7 @@ export function DoctorPrescriptionVoiceDemoScreen() {
   function clearDraft() {
     recognitionRef.current?.abort()
     recognitionRef.current = null
+    pendingCommandRef.current = ''
     setListening(false)
     setInterimTranscript('')
     setDraft(emptyDraft())
@@ -378,17 +492,74 @@ export function DoctorPrescriptionVoiceDemoScreen() {
     setCommandFeedback('')
   }
 
+  const visibleInterim = pendingCommandRef.current || isVoiceCommandInProgress(interimTranscript) ? '' : interimTranscript
   const liveDraft = { ...draft }
-  if (interimTranscript) {
-    liveDraft[activeField] = appendText(draft[activeField], interimTranscript)
+  if (visibleInterim) {
+    liveDraft[activeField] = appendText(draft[activeField], visibleInterim)
   }
   const patientNumber = text(patient?.patientNumber, '')
   const patientPhone = text(patient?.phone, '')
   const sex = lookupLabel('patient.sex', patient?.sex) || text(patient?.sex, '')
   const patientAge = patientAgeAtAppointment(patient, appointment?.startAt)
-  const appointmentNumber = text(appointment?.appointmentNumber, `Appointment #${DEMO_APPOINTMENT_ID}`)
+  const appointmentNumber = text(appointment?.appointmentNumber, `Appointment #${appointmentId}`)
   const appointmentType = lookupLabel('appointment.type', appointment?.appointmentType) || text(appointment?.appointmentType)
   const doctorName = text(doctor?.name, '—')
+  const clinicName = letterhead?.clinicName.trim() || ''
+  const clinicAddress = [
+    letterhead?.addressLine1,
+    letterhead?.addressLine2,
+    letterhead?.city,
+    letterhead?.state,
+    letterhead?.postalCode,
+    letterhead?.branchCountry || letterhead?.country,
+  ].filter(Boolean).join(', ')
+  const clinicContact = [
+    letterhead?.branchPhone || letterhead?.contactPhone,
+    letterhead?.branchEmail || letterhead?.contactEmail,
+  ].filter(Boolean).join(' · ')
+  const clinicRegistrations = [
+    letterhead?.registrationNumber && `Registration: ${letterhead.registrationNumber}`,
+    letterhead?.accreditationNumber && `Accreditation: ${letterhead.accreditationNumber}`,
+  ].filter(Boolean).join(' · ')
+  const rawPreviewDoctorName = doctorPrescriptionPreview?.doctorName.trim() || doctorName
+  const previewDoctorName = rawPreviewDoctorName && !/^dr\.?\s/i.test(rawPreviewDoctorName)
+    ? `Dr. ${rawPreviewDoctorName}`
+    : rawPreviewDoctorName || '—'
+  const doctorCredentials = [
+    doctorPrescriptionPreview?.specialty,
+    doctorPrescriptionPreview?.qualification,
+  ].filter(Boolean).join(' · ')
+  const vitalValues = savedPrescription?.data?.vitals
+  const medicineLines = liveDraft.medicine.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  const labTestLines = liveDraft.labTest.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  const prescriptionDocumentData: PrescriptionDocumentData = {
+    template,
+    accentColor,
+    clinicName,
+    clinicLogoUrl: letterhead?.logoUrl,
+    clinicBranch: letterhead?.branchName || undefined,
+    clinicAddress: clinicAddress || undefined,
+    clinicContact: clinicContact || undefined,
+    clinicRegistrations: clinicRegistrations || undefined,
+    doctorName: previewDoctorName,
+    doctorCredentials,
+    registrationNumber: doctorPrescriptionPreview?.registrationNumber?.trim() || '—',
+    patientName: patientName(patient, appointment?.patientId),
+    patientAge,
+    patientGender: sex || '—',
+    prescriptionDate: appointmentDate(appointment?.startAt),
+    vitals: {
+      bloodPressure: text(vitalValues?.['Blood Pressure'], ''),
+      pulse: text(vitalValues?.Pulse, ''),
+    },
+    chiefComplaint: liveDraft.chiefComplaint,
+    diagnosis: liveDraft.diagnosis,
+    prescriptionNotes: liveDraft.prescription,
+    medications: medicineLines.map((medication, index) => ({ id: index, medication })),
+    labTests: labTestLines.map((name, index) => ({ id: index, name })),
+    followUpNotes: liveDraft.followUp,
+    signatureDataUrl: signature,
+  }
 
   return (
     <div className="doctor-prescription voice-prescription-demo">
@@ -404,6 +575,8 @@ export function DoctorPrescriptionVoiceDemoScreen() {
       </header>
 
       {loadError && <div className="alert error page-alert" role="alert">{loadError}</div>}
+      {previewError && <div className="alert error page-alert" role="alert">Prescription appearance could not be loaded: {previewError}</div>}
+      {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
 
       <section className="doctor-prescription-card doctor-prescription-patient voice-prescription-demo-patient-card">
         <div className="doctor-prescription-patient-heading">
@@ -484,33 +657,29 @@ export function DoctorPrescriptionVoiceDemoScreen() {
 
         <aside className="voice-prescription-demo-preview" aria-label="Live prescription preview">
           <header className="voice-prescription-demo-preview-heading">
+            <span className="voice-prescription-demo-preview-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2.5 12s3.2-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.2 5.5-9.5 5.5S2.5 12 2.5 12Z" />
+                <circle cx="12" cy="12" r="2.5" />
+              </svg>
+            </span>
             <div>
-              <span>LIVE PREVIEW</span>
-              <h2>Consultation draft</h2>
+              <h2>Live prescription preview</h2>
+              <p>Printable prescription format · updates as you speak</p>
             </div>
-            <i aria-label="Live" />
+            <div className="voice-prescription-demo-preview-actions">
+              <PrescriptionPdfDownloadButton
+                targetRef={pdfDocumentRef}
+                fileName={`prescription-${text(appointment?.appointmentNumber, String(appointmentId))}.pdf`}
+                onError={setPdfError}
+                translationOptions={featureAccess?.multilingualPdfEnabled ? PRESCRIPTION_PDF_TRANSLATION_OPTIONS : []}
+                translatePdf={(language) => translatePrescriptionPdf(prescriptionDocumentData, language)}
+                disabled={pdfSettingsLoading}
+              />
+            </div>
           </header>
-          <div className="voice-prescription-demo-preview-patient">
-            <span>Patient</span>
-            <strong>{patientName(patient, appointment?.patientId)}</strong>
-            <small>{appointmentNumber}{patientAge !== '—' ? ` · ${patientAge}` : ''}</small>
-          </div>
-          <div className="voice-prescription-demo-preview-vitals">
-            {['Blood Pressure', 'Pulse', 'Temperature', 'Weight'].map((label) => (
-              <div key={label}>
-                <span>{label}</span>
-                <strong>{text(savedPrescription?.data?.vitals?.[label])}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="voice-prescription-demo-preview-sections">
-            {DRAFT_FIELDS.map(({ key, label }) => (
-              <section key={key}>
-                <h3>{label}</h3>
-                <p>{liveDraft[key] || '—'}</p>
-              </section>
-            ))}
-          </div>
+          {pdfError && <div className="alert error page-alert" role="alert">{pdfError}</div>}
+          <PrescriptionDocument ref={pdfDocumentRef} data={prescriptionDocumentData} />
           <p className="voice-prescription-demo-preview-note">Demo only. Changes are not saved to the appointment.</p>
         </aside>
       </div>

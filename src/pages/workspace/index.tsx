@@ -90,6 +90,11 @@ export function WorkspacePage({ path, doctorMode = false, receptionistReadOnly =
   }
   const profileId = patientProfileId(path)
   if (profileId != null) return <SuspendedPage><DoctorPatientProfile patientId={profileId} /></SuspendedPage>
+  const voiceDemoMatch = path.match(/^\/doctor\/rx\/(\d+)\/voice-demo$/)
+  if (voiceDemoMatch) {
+    const appointmentId = Number(voiceDemoMatch[1])
+    return <SuspendedPage><DoctorPrescriptionVoiceDemoScreen key={appointmentId} appointmentId={appointmentId} /></SuspendedPage>
+  }
   if (path === '/doctor/rx/voice-demo') return <SuspendedPage><DoctorPrescriptionVoiceDemoScreen /></SuspendedPage>
   const prescriptionMatch = path.match(/^\/doctor\/rx\/(\d+)$/)
   if (prescriptionMatch) {
