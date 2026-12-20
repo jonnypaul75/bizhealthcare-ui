@@ -768,13 +768,13 @@ export function DoctorPrescriptionVoiceScreen({
               <span>Use each field’s mic to dictate directly into its textbox.</span>
             </div>
           </div>
-          <p className="voice-prescription-demo-listening-status" role="status">
+          <p className={`voice-prescription-demo-listening-status${listening ? ' is-listening' : ''}`} role="status">
             {listening
               ? `Listening for ${fieldLabel(listeningField ?? activeField).toLowerCase()}...`
               : startingField
                 ? `Connecting to Gemini for ${fieldLabel(startingField).toLowerCase()}...`
                 : stoppingField
-                  ? `Finishing ${fieldLabel(stoppingField).toLowerCase()} transcription...`
+                  ? `Microphone stopped; finalizing ${fieldLabel(stoppingField).toLowerCase()} transcription...`
                   : pausedField
                     ? `Paused for ${fieldLabel(pausedField).toLowerCase()}`
                     : 'Ready for Gemini dictation'}

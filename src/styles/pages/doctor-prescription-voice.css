@@ -75,6 +75,22 @@
   color: var(--muted);
   font-size: 11px;
 }
+.voice-prescription-demo-listening-status.is-listening {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #be123c;
+  font-weight: 700;
+}
+.voice-prescription-demo-listening-status.is-listening::before {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #e11d48;
+  content: '';
+  animation: prescription-voice-status-pulse 1.4s ease-out infinite;
+}
 .voice-prescription-demo-dictation-hint {
   margin: -4px 0 0;
   color: var(--muted);
@@ -150,6 +166,7 @@
   outline-offset: 2px;
 }
 .voice-prescription-demo-field-actions .voice-dictation-control.is-listening {
+  background: linear-gradient(135deg, #f43f5e, #be123c);
   animation: prescription-voice-pulse 1.4s ease-out infinite;
 }
 .voice-prescription-demo-fields textarea {
@@ -216,6 +233,16 @@
 @keyframes prescription-voice-pulse {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); }
   100% { box-shadow: 0 0 0 13px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@keyframes prescription-voice-status-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, #e11d48 35%, transparent); }
+  100% { box-shadow: 0 0 0 6px color-mix(in srgb, #e11d48 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-prescription-demo-listening-status.is-listening::before,
+  .voice-prescription-demo-field-actions .voice-dictation-control.is-listening {
+    animation: none;
+  }
 }
 @media (max-width: 900px) {
   .voice-prescription-demo-patient-card { grid-template-columns: minmax(0, 1fr); gap: 12px; }
