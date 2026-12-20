@@ -176,12 +176,6 @@
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 .voice-prescription-demo-preview-icon svg { width: 19px; height: 19px; }
-.voice-prescription-demo-preview-actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  margin-left: auto;
-}
 .voice-prescription-demo-preview-note {
   margin: 0;
   border-top: 1px solid var(--line);
@@ -202,7 +196,13 @@
 @media (max-width: 620px) {
   .voice-prescription-demo-toolbar { gap: 8px; }
   .voice-prescription-demo-toolbar .doctor-prescription-heading { flex-basis: 100%; order: 2; }
-  .voice-prescription-demo-toolbar .doctor-prescription-heading + button { margin-left: auto; }
+  .voice-prescription-demo-toolbar-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    order: 3;
+    margin-left: 0;
+  }
   .voice-prescription-demo-vitals-card .doctor-prescription-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .voice-prescription-demo-editor-heading { padding: 10px; }
 }

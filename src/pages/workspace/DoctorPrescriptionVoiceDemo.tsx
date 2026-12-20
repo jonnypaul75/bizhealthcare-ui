@@ -19,9 +19,10 @@ import {
   PrescriptionPdfDownloadButton,
   type PrescriptionDocumentData,
 } from '../../components/PrescriptionPdf'
+import { DoctorMedicineAssistantWidget } from '../../components/DoctorMedicineAssistantWidget'
 import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
 import { errorMessage, formatTimeRange, text } from '../../format'
-import { lookupLabel } from '../../lookups'
+import { lookupKind, lookupLabel, lookupStatusClass } from '../../lookups'
 import { useRoute } from '../../routing'
 import '../../styles/pages/doctor-prescription-voice-demo.css'
 
@@ -485,6 +486,18 @@ export function DoctorPrescriptionVoiceDemoScreen({
     setCommandFeedback('')
   }
 
+  function copyAssistantResponseToPrescription(response: string) {
+    const value = response.trim()
+    if (!value) return false
+    setDraft((current) => ({
+      ...current,
+      prescription: current.prescription.trim()
+        ? `${current.prescription.trimEnd()}\n\n${value}`
+        : value,
+    }))
+    return true
+  }
+
   function selectField(field: DraftField) {
     activeFieldRef.current = field
     setActiveField(field)
@@ -503,6 +516,7 @@ export function DoctorPrescriptionVoiceDemoScreen({
   const patientAge = patientAgeAtAppointment(patient, appointment?.startAt)
   const appointmentNumber = text(appointment?.appointmentNumber, `Appointment #${appointmentId}`)
   const appointmentType = lookupLabel('appointment.type', appointment?.appointmentType) || text(appointment?.appointmentType)
+  const appointmentCompleted = lookupKind('appointment.status', appointment?.status) === 'done'
   const doctorName = text(doctor?.name, '—')
   const clinicName = letterhead?.clinicName.trim() || ''
   const clinicAddress = [
@@ -571,12 +585,29 @@ export function DoctorPrescriptionVoiceDemoScreen({
           <strong>Voice prescription demo</strong>
           <span>{appointmentNumber} · Demo draft only</span>
         </div>
-        <button type="button" className="secondary-button" onClick={clearDraft}>Clear draft</button>
+        <div className="doctor-prescription-toolbar-actions voice-prescription-demo-toolbar-actions">
+          <PrescriptionPdfDownloadButton
+            targetRef={pdfDocumentRef}
+            fileName={`prescription-${text(appointment?.appointmentNumber, String(appointmentId))}.pdf`}
+            onError={setPdfError}
+            translationOptions={featureAccess?.multilingualPdfEnabled ? PRESCRIPTION_PDF_TRANSLATION_OPTIONS : []}
+            translatePdf={(language) => translatePrescriptionPdf(prescriptionDocumentData, language)}
+            disabled={pdfSettingsLoading}
+          />
+          {appointmentCompleted && (
+            <span className={`doctor-appts-status-pill ${lookupStatusClass('appointment.status', appointment?.status)}`} role="status">
+              Completed
+            </span>
+          )}
+          <DoctorMedicineAssistantWidget onCopyToPrescription={copyAssistantResponseToPrescription} />
+          <button type="button" className="secondary-button" onClick={clearDraft}>Clear draft</button>
+        </div>
       </header>
 
       {loadError && <div className="alert error page-alert" role="alert">{loadError}</div>}
       {previewError && <div className="alert error page-alert" role="alert">Prescription appearance could not be loaded: {previewError}</div>}
       {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
+      {pdfError && <div className="alert error page-alert" role="alert">{pdfError}</div>}
 
       <section className="doctor-prescription-card doctor-prescription-patient voice-prescription-demo-patient-card">
         <div className="doctor-prescription-patient-heading">
@@ -667,18 +698,7 @@ export function DoctorPrescriptionVoiceDemoScreen({
               <h2>Live prescription preview</h2>
               <p>Printable prescription format · updates as you speak</p>
             </div>
-            <div className="voice-prescription-demo-preview-actions">
-              <PrescriptionPdfDownloadButton
-                targetRef={pdfDocumentRef}
-                fileName={`prescription-${text(appointment?.appointmentNumber, String(appointmentId))}.pdf`}
-                onError={setPdfError}
-                translationOptions={featureAccess?.multilingualPdfEnabled ? PRESCRIPTION_PDF_TRANSLATION_OPTIONS : []}
-                translatePdf={(language) => translatePrescriptionPdf(prescriptionDocumentData, language)}
-                disabled={pdfSettingsLoading}
-              />
-            </div>
           </header>
-          {pdfError && <div className="alert error page-alert" role="alert">{pdfError}</div>}
           <PrescriptionDocument ref={pdfDocumentRef} data={prescriptionDocumentData} />
           <p className="voice-prescription-demo-preview-note">Demo only. Changes are not saved to the appointment.</p>
         </aside>
