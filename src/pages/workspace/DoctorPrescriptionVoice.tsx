@@ -56,7 +56,7 @@ function appendText(current: string, next: string) {
 
 function appendDictationText(current: string, transcript: string) {
   const formatted = transcript
-    .replace(/\s*\b(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
+    .replace(/\s*(?:\/|slash)?\s*\b(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
     .replace(/^[ \t]+|[ \t]+$/g, '')
   if (!formatted.trim() && !formatted.includes('\n')) return current
   if (!current.trim()) return formatted.trimStart()
@@ -877,6 +877,11 @@ export function DoctorPrescriptionVoiceScreen({
                   placeholder={label}
                   disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
                 />
+                {key === 'medicine' && (
+                  <p className="voice-prescription-demo-field-note">
+                    Say “slash newline” to start a new medicine entry.
+                  </p>
+                )}
               </div>
             ))}
           </div>
