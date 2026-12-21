@@ -17,7 +17,11 @@ export function AdminDoctorViewCapsules({
   onChange: (scope: AdminDoctorViewScope) => void
 }) {
   return (
-    <div className="admin-doctor-view-capsules" role="tablist" aria-label={`${area} view`}>
+    <div
+      className={`admin-doctor-view-capsules${area === 'appointments' ? ' appointments-view-capsules' : ''}`}
+      role="tablist"
+      aria-label={`${area} view`}
+    >
       {(['all', 'mine'] as const).map((scope) => (
         <button
           key={scope}
