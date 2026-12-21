@@ -154,6 +154,16 @@ textarea { min-height: 90px; resize: vertical; }
   display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px;
   color: var(--ink); background: var(--surface-2); font-size: 11px; font-weight: 700; text-align: left;
 }
+.demo-role-grid button .nav-icon {
+  width: 28px; height: 28px; border-radius: 8px;
+  color: var(--role-icon-color); background: color-mix(in srgb, var(--role-icon-color) 14%, transparent);
+  transition: background .18s ease, transform .18s ease;
+}
+.demo-role-grid button[data-role-icon="shield"] { --role-icon-color: #5b65df; }
+.demo-role-grid button[data-role-icon="phone"] { --role-icon-color: #0e9a9a; }
+.demo-role-grid button[data-role-icon="doctor"] { --role-icon-color: #159466; }
+.demo-role-grid button[data-role-icon="medicalShield"] { --role-icon-color: #bf6489; }
+.demo-role-grid button:hover .nav-icon { background: color-mix(in srgb, var(--role-icon-color) 22%, transparent); transform: translateY(-1px); }
 .demo-role-grid button:hover, .demo-role-grid button.on {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
   background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));

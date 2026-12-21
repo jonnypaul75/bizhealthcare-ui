@@ -17,9 +17,9 @@ const demoTenantId = 'D284ABF4-A523-4E48-9453-B170746BB375'
 const demoPassword = 'DemoPass123!'
 const demoRoles = [
   { role: 'Admin', email: 'admin@enterprise.clinic', icon: 'shield' },
-  { role: 'Receptionist', email: 'reception@enterprise.clinic', icon: 'inbox' },
+  { role: 'Receptionist', email: 'reception@enterprise.clinic', icon: 'phone' },
   { role: 'Doctor', email: 'doctor@enterprise.clinic', icon: 'doctor' },
-  { role: 'Admin/Doctor', email: 'admin.doctor@enterprise.clinic', icon: 'briefcase' },
+  { role: 'Admin/Doctor', email: 'admin.doctor@enterprise.clinic', icon: 'medicalShield' },
 ] as const
 
 const authSlides = [PatientArt, VisitArt, ClinicArt, ChartArt, PulseArt]
@@ -325,6 +325,7 @@ export default function App() {
                       key={item.email}
                       type="button"
                       className={email === item.email ? 'on' : ''}
+                      data-role-icon={item.icon}
                       onClick={() => {
                         setTenantId(demoTenantId)
                         setEmail(item.email)
