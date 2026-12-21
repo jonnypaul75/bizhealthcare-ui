@@ -10,6 +10,7 @@ import {
 } from '../../api'
 import { errorMessage } from '../../format'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
+import { Toast } from '../../components/Toast'
 import '../../styles/pages/tenant-page-access.css'
 
 const adminDoctorExtraRoutes = [
@@ -154,8 +155,7 @@ export function TenantPageAccessScreen() {
         ...role,
         configured: true,
         pageRoutes: allAvailablePagesEnabled
-          ? role.pageRoutes.filter((route) => !role.availablePageRoutes.includes(route)
-            || role.name.trim().toLowerCase() === 'doctor' && route === '/invoices')
+          ? role.pageRoutes.filter((route) => !role.availablePageRoutes.includes(route))
           : [...new Set([...role.pageRoutes, ...role.availablePageRoutes])],
       }
       : role))
@@ -192,7 +192,7 @@ export function TenantPageAccessScreen() {
         </button>
       </header>
       {error && <div className="alert error page-alert" role="alert">{error}</div>}
-      {notice && <div className="alert success page-alert" role="status">{notice}</div>}
+      {notice && <Toast key={notice} message={notice} tone="ok" onClose={() => setNotice('')} />}
 
       {loadingTenants ? <div className="empty-state"><LoadingIndicator label="Loading clinics" /></div> : tenants.length === 0 ? (
         <div className="empty-state"><h3>No clinics found</h3><p>Create a clinic before configuring its role access.</p></div>
@@ -331,7 +331,6 @@ export function TenantPageAccessScreen() {
                         <input
                           type="checkbox"
                           checked={activeRole.pageRoutes.includes(page.routePath)}
-                          disabled={activeRole.name.trim().toLowerCase() === 'doctor' && page.routePath === '/invoices'}
                           onChange={() => togglePage(page.routePath)}
                         />
                         <span className="tenant-page-access-page-copy">
