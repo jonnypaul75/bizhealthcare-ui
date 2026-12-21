@@ -108,6 +108,20 @@ function insertAfterMenuItem(
   return inserted ? result : [...result, ...additions]
 }
 
+function moveMenuItemAfterRoute(
+  items: MenuItem[],
+  targetRoute: string,
+  matches: (item: MenuItem) => boolean,
+): MenuItem[] {
+  const movingItem = items.find(matches)
+  if (!movingItem) return items
+  const remaining = items.filter((item) => item !== movingItem)
+  const targetIndex = remaining.findIndex((item) =>
+    item.routePath !== null && normalizePath(item.routePath) === targetRoute)
+  if (targetIndex < 0) return items
+  return [...remaining.slice(0, targetIndex + 1), movingItem, ...remaining.slice(targetIndex + 1)]
+}
+
 const commonAccountRoutes = new Set(['/profile', '/theme', '/admin/support', '/doctor/support'])
 
 function filterRoleMenu(items: MenuItem[], allowedRoutes: Set<string>): MenuItem[] {
@@ -435,11 +449,18 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
             (item) => Boolean(item.routePath && normalizePath(item.routePath).startsWith('/dashboard/')),
             [...todaySchedule, ...myAppointments],
           )
-          const workspaceRows = insertAfterMenuItem(
+          const workspaceRowsAfterDoctorItems = insertAfterMenuItem(
             workspaceAfterDashboard,
             (item) => Boolean(item.routePath && ['/inventory', '/medicine-master'].includes(normalizePath(item.routePath))),
             afterMedicineMasterItemsOnly,
           )
+          const workspaceRows = admin && hasDoctorTools
+            ? moveMenuItemAfterRoute(
+              workspaceRowsAfterDoctorItems,
+              '/doctor/invoices',
+              (item) => item.menuCode.trim().toLowerCase() === 'billing',
+            )
+            : workspaceRowsAfterDoctorItems
           const existingPaths = new Set<string>()
           const collectExistingPaths = (items: MenuItem[]) => {
             for (const item of items) {
