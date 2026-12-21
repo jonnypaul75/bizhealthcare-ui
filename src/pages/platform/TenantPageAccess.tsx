@@ -44,10 +44,12 @@ function adminDoctorPageAccess(
     .map((page) => page.routePath)
     .filter((route) => availableRoutes.has(route))
   const adminAvailableRoutes = new Set(adminRole.availablePageRoutes)
-  const pageRoutes = [...new Set([
-    ...adminRole.pageRoutes.filter((route) => adminAvailableRoutes.has(route)),
-    ...extras,
-  ])]
+  const pageRoutes = adminDoctorRole.configured
+    ? adminDoctorRole.pageRoutes.filter((route) => availableRoutes.has(route))
+    : [...new Set([
+      ...adminRole.pageRoutes.filter((route) => adminAvailableRoutes.has(route)),
+      ...extras,
+    ])]
 
   return configurableRoles.map((role) => role.roleId === adminDoctorRole.roleId
     ? { ...role, pageRoutes, availablePageRoutes }
