@@ -1489,14 +1489,6 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   border-collapse: separate;
   border-spacing: 0;
 }
-.doctor-appts-table-card .data-grid thead th {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-  color: var(--faint);
-  font-size: 10px;
-  letter-spacing: .06em;
-}
 .doctor-appts-table-card .data-grid thead th:nth-child(1) { width: 14%; }
 .doctor-appts-table-card .data-grid thead th:nth-child(2) { width: 19%; min-width: 14rem; }
 .doctor-appts-table-card .data-grid thead th:nth-child(3) { width: 17%; }
