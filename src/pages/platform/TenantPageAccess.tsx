@@ -29,9 +29,14 @@ function adminDoctorPageAccess(
   roles: TenantRolePageAccess[],
   pages: PlatformPageAccessItem[],
 ) {
-  const adminRole = roles.find((role) => adminRoleNames.has(normalizedRoleName(role.name)))
-  const adminDoctorRole = roles.find((role) => normalizedRoleName(role.name) === 'admindoctor')
-  if (!adminRole || !adminDoctorRole) return roles
+  const configurableRoles = roles.map((role) => ({
+    ...role,
+    pageRoutes: role.pageRoutes.filter((route) => route !== '/doctor/appointments'),
+    availablePageRoutes: role.availablePageRoutes.filter((route) => route !== '/doctor/appointments'),
+  }))
+  const adminRole = configurableRoles.find((role) => adminRoleNames.has(normalizedRoleName(role.name)))
+  const adminDoctorRole = configurableRoles.find((role) => normalizedRoleName(role.name) === 'admindoctor')
+  if (!adminRole || !adminDoctorRole) return configurableRoles
 
   const extras = adminDoctorExtraRoutes.filter((route) => adminDoctorRole.availablePageRoutes.includes(route))
   const availableRoutes = new Set([...adminRole.availablePageRoutes, ...extras])
@@ -44,7 +49,7 @@ function adminDoctorPageAccess(
     ...extras,
   ])]
 
-  return roles.map((role) => role.roleId === adminDoctorRole.roleId
+  return configurableRoles.map((role) => role.roleId === adminDoctorRole.roleId
     ? { ...role, pageRoutes, availablePageRoutes }
     : role)
 }

@@ -77,6 +77,20 @@ function findMenuItemByPath(items: MenuItem[], path: string): MenuItem | null {
   return null
 }
 
+function ensureReportsMenu(items: MenuItem[]): MenuItem[] {
+  if (findMenuItemByPath(items, '/reports')) return items
+  return [...items, {
+    menuId: -102,
+    menuCode: 'reports',
+    label: 'Reports',
+    routePath: '/reports',
+    iconName: 'chart',
+    isSubscriptionRestricted: false,
+    featureCode: null,
+    children: [],
+  }]
+}
+
 function insertAfterMenuItem(
   items: MenuItem[],
   matches: (item: MenuItem) => boolean,
@@ -366,7 +380,7 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
             me?.primaryRole,
           )
           const staff = me?.primaryRole?.trim().toLowerCase() === 'staff'
-          const hiddenRoutes = new Set([...commonAccountRoutes, '/care-plans', '/billing/lines'])
+          const hiddenRoutes = new Set([...commonAccountRoutes, '/care-plans', '/billing/lines', '/doctor/appointments'])
           if (staff) {
             hiddenRoutes.add(dashboardPath(me?.primaryRole))
             hiddenRoutes.add('/resources')
@@ -379,9 +393,10 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
           const roleMenuRows = staff ? withoutFacilityMenu(menuRows) : menuRows
           const inventoryMenu = keepInventoryOnlyInRecords(renameMedicineMasterMenu(renameFinanceMenu(withoutMenuRoutes(roleMenuRows, hiddenRoutes))))
           const roleRows = receptionist ? moveMedicineMasterToFacility(inventoryMenu) : inventoryMenu
-          const visibleRows = admin && hasDoctorTools
+          const menuRowsWithLabBookings = admin && hasDoctorTools
             ? addLabBookingsMenu(roleRows)
             : filterRoleMenu(admin || receptionist ? addLabBookingsMenu(roleRows) : roleRows, allowedRoutes)
+          const visibleRows = admin ? ensureReportsMenu(menuRowsWithLabBookings) : menuRowsWithLabBookings
           const combinedDoctorSections = admin && hasDoctorTools
             ? combinedDoctorNavSections(allowedRoutes)
             : []
