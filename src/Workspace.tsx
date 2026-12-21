@@ -77,8 +77,8 @@ function findMenuItemByPath(items: MenuItem[], path: string): MenuItem | null {
   return null
 }
 
-function ensureReportsMenu(items: MenuItem[]): MenuItem[] {
-  if (findMenuItemByPath(items, '/reports')) return items
+function ensureReportsMenu(items: MenuItem[], allowedRoutes: Set<string>): MenuItem[] {
+  if (findMenuItemByPath(items, '/reports') || !allowedRoutes.has('/reports')) return items
   return [...items, {
     menuId: -102,
     menuCode: 'reports',
@@ -393,10 +393,9 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
           const roleMenuRows = staff ? withoutFacilityMenu(menuRows) : menuRows
           const inventoryMenu = keepInventoryOnlyInRecords(renameMedicineMasterMenu(renameFinanceMenu(withoutMenuRoutes(roleMenuRows, hiddenRoutes))))
           const roleRows = receptionist ? moveMedicineMasterToFacility(inventoryMenu) : inventoryMenu
-          const menuRowsWithLabBookings = admin && hasDoctorTools
-            ? addLabBookingsMenu(roleRows)
-            : filterRoleMenu(admin || receptionist ? addLabBookingsMenu(roleRows) : roleRows, allowedRoutes)
-          const visibleRows = admin ? ensureReportsMenu(menuRowsWithLabBookings) : menuRowsWithLabBookings
+          const menuRowsWithLabBookings = addLabBookingsMenu(roleRows)
+          const roleFilteredRows = filterRoleMenu(menuRowsWithLabBookings, allowedRoutes)
+          const visibleRows = admin ? ensureReportsMenu(roleFilteredRows, allowedRoutes) : roleFilteredRows
           const combinedDoctorSections = admin && hasDoctorTools
             ? combinedDoctorNavSections(allowedRoutes)
             : []
