@@ -148,7 +148,6 @@ textarea { min-height: 90px; resize: vertical; }
 .auth-forgot-link { margin: -4px 0 14px; text-align: right; }
 .auth-forgot-link button { padding: 0; border: 0; color: var(--accent-2); background: transparent; font-size: 12px; font-weight: 700; }
 .demo-roles { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.demo-roles .form-note { margin: 0 0 10px; font-size: 12px; }
 .demo-role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .demo-role-grid button {
   display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px;

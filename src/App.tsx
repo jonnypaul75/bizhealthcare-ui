@@ -318,7 +318,6 @@ export default function App() {
             )}
             {authMode === 'login' && (
               <div className="demo-roles">
-                <p className="form-note">Try an Enterprise Clinic role. Password is filled for you.</p>
                 <div className="demo-role-grid">
                   {demoRoles.map((item) => (
                     <button
