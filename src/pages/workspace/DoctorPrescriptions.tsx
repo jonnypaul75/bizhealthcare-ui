@@ -236,6 +236,8 @@ export function DoctorPrescriptionsScreen() {
             columns={columns}
             rowKey={(row) => String(row.consultationId)}
             loading={loading}
+            initialSortKey="date"
+            initialSortDirection="desc"
             emptyTitle="No prescriptions yet"
             emptyCopy="Saved prescriptions for your appointments will appear here."
           />

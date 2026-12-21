@@ -7,7 +7,7 @@ import { Combobox } from '../../components/Combobox'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { databaseTextMaxLength } from '../../databaseTextLimits'
 import { Toast, type ToastTone } from '../../components/Toast'
-import { ageFromBirthDate, dayValue, errorMessage, formatDay, text } from '../../format'
+import { ageFromBirthDate, dayValue, errorMessage, formatDay, text, titleCase } from '../../format'
 import { lookupChoices, lookupDefault, lookupLabel, lookupStatusClass, lookupSuccess, lookupText } from '../../lookups'
 import { DoctorPatientProfile } from './DoctorPatientProfile'
 import { PatientWhatsAppChat } from './PatientWhatsAppChat'
@@ -518,9 +518,9 @@ export function PatientsScreen() {
     const body = {
       patientId: editing ? Number(editing.patientId) : undefined,
       patientNumber: draft.patientNumber,
-      firstName: draft.firstName,
-      lastName: draft.lastName || null,
-      displayName: draft.displayName,
+      firstName: titleCase(draft.firstName.trim()),
+      lastName: draft.lastName.trim() ? titleCase(draft.lastName.trim()) : null,
+      displayName: titleCase(draft.displayName.trim()),
       dateOfBirth,
       sex: Number(draft.sex),
       bloodGroup: draft.bloodGroup || null,

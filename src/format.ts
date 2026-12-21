@@ -28,6 +28,13 @@ export function text(value: unknown, fallback = '—') {
   return String(value)
 }
 
+export function titleCase(value: string) {
+  return value.replace(/\p{L}[\p{L}\p{M}]*/gu, (word) => {
+    const [first, ...rest] = Array.from(word)
+    return `${first.toLocaleUpperCase()}${rest.join('').toLocaleLowerCase()}`
+  })
+}
+
 
 export function options(labels: string[]) {
   return labels.map((label, value) => ({ value: String(value), label }))

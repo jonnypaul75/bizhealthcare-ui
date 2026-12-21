@@ -99,7 +99,7 @@ export function buildAppointmentPrescriptionDocumentData({
     clinicContact: clinicContact || undefined,
     clinicRegistrations: clinicRegistrations || undefined,
     doctorName: displayDoctorName,
-    doctorCredentials: [doctor?.specialty, doctor?.qualification].filter(Boolean).join(' · '),
+    doctorCredentials: [doctor?.specialty, text(doctor?.qualification, '').toLocaleUpperCase()].filter(Boolean).join(' · '),
     registrationNumber: profile?.registrationNumber?.trim() || text(doctor?.registrationNumber, '') || undefined,
     patientName: text(patient.displayName, [patient.firstName, patient.lastName].filter(Boolean).join(' ').trim() || `Patient #${text(patient.patientId)}`),
     patientAge: ageAtAppointment(patient, appointment.startAt),

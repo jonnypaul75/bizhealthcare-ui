@@ -6,7 +6,7 @@ import { Combobox } from './components/Combobox'
 import { DataTable, type DataColumn } from './components/DataTable'
 import { Toast, type ToastTone } from './components/Toast'
 import { databaseTextMaxLength } from './databaseTextLimits'
-import { errorMessage, formatDay, formatWhen, nowInput, text, todayInput } from './format'
+import { errorMessage, formatDay, formatWhen, nowInput, text, titleCase, todayInput } from './format'
 import { lookupChoices, lookupDefault, lookupLabel } from './lookups'
 
 export type LookupSource = {
@@ -98,7 +98,7 @@ function formFromRow(fields: Field[], row: JsonRecord) {
         form[field.name] = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
       }
     }
-    else form[field.name] = String(raw)
+    else form[field.name] = field.name === 'qualification' ? String(raw).toLocaleUpperCase() : String(raw)
   }
   return form
 }
@@ -199,7 +199,10 @@ export function RecordPanel(config: RecordConfig) {
     }
     if (field.type === 'date') return raw ? formatDay(raw) : ''
     if (field.type === 'datetime') return raw ? formatWhen(raw) : ''
-    return text(raw, '')
+    const value = text(raw, '')
+    if (field.name === 'qualification') return value.toLocaleUpperCase()
+    if (config.endpoint === '/api/Users' && (field.name === 'firstName' || field.name === 'lastName')) return titleCase(value)
+    return value
   }
 
   function badge(row: JsonRecord) {
@@ -264,7 +267,8 @@ export function RecordPanel(config: RecordConfig) {
   ]
 
   function update(name: string, value: string) {
-    setForm((current) => ({ ...current, [name]: value }))
+    const nextValue = name === 'qualification' ? value.toLocaleUpperCase() : value
+    setForm((current) => ({ ...current, [name]: nextValue }))
   }
 
   function reportError(message: string) {

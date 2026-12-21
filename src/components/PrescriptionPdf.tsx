@@ -2,7 +2,7 @@ import { flushSync } from 'react-dom'
 import { createRef, forwardRef, useRef, useState, type RefObject } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { PrescriptionTemplate } from '../api'
-import { errorMessage } from '../format'
+import { errorMessage, titleCase } from '../format'
 import '../styles/prescription-document.css'
 
 export type PrescriptionDocumentMedication = {
@@ -180,7 +180,7 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
                   <article className="doctor-rx-document-medication" key={item.id}>
                     <div className="doctor-rx-document-medication-name">
                       <span>{labels.medication}</span>
-                      <strong>{item.medication}</strong>
+                      <strong>{titleCase(item.medication)}</strong>
                     </div>
                     <dl className="doctor-rx-document-medication-details">
                       {item.dosage?.trim() && <div><dt>{labels.dosage}</dt><dd>{item.dosage}</dd></div>}
@@ -204,7 +204,7 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
               <strong>{labels.tests}</strong>
               {data.labTests.map((item) => (
                 <div className="doctor-rx-document-test" key={item.id}>
-                  <span>{item.name}{item.priority ? ` · ${item.priority}` : ''}</span>
+                  <span>{titleCase(item.name)}{item.priority ? ` · ${item.priority}` : ''}</span>
                   {item.notes && <small>{item.notes}</small>}
                 </div>
               ))}

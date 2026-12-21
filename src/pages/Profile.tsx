@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { getAccessProfile, saveAccessProfile, type AccessProfile, type SaveAccessProfile } from '../api'
 import { Toast, type ToastTone } from '../components/Toast'
 import { LoadingIndicator } from '../components/LoadingIndicator'
-import { errorMessage } from '../format'
+import { errorMessage, titleCase } from '../format'
 
 const emptyDraft: SaveAccessProfile = {
   name: '',
@@ -17,7 +17,7 @@ function draftFromProfile(profile: AccessProfile): SaveAccessProfile {
     name: profile.name,
     phone: profile.phone ?? '',
     jobTitle: profile.jobTitle ?? '',
-    qualification: profile.qualification ?? '',
+    qualification: profile.qualification?.toLocaleUpperCase() ?? '',
     registrationNumber: profile.registrationNumber ?? '',
   }
 }
@@ -60,7 +60,11 @@ export function ProfileScreen() {
     setSaving(true)
     setToast(null)
     try {
-      const saved = await saveAccessProfile(draft)
+      const saved = await saveAccessProfile({
+        ...draft,
+        name: titleCase(draft.name.trim()),
+        qualification: draft.qualification?.toLocaleUpperCase() ?? '',
+      })
       setProfile(saved)
       setDraft(draftFromProfile(saved))
       showToast('Your profile was saved.')
@@ -118,7 +122,7 @@ export function ProfileScreen() {
                 </label>
                 <label>
                   Qualification
-                  <input value={draft.qualification ?? ''} onChange={(event) => setField('qualification', event.target.value)} maxLength={200} />
+                  <input value={draft.qualification ?? ''} onChange={(event) => setField('qualification', event.target.value.toLocaleUpperCase())} maxLength={200} />
                 </label>
                 <label>
                   Registration number

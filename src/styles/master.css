@@ -2033,7 +2033,8 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .doctor-prescription-toolbar-actions { display: flex; gap: 8px; margin-left: auto; }
 .doctor-prescription-toolbar-actions .primary-button,
 .doctor-prescription-toolbar-actions .secondary-button { height: 34px; white-space: nowrap; }
-.doctor-prescription-complete { background: #059669; box-shadow: none; }
+.doctor-prescription-complete { background: #2563eb; box-shadow: none; }
+.doctor-prescription-complete:hover:not(:disabled) { background: #1d4ed8; }
 .doctor-prescription-layout {
   display: grid;
   min-height: auto;

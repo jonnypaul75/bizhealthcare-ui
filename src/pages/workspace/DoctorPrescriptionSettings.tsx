@@ -189,7 +189,7 @@ export function DoctorPrescriptionSettingsScreen() {
   const clinicLogoUrl = letterhead?.logoUrl?.trim() || ''
   const doctorName = doctorPreview?.doctorName.trim() || ''
   const doctorDisplayName = doctorName && !/^dr\.?\s/i.test(doctorName) ? `Dr. ${doctorName}` : doctorName || '—'
-  const doctorCredentials = [doctorPreview?.specialty, doctorPreview?.qualification].filter(Boolean).join(' · ')
+  const doctorCredentials = [doctorPreview?.specialty, doctorPreview?.qualification?.toLocaleUpperCase()].filter(Boolean).join(' · ')
   const registrationNumber = doctorPreview?.registrationNumber?.trim() || '—'
   const patientName = doctorPreview?.patientName?.trim() || '—'
   const patientAge = doctorPreview?.patientAgeYears == null ? '—' : `${doctorPreview.patientAgeYears} years`

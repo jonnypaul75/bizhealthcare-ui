@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { JsonRecord } from '../../api'
-import { dayValue, formatDay, formatWhen, idOrNull, money, numberValue, stamp, text, todayInput } from '../../format'
+import { dayValue, formatDay, formatWhen, idOrNull, money, numberValue, stamp, text, titleCase, todayInput } from '../../format'
 import { lookupDefault, lookupLabel, lookupStatusTone } from '../../lookups'
 import { Field, LookupSource, RecordConfig, RecordPanel } from '../../RecordPanel'
 import { TenantCurrencySetting } from './TenantCurrencySetting'
@@ -213,8 +213,8 @@ export const screens: Screen[] = [
       { type: 'checkbox', name: 'isActive', label: 'Active', captionCode: 'record.state', captionValue: 1, defaultValue: 'true', showInTable: false },
     ],
     payload: (form) => ({
-      name: form.name, departmentId: idOrNull(form.departmentId),
-      qualification: form.qualification, registrationNumber: form.registrationNumber, phone: form.phone, email: form.email,
+      name: titleCase(form.name.trim()), departmentId: idOrNull(form.departmentId),
+      qualification: form.qualification.toLocaleUpperCase(), registrationNumber: form.registrationNumber, phone: form.phone, email: form.email,
       consultationFee: numberValue(form.consultationFee), isActive: flag(form.isActive), createdAt: now(),
     }),
     primary: (row) => text(row.name, 'Doctor'),
@@ -254,7 +254,7 @@ export const screens: Screen[] = [
       { type: 'checkbox', name: 'isActive', label: 'Active', captionCode: 'record.state', captionValue: 1, defaultValue: 'true' },
     ],
     payload: (form) => ({
-      name: form.name, clinicName: form.clinicName || null, specialty: form.specialty || null, qualification: form.qualification || null,
+      name: titleCase(form.name.trim()), clinicName: form.clinicName || null, specialty: form.specialty || null, qualification: form.qualification ? form.qualification.toLocaleUpperCase() : null,
       phone: form.phone || null, email: form.email || null, city: form.city || null,
       commissionPercent: form.commissionPercent ? numberValue(form.commissionPercent) : null, isActive: flag(form.isActive), createdAt: now(),
     }),

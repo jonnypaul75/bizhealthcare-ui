@@ -236,7 +236,9 @@ function patientSexLabel(sex: number) {
 function normalizePortalRecords(result: PortalRecords): PortalRecords {
   return {
     ...result,
-    appointments: result.appointments ?? [],
+    appointments: [...(result.appointments ?? [])].sort((left, right) =>
+      (Date.parse(right.startAt) || 0) - (Date.parse(left.startAt) || 0),
+    ),
     prescriptions: result.prescriptions ?? [],
     invoices: result.invoices ?? [],
     payments: result.payments ?? [],

@@ -592,7 +592,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
     : doctorFullName || '—'
   const doctorCredentials = [
     text(doctor?.specialty, ''),
-    text(doctor?.qualification, ''),
+    text(doctor?.qualification, '').toLocaleUpperCase(),
   ].filter(Boolean).join(' · ')
   const clinicAddress = [
     letterhead?.addressLine1,

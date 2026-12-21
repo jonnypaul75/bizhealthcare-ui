@@ -1,6 +1,6 @@
 import { FormEvent, lazy, ReactNode, Suspense, useEffect, useState } from 'react'
 import { clearSession, getSessionKind, getTheme, hasLiveAccessToken, hasStoredSession, login, logout, onSessionExpired, platformLogin, register, requestPasswordReset, resetPassword, restoreSession, saveTheme, verifyEmail } from './api'
-import { errorMessage } from './format'
+import { errorMessage, titleCase } from './format'
 import { LoadingIndicator } from './components/LoadingIndicator'
 import { LookupGate } from './components/LookupGate'
 import { applyTheme, setThemePersist } from './theme'
@@ -75,7 +75,7 @@ export default function App() {
       } else if (awaitingEmailVerification) {
         await verifyEmail({ tenantId, email, code: verificationCode })
       } else {
-        const result = await register({ tenantId, email, password, firstName, lastName })
+        const result = await register({ tenantId, email, password, firstName: titleCase(firstName.trim()), lastName: titleCase(lastName.trim()) })
         setShowPassword(false)
         setAwaitingEmailVerification(true)
         setVerificationCode('')
@@ -112,7 +112,7 @@ export default function App() {
     setError('')
     setNotice('')
     try {
-      const result = await register({ tenantId, email, password, firstName, lastName })
+      const result = await register({ tenantId, email, password, firstName: titleCase(firstName.trim()), lastName: titleCase(lastName.trim()) })
       setVerificationCode('')
       setNotice(result.message)
     } catch (resendError) {

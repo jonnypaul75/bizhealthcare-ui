@@ -28,7 +28,7 @@ import { DoctorMedicineAssistantWidget } from '../../components/DoctorMedicineAs
 import { Toast, type ToastTone } from '../../components/Toast'
 import type { VitalsValues } from '../../components/VoiceDictationVitals'
 import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
-import { errorMessage, formatTimeRange, text } from '../../format'
+import { errorMessage, formatTimeRange, text, titleCase } from '../../format'
 import { lookupKind, lookupLabel, lookupStatusClass } from '../../lookups'
 import { useRoute } from '../../routing'
 import { GeminiSocketDictation } from '../../voice/GeminiSocketDictation'
@@ -36,6 +36,11 @@ import '../../styles/pages/doctor-prescription-voice.css'
 
 type DraftField = 'chiefComplaint' | 'prescription' | 'diagnosis' | 'medicine' | 'labTest' | 'followUp'
 type Draft = Record<DraftField, string>
+
+function formatDraftField(field: DraftField, value: string) {
+  if (field !== 'medicine' && field !== 'labTest') return value
+  return value.split(/\r?\n/).map(titleCase).join('\n')
+}
 
 const DEFAULT_VOICE_APPOINTMENT_ID = 50
 const VITAL_LABELS = ['Blood Pressure', 'Pulse', 'Temperature', 'Weight', 'Height', 'SpO₂', 'Respiratory Rate'] as const
@@ -187,7 +192,7 @@ function medicationsFromLines(value: string, existing: PrescriptionMedicationDat
     if (matchIndex >= 0) return unused.splice(matchIndex, 1)[0]
     return {
       id: nextId++,
-      medication: line,
+      medication: titleCase(line),
       dosage: '',
       frequency: '',
       duration: '',
@@ -205,7 +210,7 @@ function labTestsFromLines(value: string, existing: PrescriptionLabTestData[]) {
       (item.testId.trim() || item.notes.trim()).toLocaleLowerCase() === line.toLocaleLowerCase(),
     )
     if (matchIndex >= 0) return unused.splice(matchIndex, 1)[0]
-    return { id: nextId++, testId: line, priority: '', notes: '' }
+    return { id: nextId++, testId: titleCase(line), priority: '', notes: '' }
   })
 }
 
@@ -347,8 +352,8 @@ export function DoctorPrescriptionVoiceScreen({
           chiefComplaint: prescriptionRecord?.chiefComplaint ?? text(foundAppointment.reason, ''),
           prescription: data?.prescriptionNotes ?? '',
           diagnosis: data?.diagnosis ?? '',
-          medicine: serializeMedicineLines(data?.medications ?? []),
-          labTest: serializeLabTestLines(data?.labTests ?? []),
+          medicine: formatDraftField('medicine', serializeMedicineLines(data?.medications ?? [])),
+          labTest: formatDraftField('labTest', serializeLabTestLines(data?.labTests ?? [])),
           followUp: data?.followUpNotes ?? '',
         }
         draftBaselineRef.current = loadedDraft
@@ -437,7 +442,7 @@ export function DoctorPrescriptionVoiceScreen({
     if (field && transcript) {
       setDraft((current) => ({
         ...current,
-        [field]: appendDictationText(current[field], transcript),
+        [field]: formatDraftField(field, appendDictationText(current[field], transcript)),
       }))
     }
     currentTurnTranscriptRef.current = ''
@@ -446,7 +451,7 @@ export function DoctorPrescriptionVoiceScreen({
   }
 
   function updateDraftField(field: DraftField, value: string) {
-    setDraft((current) => ({ ...current, [field]: value }))
+    setDraft((current) => ({ ...current, [field]: formatDraftField(field, value) }))
     if (transcriptionFieldRef.current === field) {
       absorbedTranscriptRef.current = interimTranscript
     }
@@ -674,8 +679,10 @@ export function DoctorPrescriptionVoiceScreen({
     : rawPreviewDoctorName || '—'
   const doctorCredentials = [
     doctorPrescriptionPreview?.specialty,
-    doctorPrescriptionPreview?.qualification,
+    doctorPrescriptionPreview?.qualification?.toLocaleUpperCase(),
   ].filter(Boolean).join(' · ')
+  liveDraft.medicine = formatDraftField('medicine', liveDraft.medicine)
+  liveDraft.labTest = formatDraftField('labTest', liveDraft.labTest)
   const medicineLines = liveDraft.medicine.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
   const labTestLines = liveDraft.labTest.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
   const prescriptionDocumentData: PrescriptionDocumentData = {
@@ -733,7 +740,7 @@ export function DoctorPrescriptionVoiceScreen({
             disabled={pdfSettingsLoading}
           />
           {appointmentCompleted && (
-            <span className={`doctor-appts-status-pill ${lookupStatusClass('appointment.status', appointment?.status)}`} role="status">
+            <span className={`doctor-appts-status-pill ${lookupStatusClass('appointment.status', appointment?.status)} doctor-prescription-completed`} role="status">
               Completed
             </span>
           )}
@@ -741,19 +748,25 @@ export function DoctorPrescriptionVoiceScreen({
             <>
               <button
                 type="button"
-                className="secondary-button"
+                className={`secondary-button doctor-prescription-save-action${savingAction === 'draft' ? ' is-saving' : ''}`}
                 onClick={() => void saveConsultation('draft')}
                 disabled={loading || savingAction !== null || paymentLocked || Boolean(startingField || listening || stoppingField || pausedField)}
+                aria-busy={savingAction === 'draft'}
               >
-                {savingAction === 'draft' ? 'Saving draft…' : 'Save Draft'}
+                {savingAction === 'draft'
+                  ? <><span className="doctor-prescription-save-spinner" aria-hidden="true" />Saving draft…</>
+                  : 'Save Draft'}
               </button>
               <button
                 type="button"
-                className="primary-button doctor-prescription-complete"
+              className={`primary-button doctor-prescription-complete${savingAction === 'complete' ? ' is-saving' : ''}`}
                 onClick={() => void saveConsultation('complete')}
                 disabled={loading || savingAction !== null || paymentLocked || Boolean(startingField || listening || stoppingField || pausedField)}
+              aria-busy={savingAction === 'complete'}
               >
-                {savingAction === 'complete' ? 'Completing…' : 'Complete'}
+              {savingAction === 'complete'
+                ? <><span className="doctor-prescription-save-spinner" aria-hidden="true" />Completing…</>
+                : 'Complete'}
               </button>
             </>
           )}
@@ -915,11 +928,9 @@ export function DoctorPrescriptionVoiceScreen({
                   placeholder={label}
                   disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
                 />
-                {key === 'medicine' && (
-                  <p className="voice-prescription-demo-field-note">
-                    Say “slash newline” to start a new medicine entry.
-                  </p>
-                )}
+                <p className="voice-prescription-demo-field-note">
+                  Say “slash newline” to {key === 'medicine' ? 'start a new medicine entry' : 'start a new line'}.
+                </p>
               </div>
             ))}
           </div>
