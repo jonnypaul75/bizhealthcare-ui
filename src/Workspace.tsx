@@ -300,7 +300,7 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
         setTenantCurrencyCode(normalizeCurrencyCode(currency) || 'INR')
         const slug = roleSlug(me?.primaryRole)
         const admin = isAdminRole(me)
-        const hasDoctorTools = Boolean(me && isDoctorRole(me.primaryRole))
+        const hasDoctorTools = Boolean(me && [me.primaryRole, ...(me.roles ?? [])].some(isDoctorRole))
         if (hasDoctorTools && !admin) {
           setReceptionistReadOnly(false)
           const allowedRoutes = new Set(featureAccess.allowedPageRoutes.map(normalizePath))
@@ -349,7 +349,9 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
           const roleMenuRows = staff ? withoutFacilityMenu(menuRows) : menuRows
           const inventoryMenu = keepInventoryOnlyInRecords(renameMedicineMasterMenu(renameFinanceMenu(withoutMenuRoutes(roleMenuRows, hiddenRoutes))))
           const roleRows = receptionist ? moveMedicineMasterToFacility(inventoryMenu) : inventoryMenu
-          const visibleRows = filterRoleMenu(admin || receptionist ? addLabBookingsMenu(roleRows) : roleRows, allowedRoutes)
+          const visibleRows = admin && hasDoctorTools
+            ? addLabBookingsMenu(roleRows)
+            : filterRoleMenu(admin || receptionist ? addLabBookingsMenu(roleRows) : roleRows, allowedRoutes)
           const existingPaths = new Set<string>()
           const collectExistingPaths = (items: MenuItem[]) => {
             for (const item of items) {

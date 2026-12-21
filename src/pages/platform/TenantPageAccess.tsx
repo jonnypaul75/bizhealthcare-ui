@@ -18,6 +18,7 @@ const adminDoctorExtraRoutes = [
   '/doctor/invoices',
   '/doctor/schedule-setup',
 ]
+const adminRoleNames = new Set(['admin', 'administrator', 'clinicadmin'])
 
 function normalizedRoleName(name: string) {
   return name.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -27,7 +28,7 @@ function adminDoctorPageAccess(
   roles: TenantRolePageAccess[],
   pages: PlatformPageAccessItem[],
 ) {
-  const adminRole = roles.find((role) => normalizedRoleName(role.name) === 'admin')
+  const adminRole = roles.find((role) => adminRoleNames.has(normalizedRoleName(role.name)))
   const adminDoctorRole = roles.find((role) => normalizedRoleName(role.name) === 'admindoctor')
   if (!adminRole || !adminDoctorRole) return roles
 

@@ -89,6 +89,19 @@ export function AppShell({ consoleName, sections, accountItems = [], profileName
             </div>
           ))}
         </nav>
+        <div className="sidebar-bottom">
+          <button className="profile" type="button" title="Sign out" aria-label="Sign out" onClick={() => void onLogout()}>
+            <span className="avatar">{initials(profileName)}</span>
+            <span><b>{profileName}</b><small>{profileHint}</small></span>
+            <span className="profile-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <path d="M16 17l5-5-5-5" />
+                <path d="M21 12H9" />
+              </svg>
+            </span>
+          </button>
+        </div>
       </aside>
       <div className="workspace">
         <header className="topbar">
