@@ -68,6 +68,32 @@ function withoutMenuRoutes(items: MenuItem[], paths: Set<string>): MenuItem[] {
   })
 }
 
+function findMenuItemByPath(items: MenuItem[], path: string): MenuItem | null {
+  for (const item of items) {
+    if (item.routePath && normalizePath(item.routePath) === path) return item
+    const child = findMenuItemByPath(item.children ?? [], path)
+    if (child) return child
+  }
+  return null
+}
+
+function insertAfterMenuItem(
+  items: MenuItem[],
+  matches: (item: MenuItem) => boolean,
+  additions: MenuItem[],
+): MenuItem[] {
+  let inserted = false
+  const place = (entries: MenuItem[]): MenuItem[] => entries.flatMap((item) => {
+    if (!inserted && matches(item)) {
+      inserted = true
+      return [item, ...additions]
+    }
+    return [{ ...item, children: place(item.children ?? []) }]
+  })
+  const result = place(items)
+  return inserted ? result : [...result, ...additions]
+}
+
 const commonAccountRoutes = new Set(['/profile', '/theme', '/admin/support', '/doctor/support'])
 
 function filterRoleMenu(items: MenuItem[], allowedRoutes: Set<string>): MenuItem[] {
@@ -115,7 +141,11 @@ function combinedDoctorNavSections(allowedRoutes: Set<string>): NavSection[] {
   const sections = doctorNavSections().map((section) => ({
     ...section,
     items: section.items
+      .map((item) => item.routePath && normalizePath(item.routePath) === '/invoices'
+        ? { ...item, routePath: '/doctor/invoices' }
+        : item)
       .filter((item) => item.routePath && [
+        '/doctor/today',
         '/doctor/rx',
         '/doctor/rx-settings',
         '/doctor/invoices',
@@ -352,6 +382,41 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
           const visibleRows = admin && hasDoctorTools
             ? addLabBookingsMenu(roleRows)
             : filterRoleMenu(admin || receptionist ? addLabBookingsMenu(roleRows) : roleRows, allowedRoutes)
+          const combinedDoctorSections = admin && hasDoctorTools
+            ? combinedDoctorNavSections(allowedRoutes)
+            : []
+          const doctorMenuPlacementPaths = [
+            '/doctor/today',
+            '/doctor/rx',
+            '/doctor/rx-settings',
+            '/doctor/schedule-setup',
+            '/doctor/invoices',
+          ]
+          const afterMedicineMasterItems = doctorMenuPlacementPaths.flatMap((route) => {
+            const existing = findMenuItemByPath(visibleRows, route)
+            const doctorItem = combinedDoctorSections
+              .flatMap((section) => section.items)
+              .find((item) => item.routePath && normalizePath(item.routePath) === route)
+            const item = existing ?? doctorItem
+            return item ? [item] : []
+          })
+          const movedDoctorRoutes = new Set(doctorMenuPlacementPaths.filter((route) =>
+            afterMedicineMasterItems.some((item) => item.routePath && normalizePath(item.routePath) === route)))
+          const workspaceWithoutMovedDoctorItems = withoutMenuRoutes(visibleRows, movedDoctorRoutes)
+          const todaySchedule = afterMedicineMasterItems.filter((item) =>
+            item.routePath && normalizePath(item.routePath) === '/doctor/today')
+          const afterMedicineMasterItemsOnly = afterMedicineMasterItems.filter((item) =>
+            !item.routePath || normalizePath(item.routePath) !== '/doctor/today')
+          const workspaceAfterDashboard = insertAfterMenuItem(
+            workspaceWithoutMovedDoctorItems,
+            (item) => Boolean(item.routePath && normalizePath(item.routePath).startsWith('/dashboard/')),
+            todaySchedule,
+          )
+          const workspaceRows = insertAfterMenuItem(
+            workspaceAfterDashboard,
+            (item) => Boolean(item.routePath && ['/inventory', '/medicine-master'].includes(normalizePath(item.routePath))),
+            afterMedicineMasterItemsOnly,
+          )
           const existingPaths = new Set<string>()
           const collectExistingPaths = (items: MenuItem[]) => {
             for (const item of items) {
@@ -359,11 +424,13 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
               collectExistingPaths(item.children ?? [])
             }
           }
-          collectExistingPaths(visibleRows)
-          const doctorSections = admin && hasDoctorTools
-            ? combinedDoctorNavSections(allowedRoutes).map((section) => ({
+          collectExistingPaths(workspaceRows)
+          const doctorSections = combinedDoctorSections.length > 0
+            ? combinedDoctorSections.map((section) => ({
               ...section,
-              items: section.items.filter((item) => !item.routePath || !existingPaths.has(normalizePath(item.routePath))),
+              items: section.items.filter((item) => !item.routePath
+                || !movedDoctorRoutes.has(normalizePath(item.routePath))
+                  && !existingPaths.has(normalizePath(item.routePath))),
             })).filter((section) => section.items.length > 0)
             : []
           const accountItems = [
@@ -371,10 +438,10 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
             myThemeMenuItem(),
             mySupportMenuItem(),
           ]
-          const allMenu = [...visibleRows, ...doctorSections.flatMap((section) => section.items), ...accountItems]
+          const allMenu = [...workspaceRows, ...doctorSections.flatMap((section) => section.items), ...accountItems]
           setRoleScope(roleScope(allMenu, slug))
           setSections([
-            { label: 'Workspace', items: visibleRows },
+            { label: 'Workspace', items: workspaceRows },
             ...doctorSections,
           ])
           setMenu(allMenu)

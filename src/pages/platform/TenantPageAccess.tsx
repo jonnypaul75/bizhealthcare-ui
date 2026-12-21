@@ -13,10 +13,11 @@ import { LoadingIndicator } from '../../components/LoadingIndicator'
 import '../../styles/pages/tenant-page-access.css'
 
 const adminDoctorExtraRoutes = [
+  '/doctor/today',
   '/doctor/rx',
   '/doctor/rx-settings',
-  '/doctor/invoices',
   '/doctor/schedule-setup',
+  '/doctor/invoices',
 ]
 const adminRoleNames = new Set(['admin', 'administrator', 'clinicadmin'])
 
@@ -299,7 +300,7 @@ export function TenantPageAccessScreen() {
                       <p>Receptionists can access their Dashboard, Patients, and Appointments. In Facility, only Doctors is available (view only). Lab Categories, Tests, Medicine Master, Invoices, and Finance remain available; Allocations are excluded.</p>
                     )}
                     {normalizedRoleName(activeRole.name) === 'admindoctor' && (
-                      <p>Admin/Doctor includes the Admin page set plus Prescriptions, Prescription Settings, My Invoices, and Schedule Setup. Save role access to apply this configuration.</p>
+                      <p>Admin/Doctor includes the Admin page set plus Today&apos;s Schedule, Prescriptions, Prescription Settings, Schedule Setup, and My Invoices. Save role access to apply this configuration.</p>
                     )}
                   </div>
                   <div className="tenant-page-access-page-actions">

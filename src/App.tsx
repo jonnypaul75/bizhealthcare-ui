@@ -3,6 +3,7 @@ import { clearSession, getSessionKind, getTheme, hasLiveAccessToken, hasStoredSe
 import { errorMessage, titleCase } from './format'
 import { LoadingIndicator } from './components/LoadingIndicator'
 import { LookupGate } from './components/LookupGate'
+import { NavIcon } from './components/NavIcon'
 import { applyTheme, setThemePersist } from './theme'
 import { appUrl, getAppPathname } from './routing'
 
@@ -15,10 +16,10 @@ type AuthMode = 'login' | 'register' | 'platform' | 'forgot'
 const demoTenantId = 'D284ABF4-A523-4E48-9453-B170746BB375'
 const demoPassword = 'DemoPass123!'
 const demoRoles = [
-  { role: 'Admin', email: 'admin@enterprise.clinic' },
-  { role: 'Receptionist', email: 'reception@enterprise.clinic' },
-  { role: 'Doctor', email: 'doctor@enterprise.clinic' },
-  { role: 'Admin/Doctor', email: 'admin.doctor@enterprise.clinic' },
+  { role: 'Admin', email: 'admin@enterprise.clinic', icon: 'shield' },
+  { role: 'Receptionist', email: 'reception@enterprise.clinic', icon: 'inbox' },
+  { role: 'Doctor', email: 'doctor@enterprise.clinic', icon: 'doctor' },
+  { role: 'Admin/Doctor', email: 'admin.doctor@enterprise.clinic', icon: 'briefcase' },
 ] as const
 
 const authSlides = [PatientArt, VisitArt, ClinicArt, ChartArt, PulseArt]
@@ -331,6 +332,7 @@ export default function App() {
                         setError('')
                       }}
                     >
+                      <NavIcon name={item.icon} />
                       {item.role}
                     </button>
                   ))}
