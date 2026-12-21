@@ -155,11 +155,17 @@ function combinedDoctorNavSections(allowedRoutes: Set<string>): NavSection[] {
   const sections = doctorNavSections().map((section) => ({
     ...section,
     items: section.items
-      .map((item) => item.routePath && normalizePath(item.routePath) === '/invoices'
-        ? { ...item, routePath: '/doctor/invoices' }
-        : item)
+      .map((item) => {
+        if (item.routePath && normalizePath(item.routePath) === '/appointments') {
+          return { ...item, label: 'My Appointments', routePath: '/doctor/appointments' }
+        }
+        return item.routePath && normalizePath(item.routePath) === '/invoices'
+          ? { ...item, routePath: '/doctor/invoices' }
+          : item
+      })
       .filter((item) => item.routePath && [
         '/doctor/today',
+        '/doctor/appointments',
         '/doctor/rx',
         '/doctor/rx-settings',
         '/doctor/invoices',
@@ -401,6 +407,7 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
             : []
           const doctorMenuPlacementPaths = [
             '/doctor/today',
+            '/doctor/appointments',
             '/doctor/rx',
             '/doctor/rx-settings',
             '/doctor/schedule-setup',
@@ -419,12 +426,14 @@ function WorkspaceShell({ onLogout }: { onLogout: () => Promise<void> }) {
           const workspaceWithoutMovedDoctorItems = withoutMenuRoutes(visibleRows, movedDoctorRoutes)
           const todaySchedule = afterMedicineMasterItems.filter((item) =>
             item.routePath && normalizePath(item.routePath) === '/doctor/today')
+          const myAppointments = afterMedicineMasterItems.filter((item) =>
+            item.routePath && normalizePath(item.routePath) === '/doctor/appointments')
           const afterMedicineMasterItemsOnly = afterMedicineMasterItems.filter((item) =>
-            !item.routePath || normalizePath(item.routePath) !== '/doctor/today')
+            !item.routePath || !['/doctor/today', '/doctor/appointments'].includes(normalizePath(item.routePath)))
           const workspaceAfterDashboard = insertAfterMenuItem(
             workspaceWithoutMovedDoctorItems,
             (item) => Boolean(item.routePath && normalizePath(item.routePath).startsWith('/dashboard/')),
-            todaySchedule,
+            [...todaySchedule, ...myAppointments],
           )
           const workspaceRows = insertAfterMenuItem(
             workspaceAfterDashboard,

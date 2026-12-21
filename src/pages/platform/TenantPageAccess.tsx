@@ -15,6 +15,7 @@ import '../../styles/pages/tenant-page-access.css'
 
 const adminDoctorExtraRoutes = [
   '/doctor/today',
+  '/doctor/appointments',
   '/doctor/rx',
   '/doctor/rx-settings',
   '/doctor/schedule-setup',
@@ -30,11 +31,20 @@ function adminDoctorPageAccess(
   roles: TenantRolePageAccess[],
   pages: PlatformPageAccessItem[],
 ) {
-  const configurableRoles = roles.map((role) => ({
-    ...role,
-    pageRoutes: role.pageRoutes.filter((route) => route !== '/doctor/appointments'),
-    availablePageRoutes: role.availablePageRoutes.filter((route) => route !== '/doctor/appointments'),
-  }))
+  const configurableRoles = roles.map((role) => {
+    const roleName = normalizedRoleName(role.name)
+    const doctorRole = roleName === 'doctor'
+    const doctorAppointmentRole = roleName === 'admindoctor'
+    const availablePageRoutes = role.availablePageRoutes.filter((route) =>
+      route !== '/doctor/appointments' || doctorAppointmentRole)
+    const pageRoutes = role.pageRoutes.filter((route) => route !== '/doctor/appointments' || doctorAppointmentRole)
+
+    return {
+      ...role,
+      pageRoutes,
+      availablePageRoutes,
+    }
+  })
   const adminRole = configurableRoles.find((role) => adminRoleNames.has(normalizedRoleName(role.name)))
   const adminDoctorRole = configurableRoles.find((role) => normalizedRoleName(role.name) === 'admindoctor')
   if (!adminRole || !adminDoctorRole) return configurableRoles
@@ -307,7 +317,7 @@ export function TenantPageAccessScreen() {
                       <p>Receptionists can access their Dashboard, Patients, and Appointments. In Facility, only Doctors is available (view only). Lab Categories, Tests, Medicine Master, Invoices, and Finance remain available; Allocations are excluded.</p>
                     )}
                     {normalizedRoleName(activeRole.name) === 'admindoctor' && (
-                      <p>Admin/Doctor includes the Admin page set plus Today&apos;s Schedule, Prescriptions, Prescription Settings, Schedule Setup, and My Invoices. Save role access to apply this configuration.</p>
+                      <p>Admin/Doctor includes the Admin page set plus Today&apos;s Schedule, My appointments, Prescriptions, Prescription Settings, Schedule Setup, and My Invoices. Save role access to apply this configuration.</p>
                     )}
                   </div>
                   <div className="tenant-page-access-page-actions">
@@ -334,7 +344,10 @@ export function TenantPageAccessScreen() {
                           onChange={() => togglePage(page.routePath)}
                         />
                         <span className="tenant-page-access-page-copy">
-                          <strong>{page.label}</strong>
+                          <strong>{page.routePath === '/doctor/appointments'
+                            || normalizedRoleName(activeRole.name) === 'doctor' && page.routePath === '/appointments'
+                            ? 'My Appointments'
+                            : page.label}</strong>
                           <small>{page.routePath}</small>
                           {activeRole.name.trim().toLowerCase() === 'doctor' && page.routePath === '/invoices' && (
                             <small>Available to doctors for their own appointments only.</small>

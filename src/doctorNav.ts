@@ -22,7 +22,7 @@ export function doctorNavSections(): NavSection[] {
       items: [
         item(9100, 'doctor-dashboard', 'Dashboard', '/dashboard/doctor', 'dashboard'),
         item(9101, 'doctor-today', "Today's Schedule", '/doctor/today', 'calendar'),
-        item(9102, 'doctor-appointments', 'Appointments', '/appointments', 'calendar'),
+        item(9102, 'doctor-appointments', 'My Appointments', '/appointments', 'calendar'),
         item(9112, 'doctor-consultations', 'Consultations', '/consultations', 'filePlus'),
         item(9103, 'doctor-patients', 'My Patients', '/patients', 'users'),
         item(9110, 'doctor-medicine-master', 'Medicine Master', '/medicine-master', 'boxes'),

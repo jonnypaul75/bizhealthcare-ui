@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  getAccessMe,
   getAppointmentPrescription,
   getAppointmentPrescriptionEmailJob,
   getAppointmentPrescriptionEmailJobs,
@@ -113,6 +114,8 @@ export function DoctorAppointmentsScreen() {
   const [appointments, setAppointments] = useState<JsonRecord[]>([])
   const [patients, setPatients] = useState<JsonRecord[]>([])
   const [doctors, setDoctors] = useState<JsonRecord[]>([])
+  const [linkedDoctorId, setLinkedDoctorId] = useState<number | null>(null)
+  const [doctorProfileLoaded, setDoctorProfileLoaded] = useState(false)
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState<number | null>(null)
   const [emailingId, setEmailingId] = useState<number | null>(null)
@@ -137,15 +140,19 @@ export function DoctorAppointmentsScreen() {
   async function load() {
     setLoading(true)
     setToast(null)
+    setDoctorProfileLoaded(false)
     try {
-      const [appointmentRows, patientRows, doctorRows] = await Promise.all([
+      const [appointmentRows, patientRows, doctorRows, me] = await Promise.all([
         listRecords('/api/Appointments'),
         listRecords('/api/Patients'),
         listRecords('/api/Doctors'),
+        getAccessMe(),
       ])
       setAppointments(appointmentRows.filter((row) => row.isDeleted !== true))
       setPatients(patientRows.filter((row) => row.isDeleted !== true))
       setDoctors(doctorRows.filter((row) => row.isDeleted !== true))
+      setLinkedDoctorId(me.doctorId ?? null)
+      setDoctorProfileLoaded(true)
       try {
         const jobs = await getAppointmentPrescriptionEmailJobs()
         const latestJobs: Record<number, EmailJobStatus> = {}
@@ -233,6 +240,7 @@ export function DoctorAppointmentsScreen() {
     const today = dayKey(new Date())
     const tomorrow = dayKey(addDays(new Date(), 1))
     return appointments
+      .filter((row) => linkedDoctorId != null && Number(row.doctorId) === linkedDoctorId)
       .filter((row) => {
         const key = dayKeyOf(row.startAt)
         if (range === 'today') return key === today
@@ -241,7 +249,7 @@ export function DoctorAppointmentsScreen() {
         return true
       })
       .sort((left, right) => String(left.startAt).localeCompare(String(right.startAt)))
-  }, [appointments, customDay, range])
+  }, [appointments, customDay, linkedDoctorId, range])
 
   const activeRows = useMemo(
     () => filtered.filter((row) => !cancelledStatuses.has(Number(row.status))),
@@ -508,6 +516,9 @@ export function DoctorAppointmentsScreen() {
       </section>
 
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
+      {doctorProfileLoaded && linkedDoctorId == null && (
+        <div className="alert error page-alert" role="alert">Link this account to a doctor profile to view your appointments.</div>
+      )}
 
       <section className="visit-stats cols-4 doctor-appts-stats" aria-label="Appointment summary">
         {stats.map((item) => (

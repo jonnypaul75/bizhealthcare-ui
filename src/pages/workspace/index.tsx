@@ -48,7 +48,7 @@ function AppointmentsRoute({ adminDoctorMode = false }: { adminDoctorMode?: bool
       .catch(() => { if (active) setDoctor(false) })
     return () => { active = false }
   }, [adminDoctorMode])
-  if (adminDoctorMode) return <AppointmentsScreen adminDoctorMode />
+  if (adminDoctorMode) return <AppointmentsScreen />
   if (doctor == null) return <div className="empty-state"><LoadingIndicator label="Loading workspace" centered /></div>
   return doctor ? <DoctorAppointmentsScreen /> : <AppointmentsScreen />
 }
@@ -66,6 +66,7 @@ const pages: Record<string, () => React.ReactNode> = {
   '/web-builder': () => <WebBuilderScreen />,
   '/ai-assistant': () => <AiAssistantScreen />,
   '/doctor/today': () => <DoctorTodayScreen />,
+  '/doctor/appointments': () => <DoctorAppointmentsScreen />,
   '/doctor/rx': () => <DoctorPrescriptionsScreen />,
   '/doctor/rx-settings': () => <DoctorPrescriptionSettingsScreen />,
   '/doctor/invoices': () => <InvoicesScreen role="doctor" />,

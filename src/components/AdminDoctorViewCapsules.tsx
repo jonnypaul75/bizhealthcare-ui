@@ -1,9 +1,8 @@
 export type AdminDoctorViewScope = 'all' | 'mine'
-export type AdminDoctorViewArea = 'schedule' | 'appointments' | 'invoices'
+export type AdminDoctorViewArea = 'schedule' | 'invoices'
 
 const labels: Record<AdminDoctorViewArea, { all: string; mine: string }> = {
   schedule: { all: 'All schedule', mine: 'My schedule' },
-  appointments: { all: 'All appointments', mine: 'My appointments' },
   invoices: { all: 'All invoices', mine: 'My invoices' },
 }
 
@@ -18,7 +17,7 @@ export function AdminDoctorViewCapsules({
 }) {
   return (
     <div
-      className={`admin-doctor-view-capsules${area === 'appointments' ? ' appointments-view-capsules' : ''}`}
+      className="admin-doctor-view-capsules"
       role="tablist"
       aria-label={`${area} view`}
     >
