@@ -222,7 +222,7 @@ function isSuperAdminRole(me: { primaryRole?: string; roles?: string[] } | null)
 function isAdminRole(me: { primaryRole?: string; roles?: string[] } | null) {
   const roles = [me?.primaryRole, ...(me?.roles ?? [])]
   return roles.some((role) => {
-    const normalized = role?.trim().toLowerCase().replace(/[\s_-]+/g, '')
+    const normalized = role?.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
     return normalized === 'admin'
       || normalized === 'administrator'
       || normalized === 'clinicadmin'
