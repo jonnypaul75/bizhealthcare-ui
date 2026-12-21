@@ -76,7 +76,7 @@ export function AdminSupportScreen() {
             </svg>
           </span>
           <div>
-            <h2 id="admin-support-title">Admin Support</h2>
+            <h2 id="admin-support-title">Support</h2>
             <p>{details?.clinicName || 'Clinic contact details'}</p>
           </div>
         </header>

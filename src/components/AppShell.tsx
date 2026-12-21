@@ -8,9 +8,10 @@ import { currentMode, toggleMode } from '../theme'
 
 export type NavSection = { label: string; items: MenuItem[] }
 
-export function AppShell({ consoleName, sections, profileName, profileHint, onLogout, children, searchPlaceholder = 'Search menu' }: {
+export function AppShell({ consoleName, sections, accountItems = [], profileName, profileHint, onLogout, children, searchPlaceholder = 'Search menu' }: {
   consoleName: string
   sections: NavSection[]
+  accountItems?: MenuItem[]
   profileName: string
   profileHint: string
   onLogout: () => Promise<void>
@@ -24,6 +25,8 @@ export function AppShell({ consoleName, sections, profileName, profileHint, onLo
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [mode, setMode] = useState(currentMode())
   const [notesOpen, setNotesOpen] = useState(false)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const accountMenuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const sync = () => setMode(currentMode())
     window.addEventListener('bizsuite-theme', sync)
@@ -35,6 +38,24 @@ export function AppShell({ consoleName, sections, profileName, profileHint, onLo
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
   }, [notesOpen])
+  useEffect(() => {
+    if (!accountMenuOpen) return
+    const closeOnPointer = (event: PointerEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    const closeOnKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAccountMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnPointer)
+    window.addEventListener('keydown', closeOnKey)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnPointer)
+      window.removeEventListener('keydown', closeOnKey)
+    }
+  }, [accountMenuOpen])
+  useEffect(() => setAccountMenuOpen(false), [path])
   const filtered = useMemo(() => filterSections(sections, query), [sections, query])
   const searching = query.trim().length > 0
   const icons = assignMenuIcons(filtered.flatMap((section) => section.items))
@@ -68,19 +89,6 @@ export function AppShell({ consoleName, sections, profileName, profileHint, onLo
             </div>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <button className="profile" type="button" title="Sign out" onClick={() => void onLogout()}>
-            <span className="avatar">{initials(profileName)}</span>
-            <span><b>{profileName}</b><small>{profileHint}</small></span>
-            <span className="profile-arrow" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <path d="M16 17l5-5-5-5" />
-                <path d="M21 12H9" />
-              </svg>
-            </span>
-          </button>
-        </div>
       </aside>
       <div className="workspace">
         <header className="topbar">
@@ -106,7 +114,53 @@ export function AppShell({ consoleName, sections, profileName, profileHint, onLo
                 </div>
               )}
             </div>
-            <span className="avatar">{initials(profileName)}</span>
+            <div className="account-menu" ref={accountMenuRef}>
+              <button
+                className="account-menu-trigger"
+                type="button"
+                aria-label={`Account menu for ${profileName}`}
+                aria-haspopup="menu"
+                aria-expanded={accountMenuOpen}
+                onClick={() => setAccountMenuOpen((current) => !current)}
+              >
+                <span className="avatar">{initials(profileName)}</span>
+              </button>
+              {accountMenuOpen && (
+                <div className="account-menu-panel" role="menu" aria-label="Account options">
+                  <div className="account-menu-heading">
+                    <span className="avatar">{initials(profileName)}</span>
+                    <span><strong>{profileName}</strong><small>{profileHint}</small></span>
+                  </div>
+                  <div className="account-menu-divider" />
+                  {accountItems.map((item) => (
+                    <button
+                      className="account-menu-item"
+                      type="button"
+                      role="menuitem"
+                      key={item.menuId}
+                      onClick={() => {
+                        if (item.routePath) navigate(item.routePath)
+                        setAccountMenuOpen(false)
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                  <div className="account-menu-divider" />
+                  <button
+                    className="account-menu-item"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountMenuOpen(false)
+                      void onLogout()
+                    }}
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
         <main className={`content${lockContentScroll ? ' lock-scroll' : ''}${doctorPrescriptionPage ? ' doctor-prescription-scroll' : ''}`}><div key={path} className="page-stage">{children}</div></main>

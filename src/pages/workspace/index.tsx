@@ -68,6 +68,7 @@ const pages: Record<string, () => React.ReactNode> = {
   '/doctor/today': () => <DoctorTodayScreen />,
   '/doctor/rx': () => <DoctorPrescriptionsScreen />,
   '/doctor/rx-settings': () => <DoctorPrescriptionSettingsScreen />,
+  '/doctor/invoices': () => <InvoicesScreen role="doctor" />,
   '/doctor/reports': () => <DoctorReportsScreen />,
   '/doctor/attendance': () => <DoctorAttendanceScreen />,
   '/doctor/schedule-setup': () => <DoctorScheduleSetupScreen />,

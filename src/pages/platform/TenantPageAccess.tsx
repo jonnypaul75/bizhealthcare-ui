@@ -3,6 +3,7 @@ import {
   getPlatformAccessTenants,
   getTenantPageAccess,
   saveTenantPageAccess,
+  type PlatformPageAccessItem,
   type PlatformAccessTenant,
   type TenantPageAccess,
   type TenantRolePageAccess,
@@ -10,6 +11,41 @@ import {
 import { errorMessage } from '../../format'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
 import '../../styles/pages/tenant-page-access.css'
+
+const adminDoctorExtraRoutes = [
+  '/doctor/rx',
+  '/doctor/rx-settings',
+  '/doctor/invoices',
+  '/doctor/schedule-setup',
+]
+
+function normalizedRoleName(name: string) {
+  return name.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function adminDoctorPageAccess(
+  roles: TenantRolePageAccess[],
+  pages: PlatformPageAccessItem[],
+) {
+  const adminRole = roles.find((role) => normalizedRoleName(role.name) === 'admin')
+  const adminDoctorRole = roles.find((role) => normalizedRoleName(role.name) === 'admindoctor')
+  if (!adminRole || !adminDoctorRole) return roles
+
+  const extras = adminDoctorExtraRoutes.filter((route) => adminDoctorRole.availablePageRoutes.includes(route))
+  const availableRoutes = new Set([...adminRole.availablePageRoutes, ...extras])
+  const availablePageRoutes = pages
+    .map((page) => page.routePath)
+    .filter((route) => availableRoutes.has(route))
+  const adminAvailableRoutes = new Set(adminRole.availablePageRoutes)
+  const pageRoutes = [...new Set([
+    ...adminRole.pageRoutes.filter((route) => adminAvailableRoutes.has(route)),
+    ...extras,
+  ])]
+
+  return roles.map((role) => role.roleId === adminDoctorRole.roleId
+    ? { ...role, pageRoutes, availablePageRoutes }
+    : role)
+}
 
 export function TenantPageAccessScreen() {
   const [tenants, setTenants] = useState<PlatformAccessTenant[]>([])
@@ -71,7 +107,7 @@ export function TenantPageAccessScreen() {
       .then((result) => {
         if (!active) return
         setAccess(result)
-        setDraftRoles(result.roles.map((role) => ({
+        setDraftRoles(adminDoctorPageAccess(result.roles, result.pages).map((role) => ({
           ...role,
           pageRoutes: [...role.pageRoutes],
           availablePageRoutes: [...role.availablePageRoutes],
@@ -260,6 +296,9 @@ export function TenantPageAccessScreen() {
                     <p>Only pages currently available to this role are listed.</p>
                     {activeRole.name.trim().toLowerCase() === 'receptionist' && (
                       <p>Receptionists can access their Dashboard, Patients, and Appointments. In Facility, only Doctors is available (view only). Lab Categories, Tests, Medicine Master, Invoices, and Finance remain available; Allocations are excluded.</p>
+                    )}
+                    {normalizedRoleName(activeRole.name) === 'admindoctor' && (
+                      <p>Admin/Doctor includes the Admin page set plus Prescriptions, Prescription Settings, My Invoices, and Schedule Setup. Save role access to apply this configuration.</p>
                     )}
                   </div>
                   <div className="tenant-page-access-page-actions">

@@ -120,6 +120,9 @@ function PlatformShell({ onLogout }: { onLogout: () => Promise<void> }) {
   const [menuError, setMenuError] = useState('')
   const [loading, setLoading] = useState(true)
   const current = findMenuItem(menu, path)
+  const accountRoutes = new Set(['/profile', '/platform/theme'])
+  const accountItems = menu.filter((item) => item.routePath && accountRoutes.has(normalizePath(item.routePath)))
+  const navigationMenu = menu.filter((item) => !item.routePath || !accountRoutes.has(normalizePath(item.routePath)))
 
   useEffect(() => {
     let active = true
@@ -150,7 +153,14 @@ function PlatformShell({ onLogout }: { onLogout: () => Promise<void> }) {
   }, [loading, menuError, menu, path, navigate])
 
   return (
-    <AppShell consoleName="Platform Console" sections={[{ label: 'Platform', items: menu }]} profileName={name} profileHint="Super Admin" onLogout={onLogout}>
+    <AppShell
+      consoleName="Platform Console"
+      sections={[{ label: 'Platform', items: navigationMenu }]}
+      accountItems={accountItems}
+      profileName={name}
+      profileHint="Super Admin"
+      onLogout={onLogout}
+    >
       {loading ? <div className="empty-state"><LoadingIndicator label="Loading platform" centered /></div> : menuError ? <div className="alert error page-alert">{menuError}</div> : current ? path === '/profile' ? <ProfileScreen /> : <PlatformPage path={path} /> : (
         <section className="panel">
           <div className="empty-state">

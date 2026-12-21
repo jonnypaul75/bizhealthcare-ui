@@ -56,7 +56,7 @@ export function myThemeMenuItem(platform = false): MenuItem {
 }
 
 export function mySupportMenuItem(): MenuItem {
-  return item(9302, 'admin-support', 'Support', '/admin/support', 'alert')
+  return item(9302, 'account-support', 'Support', '/admin/support', 'alert')
 }
 
 export function doctorMenuFlat(): MenuItem[] {

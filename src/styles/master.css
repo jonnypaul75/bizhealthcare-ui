@@ -181,12 +181,6 @@ textarea { min-height: 90px; resize: vertical; }
 .nav-item span.nav-chevron { margin-left: auto; width: auto; font-size: 11px; }
 .nav-children { margin: 2px 0 8px 18px; padding: 2px 0 2px 10px; border-left: 1px solid rgba(148, 163, 184, .35); }
 .nav-status { margin: 0 12px; color: var(--nav); font-size: 12px; }
-.sidebar-bottom { margin-top: auto; }
-.profile { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 8px 4px; border: 0; border-top: 1px solid var(--sidebar-edge); color: white; background: transparent; text-align: left; }
-.profile b, .profile small { display: block; }
-.profile b { font-size: 13px; font-weight: 700; }
-.profile small { margin-top: 2px; color: var(--faint); font-size: 11px; font-weight: 500; }
-.profile-arrow { margin-left: auto; width: 32px; height: 32px; display: grid; flex: none; place-items: center; border: 1px solid var(--sidebar-edge); border-radius: 10px; color: var(--faint); }
 .avatar { width: 34px; height: 34px; display: grid; flex-shrink: 0; place-items: center; border-radius: 50%; color: white; background: var(--accent-gradient); font-size: 12px; font-weight: 700; }
 
 .workspace { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -206,6 +200,18 @@ textarea { min-height: 90px; resize: vertical; }
 .menu-search input { background: var(--surface); }
 .topbar .menu-search input { height: 36px; }
 .topbar-actions { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 10px; }
+.account-menu { position: relative; }
+.account-menu-trigger { display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+.account-menu-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.account-menu-panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 20; width: 248px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.account-menu-heading { display: flex; align-items: center; gap: 10px; padding: 8px; color: var(--ink); }
+.account-menu-heading > span:last-child { min-width: 0; }
+.account-menu-heading strong, .account-menu-heading small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-heading strong { font-size: 13px; font-weight: 700; }
+.account-menu-heading small { margin-top: 2px; color: var(--muted); font-size: 11px; }
+.account-menu-divider { height: 1px; margin: 6px 0; background: var(--line); }
+.account-menu-item { width: 100%; padding: 10px 11px; border: 0; border-radius: 9px; color: var(--ink); background: transparent; text-align: left; font-size: 13px; font-weight: 600; }
+.account-menu-item:hover, .account-menu-item:focus-visible { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); outline: none; }
 .note-menu { position: relative; }
 .note-menu svg { display: block; }
 .note-panel { position: absolute; top: calc(100% + 8px); right: 0; width: 260px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); z-index: 5; }
@@ -646,11 +652,7 @@ button.contact-row:hover, button.contact-row.selected { background: var(--surfac
   .app-shell.sidebar-collapsed .sidebar-brand span,
   .app-shell.sidebar-collapsed .nav-section,
   .app-shell.sidebar-collapsed .nav-chevron,
-  .app-shell.sidebar-collapsed .profile b,
-  .app-shell.sidebar-collapsed .profile small,
-  .app-shell.sidebar-collapsed .profile-arrow { display: block; }
   .app-shell.sidebar-collapsed .nav-item { justify-content: flex-start; gap: 10px; padding: 10px 12px; font-size: 13.5px; }
-  .app-shell.sidebar-collapsed .profile { justify-content: flex-start; }
   .sidebar { position: fixed; z-index: 30; transform: translateX(-105%); }
   .app-shell.nav-open .sidebar { transform: none; }
   .sidebar-backdrop { display: block; opacity: 0; pointer-events: none; }
@@ -719,23 +721,17 @@ body, .panel, .metric, .topbar, input, select, textarea, .pill, .count-pill { tr
 .app-shell.sidebar-collapsed .sidebar-brand span,
 .app-shell.sidebar-collapsed .nav-section,
 .app-shell.sidebar-collapsed .nav-chevron,
-.app-shell.sidebar-collapsed .profile b,
-.app-shell.sidebar-collapsed .profile small,
-.app-shell.sidebar-collapsed .profile-arrow { display: none; }
 .app-shell.sidebar-collapsed .sidebar-collapse { margin: 0; }
 .app-shell.sidebar-collapsed .nav-item { justify-content: center; gap: 0; padding-left: 0; padding-right: 0; font-size: 0; }
 .app-shell.sidebar-collapsed .nav-item span:first-child { font-size: 16px; }
 .app-shell.sidebar-collapsed .nav-children { margin-left: 0; padding-left: 0; border-left: 0; }
-.app-shell.sidebar-collapsed .profile { justify-content: center; }
 .app-shell.sidebar-collapsed .nav-item:hover { transform: none; }
 .sidebar-backdrop { transition: opacity .25s var(--ease); }
-.nav-item, .profile, .contact-row, .data-grid tbody tr, .data-pages button { transition: background-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease), border-color .18s var(--ease); }
+.nav-item, .contact-row, .data-grid tbody tr, .data-pages button { transition: background-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease), border-color .18s var(--ease); }
 .nav-item:hover, .nav-item.active, .nav-item:active { transform: none; }
 .nav-children { animation: fade-in .22s var(--ease) backwards; }
 .nav-chevron { transition: transform .2s var(--ease); }
 .nav-item[aria-expanded="false"] .nav-chevron { transform: rotate(-90deg); }
-.profile:hover .profile-arrow { color: white; border-color: color-mix(in srgb, var(--accent) 55%, var(--sidebar-edge)); background: color-mix(in srgb, var(--accent) 16%, transparent); }
-.profile-arrow { transition: color .2s var(--ease), border-color .2s var(--ease), background-color .2s var(--ease); }
 .brand-mark { animation: mark-in .55s var(--ease) backwards; }
 .primary-button, .secondary-button, .icon-button { transition: transform .16s var(--ease), filter .16s var(--ease), background-color .2s var(--ease), box-shadow .2s var(--ease); }
 .primary-button:hover:not(:disabled), .secondary-button:hover, .metric:hover { transform: translateY(-2px); }
@@ -2380,11 +2376,7 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   .app-shell.sidebar-collapsed .sidebar-brand { justify-content: flex-start; }
   .app-shell.sidebar-collapsed .sidebar-brand span,
   .app-shell.sidebar-collapsed .nav-section,
-  .app-shell.sidebar-collapsed .nav-chevron,
-  .app-shell.sidebar-collapsed .profile b,
-  .app-shell.sidebar-collapsed .profile small,
-  .app-shell.sidebar-collapsed .profile-arrow { display: block; }
+  .app-shell.sidebar-collapsed .nav-chevron { display: block; }
   .app-shell.sidebar-collapsed .nav-item { justify-content: flex-start; gap: 10px; padding: 10px 12px; font-size: 13.5px; }
   .app-shell.sidebar-collapsed .nav-children { margin-left: 18px; padding-left: 10px; border-left: 1px solid rgba(148, 163, 184, .35); }
-  .app-shell.sidebar-collapsed .profile { justify-content: flex-start; }
 }
