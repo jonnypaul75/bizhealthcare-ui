@@ -78,6 +78,10 @@ export const DEFAULT_PRESCRIPTION_DOCUMENT_LABELS: PrescriptionDocumentLabels = 
   machineTranslationNotice: 'Machine-translated copy. Verify medicine names, doses, and instructions against the original.',
 }
 
+function prescriptionTextParagraphs(value: string) {
+  return value.split(/\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean)
+}
+
 export type PrescriptionDocumentData = {
   language?: string
   template?: PrescriptionTemplate
@@ -117,6 +121,11 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
     const doctorRegistration = data.registrationNumber?.trim() || '—'
     const showClinicLogo = Boolean(data.clinicLogoUrl?.startsWith('/') || /^https:\/\//i.test(data.clinicLogoUrl ?? ''))
     const labels = { ...DEFAULT_PRESCRIPTION_DOCUMENT_LABELS, ...data.labels }
+    const clinicalSections = [
+      { key: 'chiefComplaint', label: labels.chiefComplaint, value: data.chiefComplaint },
+      { key: 'diagnosis', label: labels.diagnosis, value: data.diagnosis },
+      { key: 'notes', label: labels.notes, value: data.prescriptionNotes },
+    ].filter((section) => Boolean(section.value?.trim()))
 
     return (
       <article className={`doctor-rx-document${data.template === 'handwritten' ? ' doctor-rx-document--handwritten' : ''}`} style={/^#[0-9a-f]{6}$/i.test(data.accentColor ?? '') ? { ['--rx-accent' as string]: data.accentColor } : undefined} lang={data.language ?? 'en'} ref={ref}>
@@ -161,11 +170,18 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
             </div>
           </section>
         )}
-        {(data.chiefComplaint || data.diagnosis || data.prescriptionNotes) && (
+        {clinicalSections.length > 0 && (
           <div className="doctor-rx-document-clinical">
-            {data.chiefComplaint && <p><strong>{labels.chiefComplaint}:</strong> {data.chiefComplaint}</p>}
-            {data.diagnosis && <p><strong>{labels.diagnosis}:</strong> {data.diagnosis}</p>}
-            {data.prescriptionNotes && <p><strong>{labels.notes}:</strong> {data.prescriptionNotes}</p>}
+            {clinicalSections.map((section) => (
+              <section className="doctor-rx-document-clinical-section" key={section.key}>
+                <strong>{section.label}:</strong>
+                <div className="doctor-rx-document-clinical-copy">
+                  {prescriptionTextParagraphs(section.value ?? '').map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
         )}
         <div className="doctor-rx-document-body">
@@ -210,7 +226,16 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
               ))}
             </div>
           )}
-          {data.advice && <p className="doctor-rx-document-advice"><strong>{labels.advice}:</strong> {data.advice}</p>}
+          {data.advice?.trim() && (
+            <section className="doctor-rx-document-advice">
+              <strong>{labels.advice}:</strong>
+              <div className="doctor-rx-document-clinical-copy">
+                {prescriptionTextParagraphs(data.advice).map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
+              </div>
+            </section>
+          )}
           {(data.followUpDate || data.followUpNotes) && (
             <p className="doctor-rx-document-follow-up">
               <strong>{labels.followUp}:</strong> {[data.followUpDate, data.followUpNotes].filter(Boolean).join(' · ')}

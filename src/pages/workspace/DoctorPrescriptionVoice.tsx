@@ -794,22 +794,6 @@ export function DoctorPrescriptionVoiceScreen({
           <span>{appointmentNumber}</span>
         </div>
         <div className="doctor-prescription-toolbar-actions voice-prescription-demo-toolbar-actions">
-          <button
-            type="button"
-            className="secondary-button voice-prescription-history-button"
-            onClick={() => setPreviousPrescriptionsOpen(true)}
-            disabled={!appointment || loading || previousPrescriptionsLoading}
-            aria-label={`${previousPrescriptionsLoading ? 'Loading' : previousPrescriptions.length} previous prescriptions`}
-            aria-haspopup="dialog"
-            aria-expanded={previousPrescriptionsOpen}
-            title={`${previousPrescriptions.length} previous ${previousPrescriptions.length === 1 ? 'prescription' : 'prescriptions'}`}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M7.7 17.7a4 4 0 0 1 0-5.6l4.4-4.4a4 4 0 0 1 5.6 5.6l-4.4 4.4a4 4 0 0 1-5.6 0z" />
-              <path d="m10 10 6 6" />
-            </svg>
-            <span className="voice-prescription-history-count">{previousPrescriptionsLoading ? '…' : previousPrescriptions.length}</span>
-          </button>
           <PrescriptionPdfDownloadButton
             targetRef={pdfDocumentRef}
             fileName={`prescription-${text(appointment?.appointmentNumber, String(appointmentId))}.pdf`}
@@ -904,51 +888,50 @@ export function DoctorPrescriptionVoiceScreen({
               {!previousPrescriptionsLoading && previousPrescriptions.length > 0 && (
                 <div className="voice-prescription-history-list">
                   {previousPrescriptions.map((record) => {
-                    const medications = record.data?.medications.filter((item) => item.medication.trim()) ?? []
-                    const labTests = record.data?.labTests.filter((item) => item.testId.trim()) ?? []
+                    const data = record.data
                     return (
                       <article className="voice-prescription-history-card" key={record.consultationId}>
                         <header>
                           <strong>{record.appointmentNumber || record.consultationNumber || `Appointment #${record.appointmentId}`}</strong>
                           <time>{formatDay(record.startAt)}</time>
                         </header>
-                        {record.chiefComplaint && <p><b>Chief complaint:</b> {record.chiefComplaint}</p>}
-                        {record.data?.diagnosis && <p><b>Diagnosis:</b> {record.data.diagnosis}</p>}
-                        {record.data?.prescriptionNotes && <p><b>Notes:</b> {record.data.prescriptionNotes}</p>}
-                        {medications.length > 0 && (
-                          <div className="voice-prescription-history-section">
-                            <strong>Medications</strong>
-                            <ul>
-                              {medications.map((medication) => {
-                                const directions = [medication.dosage, medication.frequency, medication.duration, medication.route]
-                                  .filter(Boolean)
-                                  .join(' · ')
-                                return (
-                                  <li key={medication.id}>
-                                    <span>{medication.medication}</span>
-                                    {directions && <small>{directions}</small>}
-                                    {medication.instructions && <small>{medication.instructions}</small>}
-                                  </li>
-                                )
-                              })}
-                            </ul>
-                          </div>
-                        )}
-                        {labTests.length > 0 && (
-                          <div className="voice-prescription-history-section">
-                            <strong>Lab tests</strong>
-                            <ul>
-                              {labTests.map((test) => (
-                                <li key={test.id}>
-                                  <span>{test.testId}</span>
-                                  {test.priority && <small>{test.priority}</small>}
-                                  {test.notes && <small>{test.notes}</small>}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                        {record.data?.followUpNotes && <p><b>Follow-up:</b> {record.data.followUpNotes}</p>}
+                        <PrescriptionDocument
+                          data={{
+                            ...prescriptionDocumentData,
+                            patientName: record.patientName || patientName(patient, record.patientId),
+                            patientAge: patientAgeAtAppointment(patient, record.startAt),
+                            prescriptionDate: appointmentDate(record.startAt),
+                            vitals: {
+                              bloodPressure: text(data?.vitals?.['Blood Pressure'], ''),
+                              pulse: text(data?.vitals?.Pulse, ''),
+                            },
+                            chiefComplaint: record.chiefComplaint || '',
+                            diagnosis: data?.diagnosis || '',
+                            prescriptionNotes: data?.prescriptionNotes || '',
+                            medications: (data?.medications ?? [])
+                              .filter((item) => item.medication.trim())
+                              .map((item) => ({
+                                id: item.id,
+                                medication: item.medication,
+                                dosage: item.dosage,
+                                frequency: item.frequency,
+                                duration: item.duration,
+                                route: item.route,
+                                instructions: item.instructions,
+                              })),
+                            labTests: (data?.labTests ?? [])
+                              .filter((item) => item.testId.trim())
+                              .map((item) => ({
+                                id: item.id,
+                                name: item.testId,
+                                priority: item.priority,
+                                notes: item.notes,
+                              })),
+                            advice: data?.advice || '',
+                            followUpDate: record.followUpDate ? appointmentDate(record.followUpDate) : '',
+                            followUpNotes: data?.followUpNotes || '',
+                          }}
+                        />
                       </article>
                     )
                   })}
@@ -1020,6 +1003,22 @@ export function DoctorPrescriptionVoiceScreen({
               />
             </label>
           ))}
+          <button
+            type="button"
+            className="secondary-button voice-prescription-history-button"
+            onClick={() => setPreviousPrescriptionsOpen(true)}
+            disabled={!appointment || loading || previousPrescriptionsLoading}
+            aria-label={`${previousPrescriptionsLoading ? 'Loading' : previousPrescriptions.length} previous prescriptions`}
+            aria-haspopup="dialog"
+            aria-expanded={previousPrescriptionsOpen}
+            title={`${previousPrescriptions.length} previous ${previousPrescriptions.length === 1 ? 'prescription' : 'prescriptions'}`}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7.7 17.7a4 4 0 0 1 0-5.6l4.4-4.4a4 4 0 0 1 5.6 5.6l-4.4 4.4a4 4 0 0 1-5.6 0z" />
+              <path d="m10 10 6 6" />
+            </svg>
+            <span className="voice-prescription-history-count">{previousPrescriptionsLoading ? '…' : previousPrescriptions.length}</span>
+          </button>
         </div>
       </section>
 

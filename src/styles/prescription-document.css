@@ -167,8 +167,24 @@
   overflow-wrap: anywhere;
 }
 
-.doctor-rx-document-clinical p,
-.doctor-rx-document-advice,
+.doctor-rx-document-clinical-section,
+.doctor-rx-document-advice {
+  display: grid;
+  gap: 4px;
+}
+
+.doctor-rx-document-clinical-section > strong,
+.doctor-rx-document-advice > strong {
+  color: #344054;
+  font-size: 11px;
+}
+
+.doctor-rx-document-clinical-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.doctor-rx-document-clinical-copy p,
 .doctor-rx-document-follow-up {
   margin: 0;
 }
