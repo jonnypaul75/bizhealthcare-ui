@@ -220,6 +220,9 @@ export function DoctorPrescriptionVoiceScreen({
   appointmentId?: number
 }) {
   const { navigate } = useRoute()
+  const backPath = new URLSearchParams(window.location.search).get('from') === 'prescriptions'
+    ? '/doctor/rx'
+    : '/appointments'
   const [appointment, setAppointment] = useState<JsonRecord | null>(null)
   const [patient, setPatient] = useState<JsonRecord>()
   const [doctor, setDoctor] = useState<JsonRecord>()
@@ -632,7 +635,7 @@ export function DoctorPrescriptionVoiceScreen({
         showToast(`Appointment completed, but its invoice PDF could not be saved: ${errorMessage(pdfError)}`, 'error')
         return
       }
-      navigate('/appointments?completed=1')
+      navigate(`${backPath}?completed=1`)
     } catch (cause: unknown) {
       showToast(errorMessage(cause), 'error')
     } finally {
@@ -717,8 +720,8 @@ export function DoctorPrescriptionVoiceScreen({
   return (
     <div className="doctor-prescription voice-prescription-demo">
       <header className="doctor-prescription-toolbar voice-prescription-demo-toolbar">
-        <button type="button" className="secondary-button" onClick={() => navigate('/appointments')}>
-          Back to appointments
+        <button type="button" className="secondary-button" onClick={() => navigate(backPath)}>
+          {backPath === '/doctor/rx' ? 'Back to prescriptions' : 'Back to appointments'}
         </button>
         <div className="doctor-prescription-heading">
           <strong>Voice prescription</strong>

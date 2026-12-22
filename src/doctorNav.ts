@@ -26,7 +26,7 @@ export function doctorNavSections(): NavSection[] {
         item(9112, 'doctor-consultations', 'Consultations', '/consultations', 'filePlus'),
         item(9103, 'doctor-patients', 'My Patients', '/patients', 'users'),
         item(9110, 'doctor-medicine-master', 'Medicine Master', '/medicine-master', 'boxes'),
-        item(9104, 'doctor-rx', 'Prescriptions', '/doctor/rx', 'filePlus'),
+        item(9104, 'doctor-rx', 'Prescriptions', '/doctor/rx', 'prescription'),
         item(9105, 'doctor-rx-settings', 'Prescription Setting', '/doctor/rx-settings', 'settings'),
         item(9111, 'doctor-invoices', 'My Invoices', '/invoices', 'receipt'),
         item(9107, 'doctor-attendance', 'My Attendance', '/doctor/attendance', 'check'),

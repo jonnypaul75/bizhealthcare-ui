@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ActionIcon } from '../../components/ActionIcon'
 import { DataTable, type DataColumn } from '../../components/DataTable'
@@ -9,6 +9,34 @@ import { Toast, type ToastTone } from '../../components/Toast'
 import { errorMessage, formatDay } from '../../format'
 import { lookupKind, lookupRows, lookupStatusTone, lookupText, lookupValues } from '../../lookups'
 import { useRoute } from '../../routing'
+
+type Range = 'all' | 'today' | 'tomorrow' | 'custom'
+
+function pad(value: number) {
+  return String(value).padStart(2, '0')
+}
+
+function dayKey(date: Date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function dayKeyOf(value: unknown) {
+  if (value == null || value === '') return ''
+  const date = new Date(String(value))
+  if (Number.isNaN(date.getTime())) return ''
+  return dayKey(date)
+}
+
+function addDays(base: Date, amount: number) {
+  const next = new Date(base)
+  next.setDate(base.getDate() + amount)
+  return next
+}
+
+function asRange(code: string | null | undefined): Range | null {
+  if (code === 'all' || code === 'today' || code === 'tomorrow' || code === 'custom') return code
+  return null
+}
 
 function medicationSummary(row: DoctorPrescriptionListRecord) {
   return row.data?.medications
@@ -36,6 +64,12 @@ export function DoctorPrescriptionsScreen() {
   const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
   const { navigate } = useRoute()
   const statusOptions = lookupRows('appointment.status')
+  const rangeOptions = useMemo(() => lookupRows('appointment.range'), [])
+  const defaultRange = asRange(rangeOptions.find((item) => item.isDefault)?.itemCode)
+    ?? asRange(rangeOptions[0]?.itemCode)
+    ?? 'all'
+  const [range, setRange] = useState<Range>(defaultRange)
+  const [customDay, setCustomDay] = useState(() => dayKey(new Date()))
   const doneStatuses = new Set(lookupValues('appointment.status', 'done'))
 
   function showToast(message: string, tone: ToastTone = 'ok') {
@@ -71,6 +105,18 @@ export function DoctorPrescriptionsScreen() {
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [viewingMedications])
+
+  const filteredRows = useMemo(() => {
+    const today = dayKey(new Date())
+    const tomorrow = dayKey(addDays(new Date(), 1))
+    return rows.filter((row) => {
+      const key = dayKeyOf(row.startAt)
+      if (range === 'today') return key === today
+      if (range === 'tomorrow') return key === tomorrow
+      if (range === 'custom') return key === customDay
+      return true
+    })
+  }, [customDay, range, rows])
 
   async function saveStatus(row: DoctorPrescriptionListRecord, status: string) {
     const appointmentId = Number(row.appointmentId)
@@ -171,18 +217,6 @@ export function DoctorPrescriptionsScreen() {
         return (
           <div className="doctor-appts-actions">
             <button
-              className="row-action action-view doctor-prescriptions-voice"
-              type="button"
-              title={`Start voice prescription for ${row.patientName}`}
-              aria-label={`Start voice prescription for ${row.patientName}`}
-              onClick={() => navigate(`/doctor/rx/${row.appointmentId}/prescription-voice`)}
-            >
-              <svg className="action-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="9" y="2" width="6" height="12" rx="3" />
-                <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" />
-              </svg>
-            </button>
-            <button
               className="row-action action-view doctor-prescriptions-open"
               type="button"
               title="Open prescription"
@@ -227,12 +261,41 @@ export function DoctorPrescriptionsScreen() {
             <h2>Prescriptions</h2>
           </div>
           <div className="panel-tools">
-            {!loading && <span className="count-pill">{rows.length} {rows.length === 1 ? 'record' : 'records'}</span>}
+            {!loading && <span className="count-pill">{filteredRows.length} {filteredRows.length === 1 ? 'record' : 'records'}</span>}
           </div>
+        </div>
+        <div className="doctor-toolbar-card doctor-appts-toolbar">
+          <div className="doctor-range-pills" role="tablist" aria-label="Prescription range">
+            {rangeOptions.map((option) => {
+              const value = asRange(option.itemCode)
+              if (!value) return null
+              return (
+                <button
+                  key={option.itemValue}
+                  type="button"
+                  role="tab"
+                  aria-selected={range === value}
+                  className={range === value ? 'on' : ''}
+                  onClick={() => setRange(value)}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+          {range === 'custom' && (
+            <input
+              type="date"
+              className="doctor-appts-custom"
+              value={customDay}
+              onChange={(event) => setCustomDay(event.target.value || dayKey(new Date()))}
+              aria-label="Custom prescription date"
+            />
+          )}
         </div>
         <div className="doctor-prescriptions-table">
           <DataTable
-            rows={rows}
+            rows={filteredRows}
             columns={columns}
             rowKey={(row) => String(row.consultationId)}
             loading={loading}

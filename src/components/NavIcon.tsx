@@ -54,6 +54,20 @@ const glyphs: Record<string, string[]> = {
   dot: ['M12 12h.01'],
   enquiry: ['M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-5.5A8 8 0 1 1 21 12z', 'M9.5 9a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1.2.9-1.2 1.8', 'M11.5 16.5h.01'],
   plan: ['M9 4h6a2 2 0 0 1 2 2v14H7V6a2 2 0 0 1 2-2z', 'M9 4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2', 'M10 11h4', 'M10 15h4'],
+  stethoscope: ['M6 3v6a4 4 0 0 0 8 0V3', 'M6 4H4', 'M14 4h2', 'M10 13v2a5 5 0 0 0 10 0v-1', 'M20 11a2 2 0 1 0 0 4 2 2 0 0 0 0-4'],
+  clipboard: ['M9 4h6a2 2 0 0 1 2 2v1h3v14H4V7h3V6a2 2 0 0 1 2-2z', 'M9 4v3h6V4', 'M8 12h8', 'M8 16h6'],
+  clipboardCheck: ['M9 4h6a2 2 0 0 1 2 2v1h3v14H4V7h3V6a2 2 0 0 1 2-2z', 'M9 4v3h6V4', 'M8 14l2 2 5-5'],
+  hospital: ['M4 21V5h16v16', 'M8 9h2', 'M14 9h2', 'M8 13h2', 'M14 13h2', 'M10 21v-4h4v4', 'M12 2v3', 'M10.5 3.5h3'],
+  pill: ['M7 17a5 5 0 0 1 0-7l3-3a5 5 0 0 1 7 7l-3 3a5 5 0 0 1-7 0z', 'M9 9l6 6'],
+  microscope: ['M7 3l5 5', 'M6 8l4-4 4 4-4 4z', 'M11 11l-2 2', 'M13 13a5 5 0 0 1-5 5', 'M5 21h14', 'M17 17h2a3 3 0 0 1 3 3v1'],
+  tag: ['M20 13 13 20 3 10V4h6z', 'M7 7h.01'],
+  ruler: ['M3 7l4-4 14 14-4 4z', 'M7 7l2-2', 'M10 10l2-2', 'M13 13l2-2', 'M16 16l2-2'],
+  folder: ['M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M3 9h18'],
+  sliders: ['M4 6h9', 'M17 6h3', 'M4 12h3', 'M11 12h9', 'M4 18h9', 'M17 18h3', 'M13 4v4', 'M7 10v4', 'M13 16v4'],
+  tube: ['M9 3h6', 'M10 3v11l-4 5a2 2 0 0 0 2 3h8a2 2 0 0 0 2-3l-4-5V3', 'M8 17h8'],
+  calendarCheck: ['M4 5h16v15H4z', 'M4 9h16', 'M8 3v4', 'M16 3v4', 'm9 15 2 2 4-4'],
+  chartLine: ['M4 19V5', 'M4 19h16', 'm7 15 4-5 3 3 5-7'],
+  bed: ['M3 19V5', 'M3 16h18v3', 'M3 11h18v5', 'M6 11V8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3', 'M15 11V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2'],
 }
 
 const byCode: Record<string, string> = {
@@ -80,7 +94,7 @@ const byCode: Record<string, string> = {
   payments: 'wallet',
   finance: 'landmark',
   inventory: 'boxes',
-  trust: 'landmark',
+  trust: 'scale',
   reports: 'chart',
   settings: 'settings',
   users: 'user',
@@ -90,18 +104,25 @@ const byCode: Record<string, string> = {
   assistant: 'spark',
   'ai-assistant': 'spark',
   'ai assistant': 'spark',
-  'doctor-today': 'calendar',
-  'doctor-appointments': 'calendar',
+  'doctor-dashboard': 'dashboard',
+  'doctor-today': 'timer',
+  'doctor-appointments': 'calendarCheck',
+  'doctor-consultations': 'stethoscope',
+  'doctor-medicine-master': 'pill',
   'doctor-patients': 'users',
   'doctor-rx': 'prescription',
+  prescriptions: 'prescription',
+  prescription: 'prescription',
   'doctor-rx-settings': 'settings',
+  'doctor-invoices': 'receipt',
   'doctor-attendance': 'check',
   'doctor-schedule-setup': 'clock',
-  'doctor-reports': 'chart',
+  'doctor-reports': 'chartLine',
   'doctor-profile': 'user',
   'doctor-theme': 'palette',
   'doctor-support': 'alert',
-  "today's schedule": 'calendar',
+  "today's schedule": 'timer',
+  'my appointments': 'calendarCheck',
   'my patients': 'users',
   rx: 'prescription',
   'prescription setting': 'settings',
@@ -130,11 +151,40 @@ const byCode: Record<string, string> = {
   deadlines: 'clock',
   time: 'timer',
   expenses: 'coins',
-  consultations: 'calendar',
+  clinical: 'medicalShield',
+  patients: 'users',
+  appointments: 'calendar',
+  consultations: 'stethoscope',
   enquiries: 'enquiry',
   enquiry: 'enquiry',
+  admissions: 'hospital',
+  facility: 'building',
+  departments: 'layers',
   doctors: 'doctor',
   doctor: 'doctor',
+  duties: 'clock',
+  'referring-doctors': 'branch',
+  wards: 'bed',
+  beds: 'boxes',
+  resources: 'kanban',
+  laboratory: 'microscope',
+  categories: 'tag',
+  tests: 'file',
+  parameters: 'database',
+  ranges: 'ruler',
+  panels: 'layers',
+  orders: 'inbox',
+  'order-items': 'filePlus',
+  samples: 'tube',
+  results: 'checkCircle',
+  records: 'folder',
+  messages: 'message',
+  templates: 'mail',
+  notifications: 'alert',
+  versions: 'history',
+  administration: 'sliders',
+  sequences: 'repeat',
+  phi: 'shield',
   converted: 'checkCircle',
   sources: 'database',
   clear: 'shield',
@@ -172,9 +222,17 @@ const byName: Record<string, string> = {
 
 export function assignMenuIcons(items: MenuItem[]) {
   const assigned = new Map<number, string>()
+  const used = new Set<string>()
+  const available = [...Object.keys(glyphs), 'prescription']
   const walk = (entries: MenuItem[]) => {
     entries.forEach((item) => {
-      assigned.set(item.menuId, choose(item))
+      const preferred = choose(item)
+      const icon = !used.has(preferred)
+        ? preferred
+        : available.find((candidate) => !used.has(candidate))
+      if (!icon) throw new Error('The navigation icon set must contain a unique icon for every menu item.')
+      used.add(icon)
+      assigned.set(item.menuId, icon)
       walk(item.children ?? [])
     })
   }
@@ -202,6 +260,8 @@ export function NavIcon({ name }: { name: string }) {
 
 function choose(item: MenuItem) {
   const label = item.label.trim().toLowerCase()
-  const preferred = byCode[item.menuCode] ?? byCode[label] ?? byName[item.iconName ?? ''] ?? 'dot'
+  const preferred = label === 'medicine master'
+    ? 'pill'
+    : byCode[item.menuCode] ?? byCode[label] ?? byName[item.iconName ?? ''] ?? 'dot'
   return preferred === 'prescription' || glyphs[preferred] ? preferred : 'dot'
 }
