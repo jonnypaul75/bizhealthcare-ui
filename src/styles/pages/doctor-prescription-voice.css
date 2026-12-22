@@ -1,4 +1,9 @@
 .voice-prescription-demo { gap: 12px; }
+.voice-prescription-demo-toolbar > .voice-prescription-back-button svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
 .voice-prescription-demo-toolbar {
   position: sticky;
   top: 0;
@@ -15,24 +20,27 @@
 .voice-prescription-history-button {
   position: relative;
   display: inline-flex;
-  width: 42px;
-  min-width: 42px;
-  height: 34px;
-  flex: 0 0 42px;
+  width: auto;
+  min-width: 0;
+  min-height: 38px;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  grid-column: 4;
+  grid-row: 2;
   justify-self: end;
   align-self: end;
-  padding: 0;
+  padding: 0 12px;
+  white-space: nowrap;
 }
-.voice-prescription-history-button svg { width: 20px; height: 20px; }
+.voice-prescription-history-button svg { width: 20px; height: 20px; flex: 0 0 20px; }
+.voice-prescription-history-label { font-size: 12px; font-weight: 700; }
 .voice-prescription-history-count {
-  position: absolute;
-  top: -7px;
-  right: -7px;
   display: grid;
   min-width: 19px;
   height: 19px;
+  flex: 0 0 auto;
   place-items: center;
   border: 2px solid var(--surface);
   border-radius: 999px;
@@ -74,15 +82,29 @@
   background: var(--surface);
   overflow: hidden;
 }
-.voice-prescription-history-card > header {
+.voice-prescription-history-card > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  border-bottom: 1px solid var(--line);
   padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
 }
-.voice-prescription-history-card > header strong { color: var(--ink); font-size: 13px; }
+.voice-prescription-history-card > summary::-webkit-details-marker { display: none; }
+.voice-prescription-history-card > summary::after {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  content: '';
+  transform: rotate(45deg);
+  transition: transform .15s ease;
+}
+.voice-prescription-history-card[open] > summary { border-bottom: 1px solid var(--line); }
+.voice-prescription-history-card[open] > summary::after { transform: rotate(225deg); }
+.voice-prescription-history-card > summary strong { color: var(--ink); font-size: 13px; }
 .voice-prescription-history-card time { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .voice-prescription-history-card .doctor-rx-document {
   min-height: 0;
@@ -379,5 +401,6 @@
     margin-left: 0;
   }
   .voice-prescription-demo-vitals-card .doctor-prescription-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .voice-prescription-history-button { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; }
   .voice-prescription-demo-editor { padding: 12px; }
 }

@@ -973,7 +973,7 @@ export function AppointmentsScreen() {
                         <span>{key} <small>({unit})</small></span>
                         <input
                           type="text"
-                          inputMode="decimal"
+                          maxLength={15}
                           aria-label={`${key} (${unit})`}
                           value={vitals[key]}
                           onChange={(event) => setVitals((current) => ({ ...current, [key]: event.target.value }))}

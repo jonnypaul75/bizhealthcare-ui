@@ -784,8 +784,8 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
                   <span>{label}</span>
                   <input
                     aria-label={label}
-                    type={label === 'Blood Pressure' ? 'text' : 'number'}
-                    step={label === 'Blood Pressure' ? undefined : 'any'}
+                    type="text"
+                    maxLength={15}
                     value={vitals[label] ?? ''}
                     onChange={(event) => setVitals((current) => ({ ...current, [label]: event.target.value }))}
                   />

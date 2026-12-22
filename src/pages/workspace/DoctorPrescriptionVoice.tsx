@@ -784,10 +784,11 @@ export function DoctorPrescriptionVoiceScreen({
   return (
     <div className="doctor-prescription voice-prescription-demo">
       <header className="doctor-prescription-toolbar voice-prescription-demo-toolbar">
-        <button type="button" className="secondary-button" onClick={() => navigate(backPath)}>
-          {backPath === '/doctor/rx'
-            ? 'Back to prescriptions'
-            : backPath === '/doctor/appointments' ? 'Back to My Appointments' : 'Back to appointments'}
+        <button type="button" className="secondary-button voice-prescription-back-button" onClick={() => navigate(backPath)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5m7 7-7-7 7-7" />
+          </svg>
+          Back
         </button>
         <div className="doctor-prescription-heading">
           <strong>Voice prescription</strong>
@@ -890,11 +891,11 @@ export function DoctorPrescriptionVoiceScreen({
                   {previousPrescriptions.map((record) => {
                     const data = record.data
                     return (
-                      <article className="voice-prescription-history-card" key={record.consultationId}>
-                        <header>
+                      <details className="voice-prescription-history-card" key={record.consultationId}>
+                        <summary>
                           <strong>{record.appointmentNumber || record.consultationNumber || `Appointment #${record.appointmentId}`}</strong>
                           <time>{formatDay(record.startAt)}</time>
-                        </header>
+                        </summary>
                         <PrescriptionDocument
                           data={{
                             ...prescriptionDocumentData,
@@ -932,7 +933,7 @@ export function DoctorPrescriptionVoiceScreen({
                             followUpNotes: data?.followUpNotes || '',
                           }}
                         />
-                      </article>
+                      </details>
                     )
                   })}
                 </div>
@@ -995,8 +996,8 @@ export function DoctorPrescriptionVoiceScreen({
               <span>{label}</span>
               <input
                 aria-label={label}
-                type={label === 'Blood Pressure' ? 'text' : 'number'}
-                step={label === 'Blood Pressure' ? undefined : 'any'}
+                type="text"
+                maxLength={15}
                 value={vitals[label] ?? ''}
                 onChange={(event) => setVitals((current) => ({ ...current, [label]: event.target.value }))}
                 disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
@@ -1008,7 +1009,7 @@ export function DoctorPrescriptionVoiceScreen({
             className="secondary-button voice-prescription-history-button"
             onClick={() => setPreviousPrescriptionsOpen(true)}
             disabled={!appointment || loading || previousPrescriptionsLoading}
-            aria-label={`${previousPrescriptionsLoading ? 'Loading' : previousPrescriptions.length} previous prescriptions`}
+            aria-label={previousPrescriptionsLoading ? 'Loading previous prescriptions' : `View ${previousPrescriptions.length} previous prescriptions`}
             aria-haspopup="dialog"
             aria-expanded={previousPrescriptionsOpen}
             title={`${previousPrescriptions.length} previous ${previousPrescriptions.length === 1 ? 'prescription' : 'prescriptions'}`}
@@ -1017,6 +1018,7 @@ export function DoctorPrescriptionVoiceScreen({
               <path d="M7.7 17.7a4 4 0 0 1 0-5.6l4.4-4.4a4 4 0 0 1 5.6 5.6l-4.4 4.4a4 4 0 0 1-5.6 0z" />
               <path d="m10 10 6 6" />
             </svg>
+            <span className="voice-prescription-history-label">View Previous Prescriptions</span>
             <span className="voice-prescription-history-count">{previousPrescriptionsLoading ? '…' : previousPrescriptions.length}</span>
           </button>
         </div>
