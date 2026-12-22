@@ -842,7 +842,7 @@ export function DoctorPrescriptionVoiceScreen({
           )}
           <button
             type="button"
-            className="secondary-button"
+            className="secondary-button voice-prescription-clear-draft"
             onClick={clearDraft}
             disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
           >
