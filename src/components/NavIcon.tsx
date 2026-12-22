@@ -68,6 +68,8 @@ const glyphs: Record<string, string[]> = {
   calendarCheck: ['M4 5h16v15H4z', 'M4 9h16', 'M8 3v4', 'M16 3v4', 'm9 15 2 2 4-4'],
   chartLine: ['M4 19V5', 'M4 19h16', 'm7 15 4-5 3 3 5-7'],
   bed: ['M3 19V5', 'M3 16h18v3', 'M3 11h18v5', 'M6 11V8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3', 'M15 11V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2'],
+  medicineMaster: ['M8 3h8', 'M9 3v3l-2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8l-2-2V3', 'M8 11h8', 'M12 13v4', 'M10 15h4'],
+  prescriptionSettings: ['M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z', 'M14 3v5h5', 'M8 13h2', 'M8 17h2', 'M14 13h3', 'M14 17h3'],
 }
 
 const byCode: Record<string, string> = {
@@ -108,12 +110,12 @@ const byCode: Record<string, string> = {
   'doctor-today': 'timer',
   'doctor-appointments': 'calendarCheck',
   'doctor-consultations': 'stethoscope',
-  'doctor-medicine-master': 'pill',
+  'doctor-medicine-master': 'medicineMaster',
   'doctor-patients': 'users',
   'doctor-rx': 'prescription',
   prescriptions: 'prescription',
   prescription: 'prescription',
-  'doctor-rx-settings': 'settings',
+  'doctor-rx-settings': 'prescriptionSettings',
   'doctor-invoices': 'receipt',
   'doctor-attendance': 'check',
   'doctor-schedule-setup': 'clock',
@@ -125,7 +127,9 @@ const byCode: Record<string, string> = {
   'my appointments': 'calendarCheck',
   'my patients': 'users',
   rx: 'prescription',
-  'prescription setting': 'settings',
+  'prescription setting': 'prescriptionSettings',
+  'prescription settings': 'prescriptionSettings',
+  'prescription setup': 'prescriptionSettings',
   'my attendance': 'check',
   'schedule setup': 'clock',
   'my profile': 'user',
@@ -261,7 +265,9 @@ export function NavIcon({ name }: { name: string }) {
 function choose(item: MenuItem) {
   const label = item.label.trim().toLowerCase()
   const preferred = label === 'medicine master'
-    ? 'pill'
+    ? 'medicineMaster'
+    : ['prescription setting', 'prescription settings', 'prescription setup'].includes(label)
+      ? 'prescriptionSettings'
     : byCode[item.menuCode] ?? byCode[label] ?? byName[item.iconName ?? ''] ?? 'dot'
   return preferred === 'prescription' || glyphs[preferred] ? preferred : 'dot'
 }

@@ -12,6 +12,107 @@
     var(--surface)
   );
 }
+.voice-prescription-history-button {
+  position: relative;
+  display: inline-flex;
+  width: 42px;
+  min-width: 42px;
+  height: 34px;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.voice-prescription-history-button svg { width: 20px; height: 20px; }
+.voice-prescription-history-count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  min-width: 19px;
+  height: 19px;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  padding: 0 4px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+.voice-prescription-history-modal {
+  width: min(720px, 100%);
+  max-height: min(780px, calc(100dvh - 40px));
+}
+.voice-prescription-history-heading { padding: 14px 20px !important; }
+.voice-prescription-history-heading > div { display: grid; gap: 3px; }
+.voice-prescription-history-heading .eyebrow {
+  margin: 0;
+  color: rgb(255 255 255 / 75%);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+.voice-prescription-history-heading span {
+  color: rgb(255 255 255 / 84%);
+  font-size: 11px;
+}
+.voice-prescription-history-body { display: grid; gap: 12px; }
+.voice-prescription-history-empty {
+  margin: 0;
+  padding: 20px 8px;
+  color: var(--muted);
+  text-align: center;
+}
+.voice-prescription-history-list { display: grid; gap: 12px; }
+.voice-prescription-history-card {
+  display: grid;
+  gap: 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--surface);
+}
+.voice-prescription-history-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+}
+.voice-prescription-history-card > header strong { color: var(--ink); font-size: 13px; }
+.voice-prescription-history-card time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.voice-prescription-history-card > p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.voice-prescription-history-card > p b { color: var(--muted); }
+.voice-prescription-history-section > strong {
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.voice-prescription-history-section ul {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.voice-prescription-history-section li {
+  display: grid;
+  gap: 2px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+.voice-prescription-history-section li span { color: var(--ink); font-size: 12px; font-weight: 700; }
+.voice-prescription-history-section li small { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .doctor-prescription-save-action,
 .doctor-prescription-demo-toolbar-actions .doctor-prescription-complete {
     display: inline-flex;

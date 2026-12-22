@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   getAppointmentPrescription,
   getDoctorPrescriptionLetterhead,
@@ -8,9 +9,11 @@ import {
   hasPrescriptionRows,
   getRecordById,
   getTenantFeatureAccess,
+  listDoctorPrescriptions,
   saveAppointmentPrescription,
   type AppointmentPrescriptionRecord,
   type DoctorPrescriptionLetterhead,
+  type DoctorPrescriptionListRecord,
   type DoctorPrescriptionPreview,
   type JsonRecord,
   type PrescriptionLabTestData,
@@ -28,13 +31,13 @@ import { DoctorMedicineAssistantWidget } from '../../components/DoctorMedicineAs
 import { Toast, type ToastTone } from '../../components/Toast'
 import type { VitalsValues } from '../../components/VoiceDictationVitals'
 import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
-import { errorMessage, formatTimeRange, text, titleCase } from '../../format'
+import { errorMessage, formatDay, formatTimeRange, text, titleCase } from '../../format'
 import { lookupKind, lookupLabel, lookupStatusClass } from '../../lookups'
 import { useRoute } from '../../routing'
 import { GeminiSocketDictation } from '../../voice/GeminiSocketDictation'
 import '../../styles/pages/doctor-prescription-voice.css'
 
-type DraftField = 'chiefComplaint' | 'prescription' | 'diagnosis' | 'medicine' | 'labTest' | 'followUp'
+type DraftField = 'chiefComplaint' | 'diagnosis' | 'advice' | 'medicine' | 'labTest' | 'followUp'
 type Draft = Record<DraftField, string>
 
 function formatDraftField(field: DraftField, value: string) {
@@ -46,8 +49,8 @@ const DEFAULT_VOICE_APPOINTMENT_ID = 50
 const VITAL_LABELS = ['Blood Pressure', 'Pulse', 'Temperature', 'Weight', 'Height', 'SpO₂', 'Respiratory Rate'] as const
 const DRAFT_FIELDS: Array<{ key: DraftField; label: string; rows: number }> = [
   { key: 'chiefComplaint', label: 'Chief complaint', rows: 3 },
-  { key: 'prescription', label: 'Prescription', rows: 4 },
   { key: 'diagnosis', label: 'Diagnosis', rows: 2 },
+  { key: 'advice', label: 'Advice', rows: 4 },
   { key: 'medicine', label: 'Medicine', rows: 3 },
   { key: 'labTest', label: 'Lab test', rows: 3 },
   { key: 'followUp', label: 'Follow-up', rows: 2 },
@@ -156,8 +159,8 @@ function appointmentDate(value: unknown) {
 function emptyDraft(): Draft {
   return {
     chiefComplaint: '',
-    prescription: '',
     diagnosis: '',
+    advice: '',
     medicine: '',
     labTest: '',
     followUp: '',
@@ -220,13 +223,20 @@ export function DoctorPrescriptionVoiceScreen({
   appointmentId?: number
 }) {
   const { navigate } = useRoute()
-  const backPath = new URLSearchParams(window.location.search).get('from') === 'prescriptions'
+  const source = new URLSearchParams(window.location.search).get('from')
+  const backPath = source === 'prescriptions'
     ? '/doctor/rx'
-    : '/appointments'
+    : source === 'appointments' || source === 'my-appointments'
+      ? '/doctor/appointments'
+      : '/appointments'
   const [appointment, setAppointment] = useState<JsonRecord | null>(null)
   const [patient, setPatient] = useState<JsonRecord>()
   const [doctor, setDoctor] = useState<JsonRecord>()
   const [savedPrescription, setSavedPrescription] = useState<AppointmentPrescriptionRecord | null>(null)
+  const [previousPrescriptions, setPreviousPrescriptions] = useState<DoctorPrescriptionListRecord[]>([])
+  const [previousPrescriptionsLoading, setPreviousPrescriptionsLoading] = useState(false)
+  const [previousPrescriptionsError, setPreviousPrescriptionsError] = useState('')
+  const [previousPrescriptionsOpen, setPreviousPrescriptionsOpen] = useState(false)
   const [vitals, setVitals] = useState<VitalsValues>(emptyVitals)
   const [savingAction, setSavingAction] = useState<'draft' | 'complete' | null>(null)
   const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
@@ -309,6 +319,9 @@ export function DoctorPrescriptionVoiceScreen({
     setPatient(undefined)
     setDoctor(undefined)
     setSavedPrescription(null)
+    setPreviousPrescriptions([])
+    setPreviousPrescriptionsError('')
+    setPreviousPrescriptionsOpen(false)
     setVitals(emptyVitals())
     const initialDraft = emptyDraft()
     draftBaselineRef.current = initialDraft
@@ -353,8 +366,8 @@ export function DoctorPrescriptionVoiceScreen({
         const data = prescriptionRecord?.data
         const loadedDraft: Draft = {
           chiefComplaint: prescriptionRecord?.chiefComplaint ?? text(foundAppointment.reason, ''),
-          prescription: data?.prescriptionNotes ?? '',
           diagnosis: data?.diagnosis ?? '',
+          advice: data?.advice ?? '',
           medicine: formatDraftField('medicine', serializeMedicineLines(data?.medications ?? [])),
           labTest: formatDraftField('labTest', serializeLabTestLines(data?.labTests ?? [])),
           followUp: data?.followUpNotes ?? '',
@@ -372,6 +385,56 @@ export function DoctorPrescriptionVoiceScreen({
     void loadAppointment()
     return () => { active = false }
   }, [appointmentId])
+
+  useEffect(() => {
+    const patientId = Number(appointment?.patientId)
+    if (!Number.isSafeInteger(patientId) || patientId <= 0) {
+      setPreviousPrescriptions([])
+      setPreviousPrescriptionsLoading(false)
+      return
+    }
+
+    let active = true
+    const currentStartAt = new Date(String(appointment?.startAt ?? '')).getTime()
+    setPreviousPrescriptions([])
+    setPreviousPrescriptionsLoading(true)
+    setPreviousPrescriptionsError('')
+    listDoctorPrescriptions()
+      .then((items) => {
+        if (!active) return
+        const history = items
+          .filter((item) => Number(item.patientId) === patientId)
+          .filter((item) => Number(item.appointmentId) !== appointmentId)
+          .filter((item) => hasPrescriptionRows(item.data))
+          .filter((item) => {
+            const previousStartAt = new Date(String(item.startAt ?? '')).getTime()
+            return !Number.isFinite(currentStartAt)
+              || Number.isFinite(previousStartAt) && previousStartAt < currentStartAt
+          })
+          .sort((left, right) => {
+            const leftStartAt = new Date(String(left.startAt ?? '')).getTime() || 0
+            const rightStartAt = new Date(String(right.startAt ?? '')).getTime() || 0
+            return rightStartAt - leftStartAt
+          })
+        setPreviousPrescriptions(history)
+      })
+      .catch((cause: unknown) => {
+        if (active) setPreviousPrescriptionsError(`Previous prescriptions could not be loaded: ${errorMessage(cause)}`)
+      })
+      .finally(() => {
+        if (active) setPreviousPrescriptionsLoading(false)
+      })
+    return () => { active = false }
+  }, [appointment?.patientId, appointment?.startAt, appointmentId])
+
+  useEffect(() => {
+    if (!previousPrescriptionsOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviousPrescriptionsOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [previousPrescriptionsOpen])
 
   useEffect(() => {
     let active = true
@@ -559,8 +622,8 @@ export function DoctorPrescriptionVoiceScreen({
     if (!value) return false
     setDraft((current) => ({
       ...current,
-      prescription: current.prescription.trim()
-        ? `${current.prescription.trimEnd()}\n\n${value}`
+      advice: current.advice.trim()
+        ? `${current.advice.trimEnd()}\n\n${value}`
         : value,
     }))
     return true
@@ -608,11 +671,11 @@ export function DoctorPrescriptionVoiceScreen({
         followUpDate: savedPrescription?.followUpDate ?? null,
         data: {
           vitals,
-          prescriptionNotes: draft.prescription,
+          prescriptionNotes: currentData?.prescriptionNotes ?? '',
           diagnosis: draft.diagnosis,
           medications,
           labTests,
-          advice: currentData?.advice ?? '',
+          advice: draft.advice,
           followUpNotes: draft.followUp,
           consultationFee: currentData?.consultationFee ?? '',
           consultationFeeOverride: currentData?.consultationFeeOverride ?? false,
@@ -710,7 +773,8 @@ export function DoctorPrescriptionVoiceScreen({
     },
     chiefComplaint: liveDraft.chiefComplaint,
     diagnosis: liveDraft.diagnosis,
-    prescriptionNotes: liveDraft.prescription,
+    prescriptionNotes: savedPrescription?.data?.prescriptionNotes ?? '',
+    advice: liveDraft.advice,
     medications: medicineLines.map((medication, index) => ({ id: index, medication })),
     labTests: labTestLines.map((name, index) => ({ id: index, name })),
     followUpNotes: liveDraft.followUp,
@@ -721,13 +785,31 @@ export function DoctorPrescriptionVoiceScreen({
     <div className="doctor-prescription voice-prescription-demo">
       <header className="doctor-prescription-toolbar voice-prescription-demo-toolbar">
         <button type="button" className="secondary-button" onClick={() => navigate(backPath)}>
-          {backPath === '/doctor/rx' ? 'Back to prescriptions' : 'Back to appointments'}
+          {backPath === '/doctor/rx'
+            ? 'Back to prescriptions'
+            : backPath === '/doctor/appointments' ? 'Back to My Appointments' : 'Back to appointments'}
         </button>
         <div className="doctor-prescription-heading">
           <strong>Voice prescription</strong>
           <span>{appointmentNumber}</span>
         </div>
         <div className="doctor-prescription-toolbar-actions voice-prescription-demo-toolbar-actions">
+          <button
+            type="button"
+            className="secondary-button voice-prescription-history-button"
+            onClick={() => setPreviousPrescriptionsOpen(true)}
+            disabled={!appointment || loading || previousPrescriptionsLoading}
+            aria-label={`${previousPrescriptionsLoading ? 'Loading' : previousPrescriptions.length} previous prescriptions`}
+            aria-haspopup="dialog"
+            aria-expanded={previousPrescriptionsOpen}
+            title={`${previousPrescriptions.length} previous ${previousPrescriptions.length === 1 ? 'prescription' : 'prescriptions'}`}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7.7 17.7a4 4 0 0 1 0-5.6l4.4-4.4a4 4 0 0 1 5.6 5.6l-4.4 4.4a4 4 0 0 1-5.6 0z" />
+              <path d="m10 10 6 6" />
+            </svg>
+            <span className="voice-prescription-history-count">{previousPrescriptionsLoading ? '…' : previousPrescriptions.length}</span>
+          </button>
           <PrescriptionPdfDownloadButton
             targetRef={pdfDocumentRef}
             fileName={`prescription-${text(appointment?.appointmentNumber, String(appointmentId))}.pdf`}
@@ -784,6 +866,99 @@ export function DoctorPrescriptionVoiceScreen({
           <DoctorMedicineAssistantWidget onCopyToPrescription={copyAssistantResponseToPrescription} />
         </div>
       </header>
+
+      {previousPrescriptionsOpen && createPortal(
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreviousPrescriptionsOpen(false)
+          }}
+        >
+          <section
+            className="modal form-modal voice-prescription-history-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="voice-prescription-history-title"
+          >
+            <div className="modal-heading voice-prescription-history-heading">
+              <div>
+                <p className="eyebrow">PATIENT HISTORY</p>
+                <h2 id="voice-prescription-history-title">Previous prescriptions</h2>
+                <span>{patientName(patient, appointment?.patientId)} · {previousPrescriptions.length} found</span>
+              </div>
+              <button
+                type="button"
+                className="close-button"
+                onClick={() => setPreviousPrescriptionsOpen(false)}
+                aria-label="Close previous prescriptions"
+              >
+                ×
+              </button>
+            </div>
+            <div className="modal-body voice-prescription-history-body">
+              {previousPrescriptionsLoading && <p className="voice-prescription-history-empty">Loading previous prescriptions…</p>}
+              {previousPrescriptionsError && <div className="alert error" role="alert">{previousPrescriptionsError}</div>}
+              {!previousPrescriptionsLoading && !previousPrescriptionsError && previousPrescriptions.length === 0 && (
+                <p className="voice-prescription-history-empty">No previous prescriptions found for this patient.</p>
+              )}
+              {!previousPrescriptionsLoading && previousPrescriptions.length > 0 && (
+                <div className="voice-prescription-history-list">
+                  {previousPrescriptions.map((record) => {
+                    const medications = record.data?.medications.filter((item) => item.medication.trim()) ?? []
+                    const labTests = record.data?.labTests.filter((item) => item.testId.trim()) ?? []
+                    return (
+                      <article className="voice-prescription-history-card" key={record.consultationId}>
+                        <header>
+                          <strong>{record.appointmentNumber || record.consultationNumber || `Appointment #${record.appointmentId}`}</strong>
+                          <time>{formatDay(record.startAt)}</time>
+                        </header>
+                        {record.chiefComplaint && <p><b>Chief complaint:</b> {record.chiefComplaint}</p>}
+                        {record.data?.diagnosis && <p><b>Diagnosis:</b> {record.data.diagnosis}</p>}
+                        {record.data?.prescriptionNotes && <p><b>Notes:</b> {record.data.prescriptionNotes}</p>}
+                        {medications.length > 0 && (
+                          <div className="voice-prescription-history-section">
+                            <strong>Medications</strong>
+                            <ul>
+                              {medications.map((medication) => {
+                                const directions = [medication.dosage, medication.frequency, medication.duration, medication.route]
+                                  .filter(Boolean)
+                                  .join(' · ')
+                                return (
+                                  <li key={medication.id}>
+                                    <span>{medication.medication}</span>
+                                    {directions && <small>{directions}</small>}
+                                    {medication.instructions && <small>{medication.instructions}</small>}
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                          </div>
+                        )}
+                        {labTests.length > 0 && (
+                          <div className="voice-prescription-history-section">
+                            <strong>Lab tests</strong>
+                            <ul>
+                              {labTests.map((test) => (
+                                <li key={test.id}>
+                                  <span>{test.testId}</span>
+                                  {test.priority && <small>{test.priority}</small>}
+                                  {test.notes && <small>{test.notes}</small>}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {record.data?.followUpNotes && <p><b>Follow-up:</b> {record.data.followUpNotes}</p>}
+                      </article>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        </div>,
+        document.body,
+      )}
 
       {loadError && <div className="alert error page-alert" role="alert">{loadError}</div>}
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
