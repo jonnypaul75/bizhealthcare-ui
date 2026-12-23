@@ -57,6 +57,13 @@
 .voice-prescription-demo-toolbar-actions .voice-prescription-clear-draft:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 16%, var(--surface));
 }
+.voice-prescription-history-cell {
+  display: flex;
+  grid-column: 4;
+  grid-row: 2;
+  align-items: center;
+  justify-content: flex-end;
+}
 .voice-prescription-history-button {
   position: relative;
   display: inline-flex;
@@ -67,10 +74,6 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  grid-column: 4;
-  grid-row: 2;
-  justify-self: end;
-  align-self: center;
   border: 1px solid color-mix(in srgb, var(--accent) 72%, #fff);
   color: #fff;
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 94%, #fff), var(--accent-2));
@@ -493,6 +496,7 @@
     margin-left: 0;
   }
   .voice-prescription-demo-vitals-card .doctor-prescription-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .voice-prescription-history-button { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; }
+  .voice-prescription-history-cell { grid-column: 1 / -1; grid-row: auto; }
+  .voice-prescription-history-button { width: 100%; }
   .voice-prescription-demo-editor { padding: 12px; }
 }

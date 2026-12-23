@@ -891,7 +891,7 @@ export function DoctorPrescriptionVoiceScreen({
                   {previousPrescriptions.map((record) => {
                     const data = record.data
                     return (
-                      <details className="voice-prescription-history-card" key={record.consultationId}>
+                      <details className="voice-prescription-history-card" name="previous-prescriptions" key={record.consultationId}>
                         <summary>
                           <strong>{record.appointmentNumber || record.consultationNumber || `Appointment #${record.appointmentId}`}</strong>
                           <time>{formatDay(record.startAt)}</time>
@@ -1004,23 +1004,25 @@ export function DoctorPrescriptionVoiceScreen({
               />
             </label>
           ))}
-          <button
-            type="button"
-            className="secondary-button voice-prescription-history-button"
-            onClick={() => setPreviousPrescriptionsOpen(true)}
-            disabled={!appointment || loading || previousPrescriptionsLoading}
-            aria-label={previousPrescriptionsLoading ? 'Loading previous prescriptions' : `View ${previousPrescriptions.length} previous prescriptions`}
-            aria-haspopup="dialog"
-            aria-expanded={previousPrescriptionsOpen}
-            title={`${previousPrescriptions.length} previous ${previousPrescriptions.length === 1 ? 'prescription' : 'prescriptions'}`}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M7.7 17.7a4 4 0 0 1 0-5.6l4.4-4.4a4 4 0 0 1 5.6 5.6l-4.4 4.4a4 4 0 0 1-5.6 0z" />
-              <path d="m10 10 6 6" />
-            </svg>
-            <span className="voice-prescription-history-label">View Previous Prescriptions</span>
-            <span className="voice-prescription-history-count">{previousPrescriptionsLoading ? '…' : previousPrescriptions.length}</span>
-          </button>
+          <div className="voice-prescription-history-cell">
+            <button
+              type="button"
+              className="secondary-button voice-prescription-history-button"
+              onClick={() => setPreviousPrescriptionsOpen(true)}
+              disabled={!appointment || loading || previousPrescriptionsLoading}
+              aria-label={previousPrescriptionsLoading ? 'Loading previous prescriptions' : `Previous prescriptions, ${previousPrescriptions.length} total`}
+              aria-haspopup="dialog"
+              aria-expanded={previousPrescriptionsOpen}
+              title={`${previousPrescriptions.length} previous ${previousPrescriptions.length === 1 ? 'prescription' : 'prescriptions'}`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7.7 17.7a4 4 0 0 1 0-5.6l4.4-4.4a4 4 0 0 1 5.6 5.6l-4.4 4.4a4 4 0 0 1-5.6 0z" />
+                <path d="m10 10 6 6" />
+              </svg>
+              <span className="voice-prescription-history-label">Previous Prescriptions</span>
+              <span className="voice-prescription-history-count">{previousPrescriptionsLoading ? '…' : previousPrescriptions.length}</span>
+            </button>
+          </div>
         </div>
       </section>
 
