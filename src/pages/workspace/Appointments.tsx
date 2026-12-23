@@ -575,7 +575,11 @@ export function AppointmentsScreen() {
       setError('Select an appointment date.')
       return
     }
-    if (draft.doctorId && !draft.startAt) {
+    if (!draft.doctorId) {
+      setError('Select a doctor before saving.')
+      return
+    }
+    if (!draft.startAt) {
       setError('Select an available appointment time.')
       return
     }
@@ -762,10 +766,6 @@ export function AppointmentsScreen() {
         endAt: `${current.appointmentDate}T${slot.endAt}`,
       }
       : current)
-  }
-
-  function handleManualTimeChange(field: 'startAt' | 'endAt', time: string) {
-    setField(field, draft?.appointmentDate && time ? `${draft.appointmentDate}T${time}` : '')
   }
 
   const needsPatient = Boolean(draft) && patients.length === 0
@@ -1107,9 +1107,10 @@ export function AppointmentsScreen() {
                   <p className="appointment-schedule-hint span-2">Choose a date to select a doctor and see available appointment times.</p>
                 ) : (
                   <>
-                    <label>Doctor (optional)
+                    <label><span>Doctor<span className="required-mark"> *</span></span>
                       <Combobox
                         value={draft.doctorId}
+                        required
                         allowClear
                         placeholder="Select a doctor"
                         options={doctorOptionsLoading ? [] : doctors.filter((doctor) => doctor.isActive !== false).map((doctor) => ({ value: text(doctor.doctorId), label: text(doctor.name, 'Doctor') }))}
@@ -1174,23 +1175,9 @@ export function AppointmentsScreen() {
                         {scheduleError && <p className="appointment-schedule-error span-2" role="alert">{scheduleError}</p>}
                       </>
                     ) : (
-                      <>
-                        <label><span>Start time<span className="required-mark"> *</span></span>
-                          <input
-                            type="time"
-                            value={currentScheduleTime}
-                            required
-                            onChange={(event) => handleManualTimeChange('startAt', event.target.value)}
-                          />
-                        </label>
-                        <label>End time
-                          <input
-                            type="time"
-                            value={draft.endAt.slice(11, 16)}
-                            onChange={(event) => handleManualTimeChange('endAt', event.target.value)}
-                          />
-                        </label>
-                      </>
+                      <p className="appointment-schedule-hint span-2">
+                        Select a doctor to see available appointment slots.
+                      </p>
                     )}
                   </>
                 )}
@@ -1199,7 +1186,7 @@ export function AppointmentsScreen() {
             </div>
             <div className="modal-actions">
               <button type="button" className="secondary-button" onClick={closeDraft} disabled={saving || generatingNumber}>Cancel</button>
-              <button className="primary-button" disabled={saving || findingSlot || generatingNumber || !draft.appointmentNumber || needsPatient || needsBranch || Boolean(draft.doctorId && !draft.startAt)}>{saving ? 'Saving…' : findingSlot ? 'Loading schedules…' : generatingNumber ? 'Generating number…' : 'Save'}</button>
+              <button className="primary-button" disabled={saving || findingSlot || generatingNumber || !draft.appointmentNumber || needsPatient || needsBranch || !draft.doctorId || !draft.startAt}>{saving ? 'Saving…' : findingSlot ? 'Loading schedules…' : generatingNumber ? 'Generating number…' : 'Save'}</button>
             </div>
           </form>
         </div>,
