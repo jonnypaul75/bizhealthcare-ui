@@ -31,6 +31,11 @@ export type PrescriptionDocumentLabels = {
   vitals: string
   bloodPressure: string
   pulse: string
+  temperature: string
+  weight: string
+  height: string
+  oxygenSaturation: string
+  respiratoryRate: string
   registrationNumber: string
   chiefComplaint: string
   diagnosis: string
@@ -59,6 +64,11 @@ export const DEFAULT_PRESCRIPTION_DOCUMENT_LABELS: PrescriptionDocumentLabels = 
   vitals: 'Vitals',
   bloodPressure: 'Blood pressure',
   pulse: 'Pulse',
+  temperature: 'Temperature',
+  weight: 'Weight',
+  height: 'Height',
+  oxygenSaturation: 'SpO₂',
+  respiratoryRate: 'Respiratory rate',
   registrationNumber: 'Reg No',
   chiefComplaint: 'Chief complaint',
   diagnosis: 'Diagnosis',
@@ -101,8 +111,13 @@ export type PrescriptionDocumentData = {
   patientGender: string
   prescriptionDate: string
   vitals?: {
-    bloodPressure?: string
-    pulse?: string
+    'Blood Pressure'?: string
+    Pulse?: string
+    Temperature?: string
+    Weight?: string
+    Height?: string
+    'SpO₂'?: string
+    'Respiratory Rate'?: string
   }
   chiefComplaint?: string
   diagnosis?: string
@@ -133,6 +148,16 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
       ...(data.followUpDate ? [data.followUpDate] : []),
       ...prescriptionTextParagraphs(data.followUpNotes ?? ''),
     ]
+    const vitalEntries = [
+      { key: 'Blood Pressure', label: labels.bloodPressure },
+      { key: 'Pulse', label: labels.pulse },
+      { key: 'Temperature', label: labels.temperature },
+      { key: 'Weight', label: labels.weight },
+      { key: 'Height', label: labels.height },
+      { key: 'SpO₂', label: labels.oxygenSaturation },
+      { key: 'Respiratory Rate', label: labels.respiratoryRate },
+    ] as const
+    const populatedVitals = vitalEntries.filter(({ key }) => Boolean(data.vitals?.[key]?.trim()))
 
     return (
       <article className={`doctor-rx-document${data.template === 'handwritten' ? ' doctor-rx-document--handwritten' : ''}`} style={/^#[0-9a-f]{6}$/i.test(data.accentColor ?? '') ? { ['--rx-accent' as string]: data.accentColor } : undefined} lang={data.language ?? 'en'} ref={ref}>
@@ -164,16 +189,13 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
             <span>{labels.date}: {data.prescriptionDate || '—'}</span>
           </div>
         </div>
-        {Boolean(data.vitals?.bloodPressure?.trim() || data.vitals?.pulse?.trim()) && (
+        {populatedVitals.length > 0 && (
           <section className="doctor-rx-document-vitals" aria-label={labels.vitals}>
             <strong>{labels.vitals}</strong>
             <div>
-              {data.vitals?.bloodPressure?.trim() && (
-                <p><span>{labels.bloodPressure}</span><b>{data.vitals.bloodPressure}</b></p>
-              )}
-              {data.vitals?.pulse?.trim() && (
-                <p><span>{labels.pulse}</span><b>{data.vitals.pulse}</b></p>
-              )}
+              {populatedVitals.map(({ key, label }) => (
+                <p key={key}><span>{label}</span><b>{data.vitals?.[key]}</b></p>
+              ))}
             </div>
           </section>
         )}

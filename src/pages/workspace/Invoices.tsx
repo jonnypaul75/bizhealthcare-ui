@@ -104,6 +104,7 @@ export function InvoicesScreen({
   const [billInvoice, setBillInvoice] = useState<EnrichedInvoice | null>(null)
   const [viewInvoice, setViewInvoice] = useState<EnrichedInvoice | null>(null)
   const [extraCharges, setExtraCharges] = useState<ExtraCharge[]>([])
+  const [pendingChargeRemoval, setPendingChargeRemoval] = useState<ExtraCharge | null>(null)
   const [chargeName, setChargeName] = useState('')
   const [chargeQuantity, setChargeQuantity] = useState('1')
   const [chargeRate, setChargeRate] = useState('')
@@ -632,7 +633,7 @@ export function InvoicesScreen({
                         <strong>{money(line.lineTotal, text(billInvoice.row.currencyCode, ''))}</strong>
                       </div>
                     ))}
-                  {extraCharges.map((charge, index) => <div className="invoice-charge-row" key={charge.id}><span>{billInvoice.lines.length + index + 1}</span><span><strong>{charge.name}</strong></span><span>{charge.quantity}</span><span>{money(charge.rate, text(billInvoice.row.currencyCode, ''))}</span><strong>{money(charge.quantity * charge.rate, text(billInvoice.row.currencyCode, ''))}</strong><button type="button" className="invoice-charge-remove" aria-label={`Remove ${charge.name}`} onClick={() => setExtraCharges((current) => current.filter((item) => item.id !== charge.id))}>×</button></div>)}
+                  {extraCharges.map((charge, index) => <div className="invoice-charge-row" key={charge.id}><span>{billInvoice.lines.length + index + 1}</span><span><strong>{charge.name}</strong></span><span>{charge.quantity}</span><span>{money(charge.rate, text(billInvoice.row.currencyCode, ''))}</span><strong>{money(charge.quantity * charge.rate, text(billInvoice.row.currencyCode, ''))}</strong><button type="button" className="invoice-charge-remove" aria-label={`Remove ${charge.name}`} onClick={() => setPendingChargeRemoval(charge)}>×</button></div>)}
                   </div>
                   <div className="invoice-extra-charge">
                     <strong>＋ &nbsp; ADD EXTRA CHARGE</strong>
@@ -702,6 +703,19 @@ export function InvoicesScreen({
             </footer>
           </section>
         </div>
+      )}
+
+      {pendingChargeRemoval && (
+        <ConfirmDialog
+          title="Remove this extra charge?"
+          description={`${pendingChargeRemoval.name} will be removed from this bill.`}
+          confirmLabel="Remove charge"
+          onCancel={() => setPendingChargeRemoval(null)}
+          onConfirm={() => {
+            setExtraCharges((current) => current.filter((item) => item.id !== pendingChargeRemoval.id))
+            setPendingChargeRemoval(null)
+          }}
+        />
       )}
 
     </div>

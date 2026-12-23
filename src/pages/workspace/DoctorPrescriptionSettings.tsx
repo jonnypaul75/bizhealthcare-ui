@@ -149,6 +149,22 @@ export function DoctorPrescriptionSettingsScreen() {
     }
   }
 
+  async function removeSavedSignature() {
+    setSaving(true)
+    setToast(null)
+    try {
+      await deleteDoctorPrescriptionSignature()
+      setSavedSignature(null)
+      setSignature(null)
+      showToast('Your signature has been removed.')
+    } catch (saveError) {
+      showToast(errorMessage(saveError), 'error')
+    } finally {
+      setSaving(false)
+      setSignatureRemovalConfirmationOpen(false)
+    }
+  }
+
   async function saveTemplate() {
     if (!template) return
     setSavingTemplate(true)
@@ -244,7 +260,7 @@ export function DoctorPrescriptionSettingsScreen() {
           busy={saving}
           busyLabel="Removing…"
           onCancel={() => setSignatureRemovalConfirmationOpen(false)}
-          onConfirm={() => void persistSignature()}
+          onConfirm={() => void removeSavedSignature()}
         />
       )}
 
@@ -348,7 +364,7 @@ export function DoctorPrescriptionSettingsScreen() {
                     <button
                       className="doctor-rx-saved-signature-remove"
                       type="button"
-                      onClick={() => { setSignature(null); setToast(null) }}
+                      onClick={() => { setSignatureRemovalConfirmationOpen(true); setToast(null) }}
                       disabled={saving}
                     >
                       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

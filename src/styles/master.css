@@ -2146,6 +2146,15 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .doctor-prescription-toolbar-actions { display: flex; gap: 8px; margin-left: auto; }
 .doctor-prescription-toolbar-actions .primary-button,
 .doctor-prescription-toolbar-actions .secondary-button { height: 34px; white-space: nowrap; }
+.doctor-prescription-toolbar-actions .doctor-prescription-save-action {
+  border: 1px solid #d97706;
+  color: #422006;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  box-shadow: 0 5px 12px color-mix(in srgb, #d97706 24%, transparent);
+}
+.doctor-prescription-toolbar-actions .doctor-prescription-save-action:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fcd34d, #d97706);
+}
 .doctor-prescription-complete { background: #2563eb; box-shadow: none; }
 .doctor-prescription-complete:hover:not(:disabled) { background: #1d4ed8; }
 .doctor-prescription-layout {

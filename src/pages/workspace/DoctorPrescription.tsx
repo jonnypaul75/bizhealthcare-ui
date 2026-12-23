@@ -22,6 +22,7 @@ import {
   saveAppointmentPrescriptionAudio,
 } from '../../api'
 import { Combobox, type ComboboxOption } from '../../components/Combobox'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
 import { VoiceDictationTextarea, type DictationAudioField } from '../../components/VoiceDictationTextarea'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
@@ -40,6 +41,9 @@ import { useRoute } from '../../routing'
 
 type MedicationDraft = PrescriptionMedicationData
 type LabTestDraft = PrescriptionLabTestData
+type PendingPrescriptionRemoval =
+  | { kind: 'medication'; id: number; index: number }
+  | { kind: 'lab-test'; id: number; index: number }
 
 const VITAL_LABELS: Array<keyof VitalsValues> = ['Blood Pressure', 'Pulse', 'Temperature', 'Weight', 'Height', 'SpO₂', 'Respiratory Rate']
 const DICTATION_AUDIO_FIELDS: Array<{ field: DictationAudioField; label: string }> = [
@@ -236,6 +240,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
   const [prescriptionNotes, setPrescriptionNotes] = useState('')
   const [diagnosis, setDiagnosis] = useState('')
   const [medications, setMedications] = useState(() => [emptyMedication(1)])
+  const [pendingRemoval, setPendingRemoval] = useState<PendingPrescriptionRemoval | null>(null)
   const [nextMedicationId, setNextMedicationId] = useState(2)
   const [labTests, setLabTests] = useState<LabTestDraft[]>([])
   const [nextLabTestId, setNextLabTestId] = useState(1)
@@ -345,6 +350,15 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
 
   function updateLabTest(id: number, field: keyof Omit<LabTestDraft, 'id'>, value: string) {
     setLabTests((current) => current.map((item) => item.id === id ? { ...item, [field]: value } : item))
+  }
+
+  function confirmRemoveDraftItem() {
+    if (!pendingRemoval) return
+    if (pendingRemoval.kind === 'medication')
+      setMedications((current) => current.filter((item) => item.id !== pendingRemoval.id))
+    else
+      setLabTests((current) => current.filter((item) => item.id !== pendingRemoval.id))
+    setPendingRemoval(null)
   }
 
   async function saveConsultation(action: 'draft' | 'complete') {
@@ -628,8 +642,13 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
     patientGender: sex || '—',
     prescriptionDate: date,
     vitals: {
-      bloodPressure: vitals['Blood Pressure'],
-      pulse: vitals.Pulse,
+      'Blood Pressure': vitals['Blood Pressure'],
+      Pulse: vitals.Pulse,
+      Temperature: vitals.Temperature,
+      Weight: vitals.Weight,
+      Height: vitals.Height,
+      'SpO₂': vitals['SpO₂'],
+      'Respiratory Rate': vitals['Respiratory Rate'],
     },
     chiefComplaint,
     diagnosis,
@@ -691,7 +710,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
               )}
               <button
                 type="button"
-                className="secondary-button"
+                className="secondary-button doctor-prescription-save-action"
                 onClick={() => void saveConsultation('draft')}
                 disabled={paymentLocked || savingAction !== null || activeDictations.size > 0 || audioUploadsInProgress > 0}
               >
@@ -717,6 +736,15 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
           message={toast.message}
           tone={toast.tone}
           onClose={() => setToast((current) => current?.id === toast.id ? null : current)}
+        />
+      )}
+      {pendingRemoval && (
+        <ConfirmDialog
+          title={`Remove this ${pendingRemoval.kind === 'medication' ? 'medication' : 'lab test'}?`}
+          description={`${pendingRemoval.kind === 'medication' ? 'Medication' : 'Lab test'} ${pendingRemoval.index} will be removed from this prescription draft.`}
+          confirmLabel="Remove"
+          onCancel={() => setPendingRemoval(null)}
+          onConfirm={confirmRemoveDraftItem}
         />
       )}
       {featureAccessError && <div className="alert error page-alert" role="alert">{featureAccessError}</div>}
@@ -906,7 +934,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
                           type="button"
                           className="doctor-prescription-remove"
                           aria-label={`Remove medication ${index + 1}`}
-                          onClick={() => setMedications((current) => current.filter((entry) => entry.id !== item.id))}
+                          onClick={() => setPendingRemoval({ kind: 'medication', id: item.id, index: index + 1 })}
                         >
                           ×
                         </button>
@@ -974,7 +1002,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
                           type="button"
                           className="doctor-prescription-remove"
                           aria-label={`Remove lab test ${index + 1}`}
-                          onClick={() => setLabTests((current) => current.filter((entry) => entry.id !== item.id))}
+                          onClick={() => setPendingRemoval({ kind: 'lab-test', id: item.id, index: index + 1 })}
                         >
                           ×
                         </button>

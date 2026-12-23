@@ -22,6 +22,7 @@ import {
   type TenantFeatureAccess,
 } from '../../api'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import {
   PrescriptionDocument,
   PrescriptionPdfDownloadButton,
@@ -240,6 +241,7 @@ export function DoctorPrescriptionVoiceScreen({
   const [vitals, setVitals] = useState<VitalsValues>(emptyVitals)
   const [savingAction, setSavingAction] = useState<'draft' | 'complete' | null>(null)
   const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null)
+  const [clearDraftConfirmationOpen, setClearDraftConfirmationOpen] = useState(false)
   const [doctorPrescriptionPreview, setDoctorPrescriptionPreview] = useState<DoctorPrescriptionPreview | null>(null)
   const [letterhead, setLetterhead] = useState<DoctorPrescriptionLetterhead | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
@@ -768,8 +770,13 @@ export function DoctorPrescriptionVoiceScreen({
     patientGender: sex || '—',
     prescriptionDate: appointmentDate(appointment?.startAt),
     vitals: {
-      bloodPressure: text(vitals['Blood Pressure'], ''),
-      pulse: text(vitals.Pulse, ''),
+      'Blood Pressure': text(vitals['Blood Pressure'], ''),
+      Pulse: text(vitals.Pulse, ''),
+      Temperature: text(vitals.Temperature, ''),
+      Weight: text(vitals.Weight, ''),
+      Height: text(vitals.Height, ''),
+      'SpO₂': text(vitals['SpO₂'], ''),
+      'Respiratory Rate': text(vitals['Respiratory Rate'], ''),
     },
     chiefComplaint: liveDraft.chiefComplaint,
     diagnosis: liveDraft.diagnosis,
@@ -843,7 +850,7 @@ export function DoctorPrescriptionVoiceScreen({
           <button
             type="button"
             className="secondary-button voice-prescription-clear-draft"
-            onClick={clearDraft}
+            onClick={() => setClearDraftConfirmationOpen(true)}
             disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
           >
             Clear draft
@@ -903,8 +910,13 @@ export function DoctorPrescriptionVoiceScreen({
                             patientAge: patientAgeAtAppointment(patient, record.startAt),
                             prescriptionDate: appointmentDate(record.startAt),
                             vitals: {
-                              bloodPressure: text(data?.vitals?.['Blood Pressure'], ''),
-                              pulse: text(data?.vitals?.Pulse, ''),
+                              'Blood Pressure': text(data?.vitals?.['Blood Pressure'], ''),
+                              Pulse: text(data?.vitals?.Pulse, ''),
+                              Temperature: text(data?.vitals?.Temperature, ''),
+                              Weight: text(data?.vitals?.Weight, ''),
+                              Height: text(data?.vitals?.Height, ''),
+                              'SpO₂': text(data?.vitals?.['SpO₂'], ''),
+                              'Respiratory Rate': text(data?.vitals?.['Respiratory Rate'], ''),
                             },
                             chiefComplaint: record.chiefComplaint || '',
                             diagnosis: data?.diagnosis || '',
@@ -946,6 +958,18 @@ export function DoctorPrescriptionVoiceScreen({
 
       {loadError && <div className="alert error page-alert" role="alert">{loadError}</div>}
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
+      {clearDraftConfirmationOpen && (
+        <ConfirmDialog
+          title="Clear this prescription draft?"
+          description="All prescription details and vitals currently entered on this screen will be cleared. This cannot be undone."
+          confirmLabel="Clear draft"
+          onCancel={() => setClearDraftConfirmationOpen(false)}
+          onConfirm={() => {
+            clearDraft()
+            setClearDraftConfirmationOpen(false)
+          }}
+        />
+      )}
       {paymentLocked && (
         <div className="doctor-prescription-payment-notice" role="status" aria-live="polite">
           <span className="doctor-prescription-payment-icon" aria-hidden="true">
