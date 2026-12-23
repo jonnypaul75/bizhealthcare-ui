@@ -780,7 +780,6 @@ export function DoctorPrescriptionVoiceScreen({
     },
     chiefComplaint: liveDraft.chiefComplaint,
     diagnosis: liveDraft.diagnosis,
-    prescriptionNotes: savedPrescription?.data?.prescriptionNotes ?? '',
     advice: liveDraft.advice,
     medications: medicineLines.map((medication, index) => ({ id: index, medication })),
     labTests: labTestLines.map((name, index) => ({ id: index, name })),

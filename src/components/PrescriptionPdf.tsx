@@ -140,10 +140,7 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
       { key: 'chiefComplaint', label: labels.chiefComplaint, value: data.chiefComplaint },
       { key: 'diagnosis', label: labels.diagnosis, value: data.diagnosis },
     ].filter((section) => Boolean(section.value?.trim()))
-    const adviceParagraphs = [
-      ...prescriptionTextParagraphs(data.prescriptionNotes ?? ''),
-      ...prescriptionTextParagraphs(data.advice ?? ''),
-    ]
+    const adviceParagraphs = prescriptionTextParagraphs(data.advice ?? '')
     const followUpParagraphs = [
       ...(data.followUpDate ? [data.followUpDate] : []),
       ...prescriptionTextParagraphs(data.followUpNotes ?? ''),
