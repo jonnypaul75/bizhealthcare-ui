@@ -1291,7 +1291,7 @@
     }
 
     function addUserMessage(text) {
-        hideDoctorPromptSuggestions();
+        collapseDoctorPromptSuggestions();
         const result = addMessage(text, "user");
 
         currentUserMessage = result?.message || null;
@@ -1333,9 +1333,7 @@
         scrollConversation();
     }
 
-    function hideDoctorPromptSuggestions() {
-        if (!doctorPromptSuggestions) return;
-        doctorPromptSuggestions.hidden = true;
+    function collapseDoctorPromptSuggestions() {
         setDoctorPromptSuggestionsExpanded(false);
     }
 
@@ -2446,10 +2444,7 @@
                 if (message !== thinking && message !== doctorPromptSuggestions) message.remove();
             });
         }
-        if (doctorPromptSuggestions) {
-            doctorPromptSuggestions.hidden = false;
-            setDoctorPromptSuggestionsExpanded(false);
-        }
+        setDoctorPromptSuggestionsExpanded(false);
         hideThinking();
 
         currentAssistantMessage = null;
@@ -2590,20 +2585,8 @@
 
         const examples = [
             {
-                label: "Tests: diarrhea + HbA1c >7",
-                question: "For clinician decision support, what factors and tests may be considered for a patient with diarrhea and HbA1c above 7%? Include relevant red flags.",
-            },
-            {
-                label: "Fever medicine options",
-                question: "What general medicine options are commonly considered for fever, and what patient factors, contraindications, and red flags should a clinician check?",
-            },
-            {
                 label: "Generic equivalent",
                 question: "What generic equivalents may match [medicine] by active ingredient, strength, dosage form, route, and release characteristics?",
-            },
-            {
-                label: "Products by company",
-                question: "Which verified products from [company] contain [medicine/active ingredient] in [country]?",
             },
             {
                 label: "Lower-cost equivalent",
@@ -2684,7 +2667,11 @@
             setDoctorPromptSuggestionsExpanded(toggle.getAttribute("aria-expanded") !== "true");
         });
         suggestions.appendChild(promptList);
-        conversation.insertBefore(suggestions, conversation.firstChild);
+        const conversationSection = conversation.parentElement;
+        if (!conversationSection) {
+            throw new Error("The doctor assistant conversation section is unavailable.");
+        }
+        conversationSection.insertBefore(suggestions, conversation);
     }
 
     function initializeWidget() {

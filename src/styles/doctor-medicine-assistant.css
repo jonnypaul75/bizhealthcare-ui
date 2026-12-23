@@ -516,6 +516,8 @@
 
 #bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions {
   display: block;
+  flex: 0 0 auto;
+  margin-bottom: 6px;
   padding: 4px 0;
 }
 
