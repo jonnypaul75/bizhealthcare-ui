@@ -161,6 +161,8 @@
     let currentUserMessage = null;
     let currentUserContent = null;
     let doctorPromptSuggestions = null;
+    let doctorPromptSuggestionsList = null;
+    let doctorPromptSuggestionsToggle = null;
 
     let responseHasStarted = false;
     let isClearingConversation = false;
@@ -1332,7 +1334,16 @@
     }
 
     function hideDoctorPromptSuggestions() {
-        if (doctorPromptSuggestions) doctorPromptSuggestions.hidden = true;
+        if (!doctorPromptSuggestions) return;
+        doctorPromptSuggestions.hidden = true;
+        setDoctorPromptSuggestionsExpanded(false);
+    }
+
+    function setDoctorPromptSuggestionsExpanded(expanded) {
+        if (!doctorPromptSuggestionsList || !doctorPromptSuggestionsToggle) return;
+        doctorPromptSuggestionsList.hidden = !expanded;
+        doctorPromptSuggestionsToggle.setAttribute("aria-expanded", String(expanded));
+        doctorPromptSuggestionsToggle.querySelector(".doctor-medicine-assistant-prompt-suggestions-chevron").textContent = expanded ? "⌃" : "⌄";
     }
 
     /* =====================================================
@@ -2435,7 +2446,10 @@
                 if (message !== thinking && message !== doctorPromptSuggestions) message.remove();
             });
         }
-        if (doctorPromptSuggestions) doctorPromptSuggestions.hidden = false;
+        if (doctorPromptSuggestions) {
+            doctorPromptSuggestions.hidden = false;
+            setDoctorPromptSuggestionsExpanded(false);
+        }
         hideThinking();
 
         currentAssistantMessage = null;
@@ -2603,12 +2617,47 @@
 
         const suggestions = document.createElement("div");
         suggestions.className = "doctor-medicine-assistant-prompt-suggestions";
-        suggestions.setAttribute("aria-label", "Example clinical questions");
+
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "doctor-medicine-assistant-prompt-suggestions-toggle";
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-controls", "doctor-assistant-example-prompts");
+
+        const icon = document.createElement("span");
+        icon.className = "doctor-medicine-assistant-prompt-suggestions-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "✦";
+        toggle.appendChild(icon);
 
         const label = document.createElement("span");
         label.className = "doctor-medicine-assistant-prompt-suggestions-label";
         label.textContent = "Try asking";
-        suggestions.appendChild(label);
+        toggle.appendChild(label);
+
+        const count = document.createElement("span");
+        count.className = "doctor-medicine-assistant-prompt-suggestions-count";
+        count.textContent = `${examples.length} examples`;
+        toggle.appendChild(count);
+
+        const chevron = document.createElement("span");
+        chevron.className = "doctor-medicine-assistant-prompt-suggestions-chevron";
+        chevron.setAttribute("aria-hidden", "true");
+        chevron.textContent = "⌄";
+        toggle.appendChild(chevron);
+        suggestions.appendChild(toggle);
+
+        const promptList = document.createElement("div");
+        promptList.id = "doctor-assistant-example-prompts";
+        promptList.className = "doctor-medicine-assistant-prompt-suggestions-list";
+        promptList.setAttribute("role", "group");
+        promptList.setAttribute("aria-label", "Example clinical questions");
+        promptList.hidden = true;
+
+        const promptHelp = document.createElement("span");
+        promptHelp.className = "doctor-medicine-assistant-prompt-suggestions-help";
+        promptHelp.textContent = "Choose an example to fill your message.";
+        promptList.appendChild(promptHelp);
 
         const input = $("textInput");
         if (!input) {
@@ -2623,11 +2672,18 @@
             button.addEventListener("click", () => {
                 input.value = example.question;
                 input.focus();
+                setDoctorPromptSuggestionsExpanded(false);
             });
-            suggestions.appendChild(button);
+            promptList.appendChild(button);
         });
 
         doctorPromptSuggestions = suggestions;
+        doctorPromptSuggestionsList = promptList;
+        doctorPromptSuggestionsToggle = toggle;
+        toggle.addEventListener("click", () => {
+            setDoctorPromptSuggestionsExpanded(toggle.getAttribute("aria-expanded") !== "true");
+        });
+        suggestions.appendChild(promptList);
         conversation.insertBefore(suggestions, conversation.firstChild);
     }
 

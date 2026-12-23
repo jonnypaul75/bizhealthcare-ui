@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { JsonRecord, createRecord, deleteRecord, getAppointmentPrescription, getDoctorScheduleAvailability, getNextAppointmentNumber, getRecordById, getTenantFeatureAccess, listRecords, saveAppointmentPrescription, updateRecord, type AppointmentPrescriptionData, type DoctorScheduleAvailability, type SaveAppointmentPrescriptionRequest, type TenantFeatureAccess } from '../../api'
+import { JsonRecord, createRecord, deleteRecord, getAppointmentPrescription, getDoctorScheduleAvailability, getRecordById, getTenantFeatureAccess, listRecords, saveAppointmentPrescription, updateRecord, type AppointmentPrescriptionData, type DoctorScheduleAvailability, type SaveAppointmentPrescriptionRequest, type TenantFeatureAccess } from '../../api'
 import { ActionIcon } from '../../components/ActionIcon'
 import { Combobox } from '../../components/Combobox'
 import { LoadingIndicator } from '../../components/LoadingIndicator'
@@ -721,18 +721,26 @@ export function AppointmentsScreen() {
     setEditing(null)
     const defaultBranch = branches.find((branch) => branch.isActive !== false && branch.isMainBranch === true)
       ?? branches.find((branch) => branch.isActive !== false)
-    setDraft({ ...emptyDraft(), branchId: defaultBranch ? text(defaultBranch.branchId, '') : '' })
-    void generateAppointmentNumber()
+    const nextDraft = { ...emptyDraft(), branchId: defaultBranch ? text(defaultBranch.branchId, '') : '' }
+    setDraft(nextDraft)
+    void generateAppointmentNumber(nextDraft.appointmentDate)
   }
 
-  async function generateAppointmentNumber() {
+  async function generateAppointmentNumber(appointmentDate: string) {
+    if (!appointmentDate) return
     const requestId = ++numberRequestId.current
     setGeneratingNumber(true)
     setError('')
     try {
-      const { appointmentNumber } = await getNextAppointmentNumber()
+      const appointments = await listRecords('/api/Appointments')
+      const count = appointments.filter((row) =>
+        row.isDeleted !== true && dayKey(localInput(row.startAt)) === appointmentDate,
+      ).length
+      const appointmentNumber = `${appointmentDate.replace(/-/g, '/')}/${count + 1}`
       if (requestId === numberRequestId.current)
-        setDraft((current) => current ? { ...current, appointmentNumber } : current)
+        setDraft((current) => current && current.appointmentDate === appointmentDate
+          ? { ...current, appointmentNumber }
+          : current)
     } catch (numberError) {
       if (requestId === numberRequestId.current) setError(errorMessage(numberError))
     } finally {
@@ -742,10 +750,20 @@ export function AppointmentsScreen() {
 
   function handleAppointmentDateChange(appointmentDate: string) {
     setScheduleSelectionTouched(true)
-    setField('appointmentDate', appointmentDate)
-    setField('startAt', '')
-    setField('endAt', '')
+    setDraft((current) => current ? {
+      ...current,
+      appointmentDate,
+      appointmentNumber: editing ? current.appointmentNumber : '',
+      startAt: '',
+      endAt: '',
+    } : current)
     setError('')
+    if (!appointmentDate) {
+      numberRequestId.current += 1
+      setGeneratingNumber(false)
+    } else if (!editing) {
+      void generateAppointmentNumber(appointmentDate)
+    }
   }
 
   function handleDoctorChange(doctorId: string) {
@@ -1068,8 +1086,8 @@ export function AppointmentsScreen() {
               {error && <div className="alert error" role="alert">{error}</div>}
               {needsPatient && <div className="alert error" role="alert">Add a patient before saving this appointment.</div>}
               {needsBranch && <div className="alert error" role="alert">Set up an active clinic location before saving an appointment.</div>}
-              {!editing && !draft.appointmentNumber && !generatingNumber && (
-                <button type="button" className="secondary-button" onClick={() => void generateAppointmentNumber()}>Retry number</button>
+              {!editing && draft.appointmentDate && !draft.appointmentNumber && !generatingNumber && (
+                <button type="button" className="secondary-button" onClick={() => void generateAppointmentNumber(draft.appointmentDate)}>Retry number</button>
               )}
               <div className="form-grid two-col">
                 <label><span>Appointment number<span className="required-mark"> *</span></span><input value={draft.appointmentNumber} maxLength={50} placeholder={generatingNumber ? 'Generating…' : 'Assigned automatically'} required readOnly aria-readonly="true" /></label>

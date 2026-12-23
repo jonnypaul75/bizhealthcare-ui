@@ -515,24 +515,77 @@
 }
 
 #bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 2px 8px;
+  display: block;
+  padding: 4px 0;
 }
 
 #bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions[hidden] {
   display: none;
 }
 
-#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-label {
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-toggle {
+  display: flex;
   width: 100%;
-  color: var(--vc-muted);
-  font-size: 11px;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--vc-text);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
 }
 
-#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions button {
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-toggle:hover,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-toggle:focus-visible,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-toggle[aria-expanded="true"] {
+  border-color: var(--vc-border);
+  background: var(--vc-surface);
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-icon {
+  color: var(--voice-chat-accent, #991b1b);
+  font-size: 13px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-label {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-count {
+  margin-left: auto;
+  color: var(--vc-muted);
+  font-size: 9px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-chevron {
+  color: var(--vc-muted);
+  font-size: 12px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 2px 4px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-list[hidden] {
+  display: none;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-help {
+  width: 100%;
+  color: var(--vc-muted);
+  font-size: 10px;
+}
+
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-list button {
   padding: 5px 8px;
   border: 1px solid var(--vc-border);
   border-radius: 999px;
@@ -543,8 +596,8 @@
   cursor: pointer;
 }
 
-#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions button:hover,
-#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions button:focus-visible {
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-list button:hover,
+#bizsuite-voice-chat.doctor-medicine-assistant .doctor-medicine-assistant-prompt-suggestions-list button:focus-visible {
   border-color: var(--voice-chat-accent, #991b1b);
 }
 
