@@ -199,7 +199,7 @@ const emptyDraft = (): Draft => ({
   doctorId: '',
   appointmentType: numericLookupDefault('appointment.type'),
   status: numericLookupDefault('appointment.status'),
-  appointmentDate: '',
+  appointmentDate: dayKey(new Date()),
   startAt: '',
   endAt: '',
   source: numericLookupDefault('appointment.source'),
@@ -571,6 +571,14 @@ export function AppointmentsScreen() {
       setError('An active clinic location is required before this appointment can be saved.')
       return
     }
+    if (!draft.appointmentDate) {
+      setError('Select an appointment date.')
+      return
+    }
+    if (draft.doctorId && !draft.startAt) {
+      setError('Select an available appointment time.')
+      return
+    }
     if (Number.isNaN(startAt.getTime())) {
       setError('Enter a valid appointment start date and time.')
       return
@@ -745,9 +753,8 @@ export function AppointmentsScreen() {
     setScheduleError('')
   }
 
-  function handleScheduleSlotChange(startTime: string) {
-    const slot = availableSlots.find((item) => item.startAt === startTime)
-    if (!slot || !draft) return
+  function handleScheduleSlotChange(slot: AvailableAppointmentSlot) {
+    if (!draft) return
     setDraft((current) => current
       ? {
         ...current,
@@ -764,19 +771,10 @@ export function AppointmentsScreen() {
   const needsPatient = Boolean(draft) && patients.length === 0
   const needsBranch = Boolean(draft) && !draft?.branchId
   const currentScheduleTime = draft?.startAt.slice(11, 16) ?? ''
-  const scheduleOptions = [
-    ...(editing && !scheduleSelectionTouched && currentScheduleTime
-      && !availableSlots.some((slot) => slot.startAt === currentScheduleTime)
-      ? [{ value: currentScheduleTime, label: `Current appointment · ${formatTimeRange(draft?.startAt, draft?.endAt)}` }]
-      : []),
-    ...availableSlots.map((slot) => ({
-      value: slot.startAt,
-      label: formatTimeRange(
-        `${draft?.appointmentDate}T${slot.startAt}`,
-        `${draft?.appointmentDate}T${slot.endAt}`,
-      ),
-    })),
-  ]
+  const currentAppointmentSlot = editing && !scheduleSelectionTouched && currentScheduleTime
+    && !availableSlots.some((slot) => slot.startAt === currentScheduleTime)
+    ? { startAt: currentScheduleTime, endAt: draft?.endAt.slice(11, 16) ?? '' }
+    : null
   const todayRows = rows.filter((row) => sameDay(row.startAt, new Date()))
   const filteredAppointmentRows = useMemo(() => {
     const today = dayKey(new Date())
@@ -1122,18 +1120,57 @@ export function AppointmentsScreen() {
                     </label>
                     {draft.doctorId ? (
                       <>
-                        <label className="span-2"><span>Available schedule<span className="required-mark"> *</span></span>
-                          <Combobox
-                            value={currentScheduleTime}
-                            required={!findingSlot}
-                            disabled={findingSlot}
-                            placeholder={findingSlot ? 'Loading available times…' : 'Select an available time'}
-                            options={scheduleOptions}
-                            loading={findingSlot}
-                            emptyMessage="No available times for this date."
-                            onChange={handleScheduleSlotChange}
-                          />
-                        </label>
+                        <section className="appointment-slot-picker span-2" aria-label="Available appointment times">
+                          <div className="appointment-slot-picker-head">
+                            <strong>Available schedule<span className="required-mark"> *</span></strong>
+                            <span>{findingSlot ? 'Loading…' : `${availableSlots.length} available`}</span>
+                          </div>
+                          {findingSlot ? (
+                            <p className="appointment-schedule-hint">Loading available times for this doctor and date…</p>
+                          ) : (
+                            <>
+                              {availableSlots.length === 0 && !currentAppointmentSlot && !scheduleError && (
+                                <p className="appointment-schedule-hint">No available times for this date.</p>
+                              )}
+                              <div className="appointment-slot-grid">
+                                {currentAppointmentSlot && (
+                                  <button
+                                    type="button"
+                                    className={`appointment-slot-card current${currentScheduleTime === currentAppointmentSlot.startAt ? ' selected' : ''}`}
+                                    aria-pressed={currentScheduleTime === currentAppointmentSlot.startAt}
+                                    onClick={() => handleScheduleSlotChange(currentAppointmentSlot)}
+                                  >
+                                    <strong>{formatTimeRange(
+                                      `${draft.appointmentDate}T${currentAppointmentSlot.startAt}`,
+                                      currentAppointmentSlot.endAt ? `${draft.appointmentDate}T${currentAppointmentSlot.endAt}` : '',
+                                    )}</strong>
+                                    <span>Current appointment</span>
+                                    <small>Keep this time</small>
+                                  </button>
+                                )}
+                                {availableSlots.map((slot) => {
+                                  const selected = currentScheduleTime === slot.startAt
+                                  return (
+                                    <button
+                                      type="button"
+                                      key={slot.startAt}
+                                      className={`appointment-slot-card${selected ? ' selected' : ''}`}
+                                      aria-pressed={selected}
+                                      onClick={() => handleScheduleSlotChange(slot)}
+                                    >
+                                      <strong>{formatTimeRange(
+                                        `${draft.appointmentDate}T${slot.startAt}`,
+                                        `${draft.appointmentDate}T${slot.endAt}`,
+                                      )}</strong>
+                                      <span>{selected ? 'Selected' : 'Available'}</span>
+                                      <small>{selected ? 'Appointment time selected' : 'Select this time'}</small>
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            </>
+                          )}
+                        </section>
                         {scheduleError && <p className="appointment-schedule-error span-2" role="alert">{scheduleError}</p>}
                       </>
                     ) : (
@@ -1162,7 +1199,7 @@ export function AppointmentsScreen() {
             </div>
             <div className="modal-actions">
               <button type="button" className="secondary-button" onClick={closeDraft} disabled={saving || generatingNumber}>Cancel</button>
-              <button className="primary-button" disabled={saving || findingSlot || generatingNumber || !draft.appointmentNumber || needsPatient || needsBranch}>{saving ? 'Saving…' : findingSlot ? 'Loading schedules…' : generatingNumber ? 'Generating number…' : 'Save'}</button>
+              <button className="primary-button" disabled={saving || findingSlot || generatingNumber || !draft.appointmentNumber || needsPatient || needsBranch || Boolean(draft.doctorId && !draft.startAt)}>{saving ? 'Saving…' : findingSlot ? 'Loading schedules…' : generatingNumber ? 'Generating number…' : 'Save'}</button>
             </div>
           </form>
         </div>,
