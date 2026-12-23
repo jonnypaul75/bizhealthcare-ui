@@ -124,8 +124,15 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
     const clinicalSections = [
       { key: 'chiefComplaint', label: labels.chiefComplaint, value: data.chiefComplaint },
       { key: 'diagnosis', label: labels.diagnosis, value: data.diagnosis },
-      { key: 'notes', label: labels.notes, value: data.prescriptionNotes },
     ].filter((section) => Boolean(section.value?.trim()))
+    const adviceParagraphs = [
+      ...prescriptionTextParagraphs(data.prescriptionNotes ?? ''),
+      ...prescriptionTextParagraphs(data.advice ?? ''),
+    ]
+    const followUpParagraphs = [
+      ...(data.followUpDate ? [data.followUpDate] : []),
+      ...prescriptionTextParagraphs(data.followUpNotes ?? ''),
+    ]
 
     return (
       <article className={`doctor-rx-document${data.template === 'handwritten' ? ' doctor-rx-document--handwritten' : ''}`} style={/^#[0-9a-f]{6}$/i.test(data.accentColor ?? '') ? { ['--rx-accent' as string]: data.accentColor } : undefined} lang={data.language ?? 'en'} ref={ref}>
@@ -226,20 +233,25 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
               ))}
             </div>
           )}
-          {data.advice?.trim() && (
+          {adviceParagraphs.length > 0 && (
             <section className="doctor-rx-document-advice">
               <strong>{labels.advice}:</strong>
               <div className="doctor-rx-document-clinical-copy">
-                {prescriptionTextParagraphs(data.advice).map((paragraph, index) => (
+                {adviceParagraphs.map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}
               </div>
             </section>
           )}
-          {(data.followUpDate || data.followUpNotes) && (
-            <p className="doctor-rx-document-follow-up">
-              <strong>{labels.followUp}:</strong> {[data.followUpDate, data.followUpNotes].filter(Boolean).join(' · ')}
-            </p>
+          {followUpParagraphs.length > 0 && (
+            <section className="doctor-rx-document-follow-up">
+              <strong>{labels.followUp}:</strong>
+              <div className="doctor-rx-document-clinical-copy">
+                {followUpParagraphs.map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
+              </div>
+            </section>
           )}
         </div>
         <footer className="doctor-rx-document-signature">

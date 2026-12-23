@@ -224,7 +224,7 @@ export function DoctorPrescriptionVoiceScreen({
 }) {
   const { navigate } = useRoute()
   const source = new URLSearchParams(window.location.search).get('from')
-  const backPath = source === 'prescriptions'
+  const backPath = source === 'prescription' || source === 'prescriptions'
     ? '/doctor/rx'
     : source === 'appointments' || source === 'my-appointments'
       ? '/doctor/appointments'

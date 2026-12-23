@@ -174,9 +174,11 @@
 }
 
 .doctor-rx-document-clinical-section > strong,
-.doctor-rx-document-advice > strong {
+.doctor-rx-document-advice > strong,
+.doctor-rx-document-follow-up > strong {
   color: #344054;
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .doctor-rx-document-clinical-copy {
@@ -301,6 +303,8 @@
 
 .doctor-rx-document-advice,
 .doctor-rx-document-follow-up {
+  display: grid;
+  gap: 4px;
   margin-top: 12px;
   font-size: 12px;
   line-height: 1.5;

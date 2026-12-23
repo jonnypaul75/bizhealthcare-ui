@@ -221,7 +221,7 @@ export function DoctorPrescriptionsScreen() {
               type="button"
               title="Open prescription"
               aria-label="Open prescription"
-              onClick={() => navigate(`/doctor/rx/${row.appointmentId}?from=prescriptions`)}
+              onClick={() => navigate(`/doctor/rx/${row.appointmentId}/prescription-voice?from=prescription`)}
             >
               <ActionIcon name="prescription" />
             </button>
