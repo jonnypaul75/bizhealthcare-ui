@@ -10,7 +10,7 @@ import { PaymentLockInfo } from '../../components/PaymentLockInfo'
 import { Toast, type ToastTone } from '../../components/Toast'
 import { VisitStatIcon as StatIcon, visitStatIcons as statIcons } from '../../components/VisitStatIcon'
 import { VoiceDictationVitals, type VitalsValues } from '../../components/VoiceDictationVitals'
-import { errorMessage, formatTimeRange, formatWhenRange, idOrNull, nowInput, stamp, text } from '../../format'
+import { errorMessage, formatTimeRange, formatWhenRange, idOrNull, stamp, text } from '../../format'
 import { lookupChoices, lookupKind, lookupLabel, lookupRows, lookupStatusClass, lookupText, lookupValues } from '../../lookups'
 import { generateAppointmentSlots } from '../../schedule'
 import { useRoute } from '../../routing'
@@ -22,6 +22,7 @@ type Draft = {
   doctorId: string
   appointmentType: string
   status: string
+  appointmentDate: string
   startAt: string
   endAt: string
   source: string
@@ -138,66 +139,57 @@ function asAppointmentRange(code: unknown): AppointmentRange | null {
     : null
 }
 
-function findNextAvailableSlot(
+type AvailableAppointmentSlot = { startAt: string; endAt: string }
+
+function findAvailableSlotsForDate(
   availability: DoctorScheduleAvailability,
-  from: Date,
-  through: Date,
+  selectedDate: string,
   excludeAppointmentId?: number,
 ) {
-  const fromKey = dayKey(from)
-  const throughKey = dayKey(through)
-  const firstKey = availability.effectiveFrom > fromKey ? availability.effectiveFrom : fromKey
-  const lastKey = availability.effectiveThrough && availability.effectiveThrough < throughKey
-    ? availability.effectiveThrough
-    : throughKey
-  if (firstKey > lastKey) return null
+  const date = dayKey(selectedDate)
+  if (!date) return []
+  const day = dateFromKey(date)
+  const effectiveFrom = dayKey(availability.effectiveFrom)
+  const effectiveThrough = dayKey(availability.effectiveThrough)
+  if (date < effectiveFrom || effectiveThrough && date > effectiveThrough) return []
 
-  const blockedDates = new Set(availability.blockedDates.map((item) => item.date.slice(0, 10)))
-  const dateBlockedSlots = new Set(availability.dateBlockedSlots.map((item) => `${item.date.slice(0, 10)}|${item.startAt.slice(0, 5)}`))
-  const weeklyUnavailable = new Set(availability.unavailableSlots.map((item) => `${item.dayOfWeek}|${item.startAt.slice(0, 5)}`))
-  const busyByDate = new Map<string, DoctorScheduleAvailability['busyAppointments']>()
-  availability.busyAppointments.forEach((busy) => {
-    if (busy.appointmentId === excludeAppointmentId) return
-    const date = dayKey(new Date(busy.startAt))
-    busyByDate.set(date, [...(busyByDate.get(date) ?? []), busy])
-  })
-  const now = from.getTime()
-  const day = dateFromKey(firstKey)
-  const lastDay = dateFromKey(lastKey)
+  const dayOfWeek = day.getDay()
+  if (availability.blockedDates.some((item) => dayKey(item.date) === date)) return []
+  const blockedTimes = new Set(availability.dateBlockedSlots
+    .filter((item) => dayKey(item.date) === date)
+    .map((item) => item.startAt.slice(0, 5)))
+  const unavailableTimes = new Set(availability.unavailableSlots
+    .filter((item) => item.dayOfWeek === dayOfWeek)
+    .map((item) => item.startAt.slice(0, 5)))
+  const busyAppointments = availability.busyAppointments.filter((busy) =>
+    busy.appointmentId !== excludeAppointmentId && dayKey(new Date(busy.startAt)) === date,
+  )
+  const now = new Date()
+  const slots = new Map<string, AvailableAppointmentSlot>()
 
-  while (day <= lastDay) {
-    const date = dayKey(day)
-    if (!blockedDates.has(date)) {
-      const daySlots = availability.weekly
-        .filter((slot) => slot.isAvailable && slot.dayOfWeek === day.getDay())
-        .sort((left, right) => (left.startAt ?? '').localeCompare(right.startAt ?? ''))
+  availability.weekly
+    .filter((slot) => slot.isAvailable && slot.dayOfWeek === dayOfWeek)
+    .sort((left, right) => (left.startAt ?? '').localeCompare(right.startAt ?? ''))
+    .forEach((daySlot) => {
+      generateAppointmentSlots(daySlot).forEach((slot) => {
+        if (blockedTimes.has(slot.startAt) || unavailableTimes.has(slot.startAt)) return
+        const start = new Date(`${date}T${slot.startAt}:00`)
+        const end = new Date(`${date}T${slot.endAt}:00`)
+        if (start <= now) return
 
-      for (const daySlot of daySlots) {
-        const appointments = generateAppointmentSlots(daySlot)
-        for (const appointment of appointments) {
-          if (weeklyUnavailable.has(`${day.getDay()}|${appointment.startAt}`)
-            || dateBlockedSlots.has(`${date}|${appointment.startAt}`)) continue
+        const occupied = busyAppointments.filter((busy) => {
+          const busyStart = new Date(busy.startAt)
+          const busyEnd = busy.endAt
+            ? new Date(busy.endAt)
+            : new Date(busyStart.getTime() + daySlot.slotMinutes * 60_000)
+          return busyStart < end && busyEnd > start
+        }).length
+        if (occupied < daySlot.maxPatientsPerSlot)
+          slots.set(slot.startAt, slot)
+      })
+    })
 
-          const start = new Date(`${date}T${appointment.startAt}:00`)
-          const end = new Date(`${date}T${appointment.endAt}:00`)
-          if (start.getTime() <= now) continue
-
-          const occupied = (busyByDate.get(date) ?? []).filter((busy) => {
-            const busyStart = new Date(busy.startAt)
-            const busyEnd = busy.endAt
-              ? new Date(busy.endAt)
-              : new Date(busyStart.getTime() + daySlot.slotMinutes * 60_000)
-            return busyStart < end && busyEnd > start
-          }).length
-
-          if (occupied < daySlot.maxPatientsPerSlot) return { startAt: `${date}T${appointment.startAt}`, endAt: `${date}T${appointment.endAt}` }
-        }
-      }
-    }
-
-    day.setDate(day.getDate() + 1)
-  }
-  return null
+  return [...slots.values()].sort((left, right) => left.startAt.localeCompare(right.startAt))
 }
 
 const emptyDraft = (): Draft => ({
@@ -207,7 +199,8 @@ const emptyDraft = (): Draft => ({
   doctorId: '',
   appointmentType: numericLookupDefault('appointment.type'),
   status: numericLookupDefault('appointment.status'),
-  startAt: nowInput(),
+  appointmentDate: '',
+  startAt: '',
   endAt: '',
   source: numericLookupDefault('appointment.source'),
   notes: '',
@@ -241,6 +234,9 @@ export function AppointmentsScreen() {
   const [featureAccess, setFeatureAccess] = useState<TenantFeatureAccess | null>(null)
   const [featureAccessError, setFeatureAccessError] = useState('')
   const [findingSlot, setFindingSlot] = useState(false)
+  const [availableSlots, setAvailableSlots] = useState<AvailableAppointmentSlot[]>([])
+  const [scheduleError, setScheduleError] = useState('')
+  const [scheduleSelectionTouched, setScheduleSelectionTouched] = useState(false)
   const slotRequestId = useRef(0)
   const [generatingNumber, setGeneratingNumber] = useState(false)
   const numberRequestId = useRef(0)
@@ -302,6 +298,61 @@ export function AppointmentsScreen() {
   }
 
   useEffect(() => { void load() }, [])
+
+  useEffect(() => {
+    const appointmentDate = draft?.appointmentDate
+    const doctorId = draft?.doctorId
+    if (!appointmentDate || !doctorId) {
+      slotRequestId.current += 1
+      setFindingSlot(false)
+      setAvailableSlots([])
+      setScheduleError('')
+      return
+    }
+
+    const requestId = ++slotRequestId.current
+    setFindingSlot(true)
+    setAvailableSlots([])
+    setScheduleError('')
+    void getDoctorScheduleAvailability(doctorId, appointmentDate, appointmentDate)
+      .then((availability) => {
+        if (requestId !== slotRequestId.current) return
+        const slots = findAvailableSlotsForDate(
+          availability,
+          appointmentDate,
+          editing ? Number(editing.appointmentId) : undefined,
+        )
+        setAvailableSlots(slots)
+        setDraft((current) => {
+          if (!current || current.appointmentDate !== appointmentDate || current.doctorId !== doctorId)
+            return current
+          const currentTime = current.startAt.slice(11, 16)
+          const currentSlot = slots.find((slot) => slot.startAt === currentTime)
+          if (!scheduleSelectionTouched && (currentSlot || editing)) return current
+          const firstSlot = slots[0]
+          return firstSlot
+            ? {
+              ...current,
+              startAt: `${appointmentDate}T${firstSlot.startAt}`,
+              endAt: `${appointmentDate}T${firstSlot.endAt}`,
+            }
+            : { ...current, startAt: '', endAt: '' }
+        })
+        if (slots.length === 0 && (!editing || scheduleSelectionTouched))
+          setScheduleError('No available schedules for this doctor on the selected date.')
+      })
+      .catch((cause: unknown) => {
+        if (requestId === slotRequestId.current)
+          setScheduleError(`Available schedules could not be loaded: ${errorMessage(cause)}`)
+      })
+      .finally(() => {
+        if (requestId === slotRequestId.current) setFindingSlot(false)
+      })
+
+    return () => {
+      if (requestId === slotRequestId.current) slotRequestId.current += 1
+    }
+  }, [draft?.appointmentDate, draft?.doctorId, editing, scheduleSelectionTouched])
 
   useEffect(() => {
     if (!draft && !pending && !vitalsAppointment) return
@@ -461,6 +512,9 @@ export function AppointmentsScreen() {
     slotRequestId.current += 1
     numberRequestId.current += 1
     setFindingSlot(false)
+    setAvailableSlots([])
+    setScheduleError('')
+    setScheduleSelectionTouched(false)
     setGeneratingNumber(false)
     setDraft(null)
     setEditing(null)
@@ -484,6 +538,8 @@ export function AppointmentsScreen() {
     setError('')
     void refreshDoctorOptions()
     setEditing(row)
+    setScheduleSelectionTouched(false)
+    const startAt = localInput(row.startAt)
     setDraft({
       appointmentNumber: text(row.appointmentNumber, ''),
       patientId: text(row.patientId, ''),
@@ -491,7 +547,8 @@ export function AppointmentsScreen() {
       doctorId: text(row.doctorId, ''),
       appointmentType: text(row.appointmentType, '') || numericLookupDefault('appointment.type'),
       status: text(row.status, '') || numericLookupDefault('appointment.status'),
-      startAt: localInput(row.startAt),
+      appointmentDate: dayKey(startAt),
+      startAt,
       endAt: localInput(row.endAt),
       source: text(row.source, '') || numericLookupDefault('appointment.source'),
       notes: text(row.notes, ''),
@@ -643,6 +700,9 @@ export function AppointmentsScreen() {
   function openDraft() {
     slotRequestId.current += 1
     setFindingSlot(false)
+    setAvailableSlots([])
+    setScheduleError('')
+    setScheduleSelectionTouched(false)
     setToast(null)
     setError('')
     void refreshDoctorOptions()
@@ -668,46 +728,55 @@ export function AppointmentsScreen() {
     }
   }
 
-  function handleDoctorChange(doctorId: string) {
-    const requestId = ++slotRequestId.current
-    setField('doctorId', doctorId)
+  function handleAppointmentDateChange(appointmentDate: string) {
+    setScheduleSelectionTouched(true)
+    setField('appointmentDate', appointmentDate)
+    setField('startAt', '')
+    setField('endAt', '')
     setError('')
-    if (!doctorId) {
-      setFindingSlot(false)
-      return
-    }
+  }
 
-    const from = new Date()
-    const through = new Date(from)
-    through.setDate(through.getDate() + 365)
-    setFindingSlot(true)
-    void getDoctorScheduleAvailability(doctorId, dayKey(from), dayKey(through))
-      .then((availability) => {
-        if (requestId !== slotRequestId.current) return
-        const slot = findNextAvailableSlot(
-          availability,
-          from,
-          through,
-          editing ? Number(editing.appointmentId) : undefined,
-        )
-        if (!slot) {
-          setError('No available appointment slots were found for this doctor in the next 12 months. Choose a time manually or update the doctor’s schedule.')
-          return
-        }
-        setDraft((current) => current && current.doctorId === doctorId
-          ? { ...current, startAt: slot.startAt, endAt: slot.endAt }
-          : current)
-      })
-      .catch((availabilityError: unknown) => {
-        if (requestId === slotRequestId.current) setError(errorMessage(availabilityError))
-      })
-      .finally(() => {
-        if (requestId === slotRequestId.current) setFindingSlot(false)
-      })
+  function handleDoctorChange(doctorId: string) {
+    setScheduleSelectionTouched(true)
+    setField('doctorId', doctorId)
+    setField('startAt', '')
+    setField('endAt', '')
+    setError('')
+    setScheduleError('')
+  }
+
+  function handleScheduleSlotChange(startTime: string) {
+    const slot = availableSlots.find((item) => item.startAt === startTime)
+    if (!slot || !draft) return
+    setDraft((current) => current
+      ? {
+        ...current,
+        startAt: `${current.appointmentDate}T${slot.startAt}`,
+        endAt: `${current.appointmentDate}T${slot.endAt}`,
+      }
+      : current)
+  }
+
+  function handleManualTimeChange(field: 'startAt' | 'endAt', time: string) {
+    setField(field, draft?.appointmentDate && time ? `${draft.appointmentDate}T${time}` : '')
   }
 
   const needsPatient = Boolean(draft) && patients.length === 0
   const needsBranch = Boolean(draft) && !draft?.branchId
+  const currentScheduleTime = draft?.startAt.slice(11, 16) ?? ''
+  const scheduleOptions = [
+    ...(editing && !scheduleSelectionTouched && currentScheduleTime
+      && !availableSlots.some((slot) => slot.startAt === currentScheduleTime)
+      ? [{ value: currentScheduleTime, label: `Current appointment · ${formatTimeRange(draft?.startAt, draft?.endAt)}` }]
+      : []),
+    ...availableSlots.map((slot) => ({
+      value: slot.startAt,
+      label: formatTimeRange(
+        `${draft?.appointmentDate}T${slot.startAt}`,
+        `${draft?.appointmentDate}T${slot.endAt}`,
+      ),
+    })),
+  ]
   const todayRows = rows.filter((row) => sameDay(row.startAt, new Date()))
   const filteredAppointmentRows = useMemo(() => {
     const today = dayKey(new Date())
@@ -804,14 +873,6 @@ export function AppointmentsScreen() {
               </article>
             ))}
           </div>
-          <button className="book-banner" type="button" onClick={openDraft} disabled={loading}>
-            <span className="book-mark" aria-hidden="true">+</span>
-            <span>
-              <strong>Book new appointment</strong>
-              <small>Opens the form to schedule a visit.</small>
-            </span>
-            <span className="book-chev" aria-hidden="true">›</span>
-          </button>
         </section>
       ) : (
         <section className="visit-board" aria-label="Follow-up summary">
@@ -1002,14 +1063,19 @@ export function AppointmentsScreen() {
               <button type="button" className="close-button" onClick={closeDraft} aria-label="Close" disabled={saving}>×</button>
             </div>
             <div className="modal-body">
-              <p className="form-note">{findingSlot ? 'Finding the selected doctor’s next available slot…' : generatingNumber ? 'Generating appointment number…' : needsPatient ? 'Add a patient before saving this.' : needsBranch ? 'Set up an active clinic location before saving an appointment.' : 'Appointment number is assigned automatically. Fields marked with a star are required.'}</p>
+              <p className="form-note appointment-form-note">
+                <span>Appointment number auto-assigned</span>
+                <span><span className="required-mark">*</span> Required fields</span>
+              </p>
               {error && <div className="alert error" role="alert">{error}</div>}
+              {needsPatient && <div className="alert error" role="alert">Add a patient before saving this appointment.</div>}
+              {needsBranch && <div className="alert error" role="alert">Set up an active clinic location before saving an appointment.</div>}
               {!editing && !draft.appointmentNumber && !generatingNumber && (
                 <button type="button" className="secondary-button" onClick={() => void generateAppointmentNumber()}>Retry number</button>
               )}
               <div className="form-grid two-col">
                 <label><span>Appointment number<span className="required-mark"> *</span></span><input value={draft.appointmentNumber} maxLength={50} placeholder={generatingNumber ? 'Generating…' : 'Assigned automatically'} required readOnly aria-readonly="true" /></label>
-                <label className="span-2"><span>Patient<span className="required-mark"> *</span></span>
+                <label><span>Patient<span className="required-mark"> *</span></span>
                   <Combobox
                     value={draft.patientId}
                     required
@@ -1025,31 +1091,78 @@ export function AppointmentsScreen() {
                 <label>Type
                   <Combobox value={draft.appointmentType} options={numericLookupChoices('appointment.type')} onChange={(next) => setField('appointmentType', next)} placeholder="Select type" />
                 </label>
-                        <label>Doctor (optional)
-                          <Combobox
-                            value={draft.doctorId}
-                            allowClear
-                            placeholder="No doctor assigned"
-                            options={doctorOptionsLoading ? [] : doctors.filter((doctor) => doctor.isActive !== false).map((doctor) => ({ value: text(doctor.doctorId), label: text(doctor.name, 'Doctor') }))}
-                            loading={doctorOptionsLoading}
-                            emptyMessage="No active doctors found."
-                            onChange={handleDoctorChange}
-                          />
-                        </label>
                 <label>Status
                   <Combobox value={draft.status} options={numericLookupChoices('appointment.status')} onChange={(next) => setField('status', next)} placeholder="Select status" />
                 </label>
-                <label><span>Starts<span className="required-mark"> *</span></span><input type="datetime-local" value={draft.startAt} required onChange={(event) => setField('startAt', event.target.value)} /></label>
-                <label>Ends<input type="datetime-local" value={draft.endAt} min={draft.startAt || undefined} onChange={(event) => setField('endAt', event.target.value)} /></label>
                 <label>Source
                   <Combobox value={draft.source} options={numericLookupChoices('appointment.source')} onChange={(next) => setField('source', next)} placeholder="Select source" />
                 </label>
+                <label><span>Date<span className="required-mark"> *</span></span>
+                  <input
+                    type="date"
+                    value={draft.appointmentDate}
+                    required
+                    onChange={(event) => handleAppointmentDateChange(event.target.value)}
+                  />
+                </label>
+                {!draft.appointmentDate ? (
+                  <p className="appointment-schedule-hint span-2">Choose a date to select a doctor and see available appointment times.</p>
+                ) : (
+                  <>
+                    <label>Doctor (optional)
+                      <Combobox
+                        value={draft.doctorId}
+                        allowClear
+                        placeholder="Select a doctor"
+                        options={doctorOptionsLoading ? [] : doctors.filter((doctor) => doctor.isActive !== false).map((doctor) => ({ value: text(doctor.doctorId), label: text(doctor.name, 'Doctor') }))}
+                        loading={doctorOptionsLoading}
+                        emptyMessage="No active doctors found."
+                        onChange={handleDoctorChange}
+                      />
+                    </label>
+                    {draft.doctorId ? (
+                      <>
+                        <label className="span-2"><span>Available schedule<span className="required-mark"> *</span></span>
+                          <Combobox
+                            value={currentScheduleTime}
+                            required={!findingSlot}
+                            disabled={findingSlot}
+                            placeholder={findingSlot ? 'Loading available times…' : 'Select an available time'}
+                            options={scheduleOptions}
+                            loading={findingSlot}
+                            emptyMessage="No available times for this date."
+                            onChange={handleScheduleSlotChange}
+                          />
+                        </label>
+                        {scheduleError && <p className="appointment-schedule-error span-2" role="alert">{scheduleError}</p>}
+                      </>
+                    ) : (
+                      <>
+                        <label><span>Start time<span className="required-mark"> *</span></span>
+                          <input
+                            type="time"
+                            value={currentScheduleTime}
+                            required
+                            onChange={(event) => handleManualTimeChange('startAt', event.target.value)}
+                          />
+                        </label>
+                        <label>End time
+                          <input
+                            type="time"
+                            value={draft.endAt.slice(11, 16)}
+                            onChange={(event) => handleManualTimeChange('endAt', event.target.value)}
+                          />
+                        </label>
+                      </>
+                    )}
+                  </>
+                )}
                 <label className="span-2">Notes<textarea value={draft.notes} maxLength={1000} onChange={(event) => setField('notes', event.target.value)} /></label>
               </div>
             </div>
             <div className="modal-actions">
               <button type="button" className="secondary-button" onClick={closeDraft} disabled={saving || generatingNumber}>Cancel</button>
-              <button className="primary-button" disabled={saving || findingSlot || generatingNumber || !draft.appointmentNumber || needsPatient || needsBranch}>{saving ? 'Saving…' : findingSlot ? 'Checking availability…' : generatingNumber ? 'Generating number…' : 'Save'}</button>
+              <button className="primary-button" disabled={saving || findingSlot || generatingNumber || !draft.appointmentNumber || needsPatient || needsBranch}>{saving ? 'Saving…' : findingSlot ? 'Loading schedules…' : generatingNumber ? 'Generating number…' : 'Save'}</button>
             </div>
           </form>
         </div>,

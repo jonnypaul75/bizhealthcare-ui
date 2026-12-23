@@ -1576,6 +1576,38 @@ html { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   color: var(--ink);
   font-weight: 650;
 }
+.appointment-form-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.appointment-form-note > span + span {
+  padding-left: 9px;
+  border-left: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+}
+.appointment-schedule-hint,
+.appointment-schedule-error {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.appointment-schedule-hint { color: var(--muted); }
+.appointment-schedule-error { color: var(--danger); }
+@media (max-width: 560px) {
+  .appointment-form-note { gap: 6px; padding: 7px 8px; font-size: 10px; }
+  .appointment-form-note > span + span { padding-left: 6px; }
+}
 .modal.appointment-vitals-modal {
   width: min(520px, 100%);
   max-height: min(560px, calc(100dvh - 40px));
