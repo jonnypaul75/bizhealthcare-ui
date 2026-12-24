@@ -569,6 +569,7 @@ export const screens: Screen[] = [
   }),
   screen('/medicine-master', 'Medicine Master', 'Maintain medicine names, stock levels, and unit prices.', {
     endpoint: '/api/InventoryItems', idKey: 'inventoryItemId', panelEyebrow: 'MEDICINE MASTER', panelTitle: 'Medicine Master', action: 'Add item',
+    toastFeedback: true,
     searchKeys: ['name', 'sku', 'category'], emptyTitle: 'No stock yet', emptyCopy: 'Add an item the clinic keeps on hand.',
     fields: [
       textField('name', 'Name', { required: true, full: true }),
