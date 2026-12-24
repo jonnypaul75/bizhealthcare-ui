@@ -260,10 +260,15 @@ function formatMedicineLine(item: PrescriptionMedicationData) {
     item.medication.trim(),
     item.dosage.trim(),
     frequency.trim(),
-    item.duration.trim(),
+    formatDuration(item.duration),
     route.trim(),
     item.instructions.trim(),
   ].filter(Boolean).join(' · ')
+}
+
+function formatDuration(value: string) {
+  const duration = value.trim()
+  return /^\d+$/.test(duration) ? `${duration} days` : duration
 }
 
 function medicationForSingleLinePreview(item: PrescriptionMedicationData) {
@@ -730,6 +735,13 @@ export function DoctorPrescriptionVoiceScreen({
       showToast('Select at least one medicine to add.', 'error')
       return
     }
+    if (selectedRows.some((row) => {
+      const duration = row.duration.trim()
+      return duration !== '' && (!/^\d+$/.test(duration) || Number(duration) < 1)
+    })) {
+      showToast('Duration must be a whole number of days.', 'error')
+      return
+    }
 
     const existingMedications = [
       ...(savedPrescription?.data?.medications ?? []),
@@ -741,7 +753,7 @@ export function DoctorPrescriptionVoiceScreen({
       medication: titleCase(row.medication.trim()),
       dosage: row.dosage.trim(),
       frequency: row.frequency,
-      duration: row.duration.trim(),
+      duration: formatDuration(row.duration),
       route: row.route,
       instructions: '',
     }))
@@ -1204,10 +1216,13 @@ export function DoctorPrescriptionVoiceScreen({
                       </select>
                     </label>
                     <label>
-                      <span>Duration</span>
+                      <span>Duration (in days)</span>
                       <input
+                        type="number"
+                        min="1"
+                        step="1"
                         value={row.duration}
-                        placeholder="e.g. 5 days"
+                        placeholder="e.g. 5"
                         onChange={(event) => updateMedicinePickerRow(row.id, 'duration', event.target.value)}
                       />
                     </label>

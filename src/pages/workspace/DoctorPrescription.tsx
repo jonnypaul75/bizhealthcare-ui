@@ -91,7 +91,7 @@ function MedicineAutocomplete({
 
   useEffect(() => {
     const term = query.trim()
-    if (term.length < 3) {
+    if (term.length < 2) {
       setOptions([])
       setLoading(false)
       setSearchError('')
@@ -130,10 +130,10 @@ function MedicineAutocomplete({
       onQueryChange={setQuery}
       allowCustomValue
       customValueLabel={(term) => `Add "${term}" as a custom medicine`}
-      minQueryLength={3}
+      minQueryLength={2}
       loading={loading}
       emptyMessage={searchError || 'No medicines found'}
-      placeholder="Type 3 characters to search"
+      placeholder="Type 2 characters to search"
       autoComplete="off"
     />
   )
