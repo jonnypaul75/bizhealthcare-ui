@@ -739,11 +739,15 @@ body, .panel, .metric, .topbar, input, select, textarea, .pill, .count-pill { tr
 .page-stage > *:nth-child(4) { animation-delay: .15s; }
 .sidebar { transition: transform .28s var(--ease), width .28s var(--ease); }
 .app-shell.sidebar-collapsed .sidebar { width: 76px; }
-.app-shell.sidebar-collapsed .sidebar-brand { justify-content: center; margin-left: 0; margin-right: 0; }
-.app-shell.sidebar-collapsed .sidebar-brand span,
+@media (min-width: 961px) {
+  .app-shell.sidebar-collapsed .sidebar { flex: 0 0 76px; padding-right: 8px; padding-left: 8px; }
+  .app-shell.sidebar-collapsed .sidebar-brand { justify-content: center; gap: 4px; margin-left: 0; margin-right: 0; }
+  .app-shell.sidebar-collapsed .sidebar-brand > span { display: none; }
+  .app-shell.sidebar-collapsed .sidebar-brand .brand-mark { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 8px; font-size: 13px; }
+  .app-shell.sidebar-collapsed .sidebar-collapse { width: 24px; height: 24px; flex: 0 0 24px; padding: 0; font-size: 14px; }
+}
 .app-shell.sidebar-collapsed .nav-section,
-.app-shell.sidebar-collapsed .nav-chevron,
-.app-shell.sidebar-collapsed .sidebar-collapse { margin: 0; }
+.app-shell.sidebar-collapsed .nav-chevron { margin: 0; }
 .app-shell.sidebar-collapsed .profile b,
 .app-shell.sidebar-collapsed .profile small,
 .app-shell.sidebar-collapsed .profile-arrow { display: none; }
