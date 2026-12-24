@@ -34,7 +34,7 @@ import { DoctorMedicineAssistantWidget } from '../../components/DoctorMedicineAs
 import { Toast, type ToastTone } from '../../components/Toast'
 import type { VitalsValues } from '../../components/VoiceDictationVitals'
 import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
-import { errorMessage, formatDay, formatTimeRange, text, titleCase } from '../../format'
+import { errorMessage, formatDay, formatTimeRange, formatWeekdayDate, text, titleCase } from '../../format'
 import { lookupChoices, lookupKind, lookupLabel, lookupStatusClass } from '../../lookups'
 import { useRoute } from '../../routing'
 import { GeminiSocketDictation } from '../../voice/GeminiSocketDictation'
@@ -981,7 +981,10 @@ export function DoctorPrescriptionVoiceScreen({
     patientName: patientName(patient, appointment?.patientId),
     patientAge,
     patientGender: sex || '—',
-    prescriptionDate: appointmentDate(appointment?.startAt),
+    patientPhone,
+    prescriptionDate: formatWeekdayDate(appointment?.startAt),
+    prescriptionDateValue: String(appointment?.startAt ?? ''),
+    prescriptionTime: formatTimeRange(appointment?.startAt, appointment?.endAt),
     vitals: {
       'Blood Pressure': text(vitals['Blood Pressure'], ''),
       Pulse: text(vitals.Pulse, ''),
@@ -1123,7 +1126,9 @@ export function DoctorPrescriptionVoiceScreen({
                             ...prescriptionDocumentData,
                             patientName: record.patientName || patientName(patient, record.patientId),
                             patientAge: patientAgeAtAppointment(patient, record.startAt),
-                            prescriptionDate: appointmentDate(record.startAt),
+                            prescriptionDate: formatWeekdayDate(record.startAt),
+                            prescriptionDateValue: String(record.startAt ?? ''),
+                            prescriptionTime: '',
                             vitals: {
                               'Blood Pressure': text(data?.vitals?.['Blood Pressure'], ''),
                               Pulse: text(data?.vitals?.Pulse, ''),
@@ -1325,12 +1330,12 @@ export function DoctorPrescriptionVoiceScreen({
               {patientNumber && <span>{patientNumber}</span>}
               {sex && <span>{sex}</span>}
               {patientAge !== '—' && <span>Age: {patientAge}</span>}
-              {patientPhone && <span>{patientPhone}</span>}
+              {patientPhone && <span>Phone: {patientPhone}</span>}
             </p>
           </div>
         </div>
         <div className="doctor-prescription-facts">
-          <div><span>Date</span><strong>{appointmentDate(appointment?.startAt)}</strong></div>
+          <div><span>Date</span><strong>{formatWeekdayDate(appointment?.startAt)}</strong></div>
           <div><span>Time</span><strong>{formatTimeRange(appointment?.startAt, appointment?.endAt)}</strong></div>
           <div><span>Type</span><strong>{appointmentType}</strong></div>
           <div><span>Doctor</span><strong>{doctorName}</strong></div>

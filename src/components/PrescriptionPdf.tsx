@@ -27,7 +27,9 @@ export type PrescriptionDocumentLabels = {
   patient: string
   age: string
   gender: string
+  phone: string
   date: string
+  time: string
   vitals: string
   bloodPressure: string
   pulse: string
@@ -60,7 +62,9 @@ export const DEFAULT_PRESCRIPTION_DOCUMENT_LABELS: PrescriptionDocumentLabels = 
   patient: 'Patient',
   age: 'Age',
   gender: 'Gender',
+  phone: 'Phone',
   date: 'Date',
+  time: 'Time',
   vitals: 'Vitals',
   bloodPressure: 'Blood pressure',
   pulse: 'Pulse',
@@ -109,7 +113,10 @@ export type PrescriptionDocumentData = {
   patientName: string
   patientAge: string
   patientGender: string
+  patientPhone?: string
   prescriptionDate: string
+  prescriptionDateValue?: string
+  prescriptionTime?: string
   vitals?: {
     'Blood Pressure'?: string
     Pulse?: string
@@ -183,7 +190,9 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
             <strong>{labels.patient}: {data.patientName || '—'}</strong>
             <span>{labels.age}: {data.patientAge || '—'}</span>
             <span>{labels.gender}: {data.patientGender || '—'}</span>
+            {data.patientPhone?.trim() && <span>{labels.phone}: {data.patientPhone}</span>}
             <span>{labels.date}: {data.prescriptionDate || '—'}</span>
+            {data.prescriptionTime?.trim() && <span>{labels.time}: {data.prescriptionTime}</span>}
           </div>
         </div>
         {populatedVitals.length > 0 && (

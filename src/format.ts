@@ -65,6 +65,13 @@ export function formatDay(value: unknown) {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+export function formatWeekdayDate(value: unknown) {
+  if (!value) return '—'
+  const date = new Date(String(value))
+  if (Number.isNaN(date.getTime())) return '—'
+  return `${date.toLocaleDateString(undefined, { weekday: 'long' })} ${date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}`
+}
+
 export function ageFromBirthDate(value: unknown) {
   const match = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null
   if (!match) return null

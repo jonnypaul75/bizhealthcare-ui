@@ -5,7 +5,7 @@ import type {
   JsonRecord,
   PrescriptionTemplate,
 } from '../api'
-import { text } from '../format'
+import { formatTimeRange, formatWeekdayDate, text } from '../format'
 import { lookupLabel } from '../lookups'
 import type { PrescriptionDocumentData } from './PrescriptionPdf'
 
@@ -104,7 +104,10 @@ export function buildAppointmentPrescriptionDocumentData({
     patientName: text(patient.displayName, [patient.firstName, patient.lastName].filter(Boolean).join(' ').trim() || `Patient #${text(patient.patientId)}`),
     patientAge: ageAtAppointment(patient, appointment.startAt),
     patientGender: gender,
-    prescriptionDate: formatDate(appointment.startAt),
+    patientPhone: text(patient.phone, ''),
+    prescriptionDate: formatWeekdayDate(appointment.startAt),
+    prescriptionDateValue: String(appointment.startAt ?? ''),
+    prescriptionTime: formatTimeRange(appointment.startAt, appointment.endAt),
     vitals: {
       'Blood Pressure': data?.vitals?.['Blood Pressure'],
       Pulse: data?.vitals?.Pulse,

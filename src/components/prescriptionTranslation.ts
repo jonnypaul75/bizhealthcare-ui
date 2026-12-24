@@ -60,7 +60,7 @@ export async function translatePrescriptionPdf(
     const date = new Date(value)
     return Number.isNaN(date.getTime())
       ? value
-      : new Intl.DateTimeFormat(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
+      : new Intl.DateTimeFormat(dateLocale, { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }).format(date)
   }
 
   return {
@@ -70,7 +70,7 @@ export async function translatePrescriptionPdf(
     clinicRegistrations: translatedValue('clinicRegistrations', data.clinicRegistrations),
     patientAge: translatedValue('patientAge', data.patientAge),
     patientGender: translatedValue('patientGender', data.patientGender),
-    prescriptionDate: localizeDate(data.prescriptionDate) ?? data.prescriptionDate,
+    prescriptionDate: localizeDate(data.prescriptionDateValue || data.prescriptionDate) ?? data.prescriptionDate,
     chiefComplaint: translatedValue('chiefComplaint', data.chiefComplaint),
     diagnosis: translatedValue('diagnosis', data.diagnosis),
     prescriptionNotes: translatedValue('prescriptionNotes', data.prescriptionNotes),

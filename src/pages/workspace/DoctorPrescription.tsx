@@ -35,7 +35,7 @@ import {
 } from '../../components/PrescriptionPdf'
 import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
 import { Toast, type ToastTone } from '../../components/Toast'
-import { errorMessage, formatTimeRange, text } from '../../format'
+import { errorMessage, formatTimeRange, formatWeekdayDate, text } from '../../format'
 import { lookupKind, lookupLabel, lookupRows, lookupStatusClass } from '../../lookups'
 import { useRoute } from '../../routing'
 
@@ -596,7 +596,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
   const sex = lookupLabel('patient.sex', patient?.sex) || text(patient?.sex, '')
   const patientNumber = text(patient?.patientNumber, '')
   const patientPhone = text(patient?.phone, '')
-  const date = appointmentDate(appointment.startAt)
+  const date = formatWeekdayDate(appointment.startAt)
   const time = formatTimeRange(appointment.startAt, appointment.endAt)
   const appointmentCompleted = lookupKind('appointment.status', appointment.status) === 'done'
   const paymentLocked = appointment.hasPayment === true
@@ -640,7 +640,10 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
     patientName: name,
     patientAge,
     patientGender: sex || '—',
+    patientPhone,
     prescriptionDate: date,
+    prescriptionDateValue: String(appointment.startAt ?? ''),
+    prescriptionTime: time,
     vitals: {
       'Blood Pressure': vitals['Blood Pressure'],
       Pulse: vitals.Pulse,
@@ -781,7 +784,7 @@ export function DoctorPrescriptionScreen({ appointmentId }: { appointmentId: num
                   {patientNumber && <span>{patientNumber}</span>}
                   {sex && <span>{sex}</span>}
                   {patientAge !== '—' && <span>Age: {patientAge}</span>}
-                  {patientPhone && <span>{patientPhone}</span>}
+                  {patientPhone && <span>Phone: {patientPhone}</span>}
                 </p>
               </div>
             </div>
