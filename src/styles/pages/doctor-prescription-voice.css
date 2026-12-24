@@ -43,9 +43,9 @@
   background: linear-gradient(135deg, #fcd34d, #d97706);
 }
 .voice-prescription-demo-toolbar-actions .doctor-prescription-complete {
-  border: 1px solid #059669;
+  border: 1px solid #2563eb;
   color: #fff;
-  background: linear-gradient(135deg, #10b981, #047857);
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
 }
 .voice-prescription-demo-toolbar-actions .doctor-prescription-complete:hover:not(:disabled) {
   filter: brightness(1.08);
