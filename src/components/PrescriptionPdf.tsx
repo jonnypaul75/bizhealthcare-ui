@@ -221,7 +221,6 @@ export const PrescriptionDocument = forwardRef<HTMLElement, { data: Prescription
                 {data.medications.map((item) => (
                   <article className="doctor-rx-document-medication" key={item.id}>
                     <div className="doctor-rx-document-medication-name">
-                      <span>{labels.medication}</span>
                       <strong>{titleCase(item.medication)}</strong>
                     </div>
                     <dl className="doctor-rx-document-medication-details">
