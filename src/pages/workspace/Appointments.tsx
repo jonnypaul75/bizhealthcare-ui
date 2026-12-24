@@ -447,12 +447,14 @@ export function AppointmentsScreen() {
       value: (row) => patientLabelForId(row.patientId),
       render: (row) => {
         const patient = patientForId(row.patientId)
+        const phone = text(patient?.phone, '')
         return (
           <div className="appointment-patient-cell">
             <strong>{text(patient?.displayName, `Patient #${text(row.patientId, '')}`)}</strong>
             {patient?.patientNumber != null && text(patient.patientNumber, '') !== '' && (
               <small>({text(patient.patientNumber, '')})</small>
             )}
+            {phone && <small>Phone: {phone}</small>}
           </div>
         )
       },

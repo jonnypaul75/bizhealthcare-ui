@@ -64,6 +64,11 @@ function patientName(patients: JsonRecord[], patientId: unknown) {
   return [row.firstName, row.lastName].filter(Boolean).join(' ').trim() || `Patient #${id}`
 }
 
+function patientPhone(patients: JsonRecord[], patientId: unknown) {
+  const id = Number(patientId)
+  return text(patients.find((item) => Number(item.patientId) === id)?.phone, '')
+}
+
 function doctorNameForAppointment(doctors: JsonRecord[], doctorId: unknown) {
   const id = Number(doctorId)
   const doctor = Number.isInteger(id) && id > 0
@@ -358,23 +363,27 @@ export function DoctorAppointmentsScreen() {
       key: 'patient',
       header: lookupText('appointment.page', 'col-patient'),
       value: (row) => patientName(patients, row.patientId),
-      render: (row) => (
-        <div className="doctor-appts-patient">
-          <button
-            type="button"
-            className="doctor-link"
-            onClick={(event) => {
-              event.preventDefault()
-              event.stopPropagation()
-              const id = Number(row.patientId)
-              if (Number.isFinite(id) && id > 0) setProfileId(id)
-            }}
-          >
-            {patientName(patients, row.patientId)}
-          </button>
-          {doctorNameForAppointment(doctors, row.doctorId) && <span>Doctor: {doctorNameForAppointment(doctors, row.doctorId)}</span>}
-        </div>
-      ),
+      render: (row) => {
+        const phone = patientPhone(patients, row.patientId)
+        return (
+          <div className="doctor-appts-patient">
+            <button
+              type="button"
+              className="doctor-link"
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                const id = Number(row.patientId)
+                if (Number.isFinite(id) && id > 0) setProfileId(id)
+              }}
+            >
+              {patientName(patients, row.patientId)}
+            </button>
+            {phone && <span>Phone: {phone}</span>}
+            {doctorNameForAppointment(doctors, row.doctorId) && <span>Doctor: {doctorNameForAppointment(doctors, row.doctorId)}</span>}
+          </div>
+        )
+      },
     },
     {
       key: 'type',
