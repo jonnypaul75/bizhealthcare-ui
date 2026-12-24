@@ -10,7 +10,6 @@ import {
   getRecordById,
   getTenantFeatureAccess,
   listDoctorPrescriptions,
-  createRecord,
   searchMedicines,
   saveAppointmentPrescription,
   type AppointmentPrescriptionRecord,
@@ -54,12 +53,10 @@ function MedicineSearchCombobox({
   onChange: (value: string) => void
   label: string
 }) {
-  const createMedicineOptionValue = '__create_medicine_master_item__'
   const [query, setQuery] = useState('')
   const [options, setOptions] = useState<ComboboxOption[]>([])
   const [loading, setLoading] = useState(false)
   const [searchError, setSearchError] = useState('')
-  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     const term = query.trim()
@@ -93,55 +90,19 @@ function MedicineSearchCombobox({
     }
   }, [query])
 
-  const term = query.trim()
-  const medicineExists = options.some((option) => option.value.trim().toLocaleLowerCase() === term.toLocaleLowerCase())
-  const addMedicineOption = term.length >= 2 && !loading && !searchError && !medicineExists
-    ? [{ value: createMedicineOptionValue, label: `Add "${term}" to Medicine Master` }]
-    : []
   const displayOptions = value && !options.some((option) => option.value === value)
     ? [{ value, label: value }, ...options]
     : options
-  const pickerOptions = [...displayOptions, ...addMedicineOption]
-
-  async function handleChange(nextValue: string) {
-    if (nextValue !== createMedicineOptionValue) {
-      onChange(nextValue)
-      return
-    }
-
-    const name = term
-    if (name.length < 2) return
-    setCreating(true)
-    setSearchError('')
-    try {
-      await createRecord('/api/InventoryItems', {
-        name,
-        sku: null,
-        category: null,
-        unit: null,
-        quantityOnHand: 0,
-        minimumStock: 0,
-        unitPrice: 0,
-        isActive: true,
-      })
-      onChange(name)
-      setQuery('')
-    } catch (cause: unknown) {
-      setSearchError(errorMessage(cause))
-    } finally {
-      setCreating(false)
-    }
-  }
 
   return (
     <Combobox
       aria-label={label}
       value={value}
-      options={pickerOptions}
-      onChange={(nextValue) => void handleChange(nextValue)}
+      options={displayOptions}
+      onChange={onChange}
       onQueryChange={setQuery}
       minQueryLength={2}
-      loading={loading || creating}
+      loading={loading}
       emptyMessage={searchError || 'Type at least 2 characters to search medicines.'}
       placeholder="Search medicine"
       autoComplete="off"
@@ -739,7 +700,7 @@ export function DoctorPrescriptionVoiceScreen({
       id: 1,
       medication: '',
       dosage: '',
-      frequency: 'Once daily',
+      frequency: defaultFrequency,
       duration: '',
       route: defaultRoute,
     }])
@@ -756,7 +717,7 @@ export function DoctorPrescriptionVoiceScreen({
       id: nextMedicinePickerRowId,
       medication: '',
       dosage: '',
-      frequency: 'Once daily',
+      frequency: defaultFrequency,
       duration: '',
       route: defaultRoute,
     }])
@@ -966,6 +927,10 @@ export function DoctorPrescriptionVoiceScreen({
   liveDraft.medicine = formatDraftField('medicine', liveDraft.medicine)
   liveDraft.labTest = formatDraftField('labTest', liveDraft.labTest)
   const labTestLines = liveDraft.labTest.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  const frequencyOptions = lookupChoices('prescription.frequency')
+  const onceDailyOption = frequencyOptions.find((option) => /once daily/i.test(option.label))
+  const onceWeeklyOption = frequencyOptions.find((option) => /week/i.test(option.label))
+  const defaultFrequency = onceDailyOption?.value ?? 'Once daily'
   const routeOptions = lookupChoices('prescription.route')
   const oralRoute = routeOptions.find((option) => option.label.trim().toLocaleLowerCase() === 'oral')
   const defaultRoute = oralRoute?.value ?? 'Oral'
@@ -1231,8 +1196,11 @@ export function DoctorPrescriptionVoiceScreen({
                         value={row.frequency}
                         onChange={(event) => updateMedicinePickerRow(row.id, 'frequency', event.target.value)}
                       >
-                        <option value="Once daily">Once daily</option>
-                        <option value="Once a week">Once a week</option>
+                        {!onceDailyOption && <option value="Once daily">Once daily</option>}
+                        {frequencyOptions.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                        {!onceWeeklyOption && <option value="Once a week">Once a week</option>}
                       </select>
                     </label>
                     <label>
