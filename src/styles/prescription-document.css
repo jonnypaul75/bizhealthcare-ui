@@ -199,8 +199,8 @@
 .doctor-rx-document-medications,
 .doctor-rx-document-tests {
   display: grid;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 6px;
+  margin-top: 10px;
   font-family: Arial, sans-serif;
 }
 
@@ -221,7 +221,7 @@
 
 .doctor-rx-document-medication-list {
   display: grid;
-  gap: 8px;
+  gap: 5px;
 }
 
 .doctor-rx-document-medication,
@@ -241,10 +241,14 @@
 
 .doctor-rx-document-medication-name {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
-  border-bottom: 1px solid #e6e9ef;
-  padding-bottom: 7px;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.doctor-rx-document-medication {
+  padding: 6px 8px;
 }
 
 .doctor-rx-document-medication-name span,
@@ -269,7 +273,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px 12px;
-  margin: 8px 0 0;
+  margin: 5px 0 0;
+}
+
+.doctor-rx-document-medication-details:empty {
+  display: none;
 }
 
 .doctor-rx-document-medication-details > div {
