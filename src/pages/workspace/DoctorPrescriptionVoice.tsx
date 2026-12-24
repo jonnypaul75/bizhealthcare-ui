@@ -90,7 +90,7 @@ function MedicineSearchCombobox({
     }
   }, [query])
 
-  const displayOptions = value && !options.some((option) => option.value === value)
+  const displayOptions = !query.trim() && value && !options.some((option) => option.value === value)
     ? [{ value, label: value }, ...options]
     : options
 
@@ -101,6 +101,8 @@ function MedicineSearchCombobox({
       options={displayOptions}
       onChange={onChange}
       onQueryChange={setQuery}
+      allowCustomValue
+      customValueLabel={(term) => `Add "${term}" as a custom medicine`}
       minQueryLength={2}
       loading={loading}
       emptyMessage={searchError || 'Type at least 2 characters to search medicines.'}
