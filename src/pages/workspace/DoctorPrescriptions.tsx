@@ -4,9 +4,9 @@ import { ActionIcon } from '../../components/ActionIcon'
 import { DataTable, type DataColumn } from '../../components/DataTable'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
 import { PaymentLockInfo } from '../../components/PaymentLockInfo'
-import { DoctorPrescriptionListRecord, getAppointmentPrescription, hasPrescriptionRows, listDoctorPrescriptions, saveAppointmentPrescription, updateAppointmentStatus } from '../../api'
+import { DoctorPrescriptionListRecord, getAppointmentPrescription, hasPrescriptionRows, listDoctorPrescriptions, listRecords, saveAppointmentPrescription, updateAppointmentStatus, type JsonRecord } from '../../api'
 import { Toast, type ToastTone } from '../../components/Toast'
-import { errorMessage, formatDay } from '../../format'
+import { errorMessage, formatTimeRange, formatWeekdayDate, text } from '../../format'
 import { lookupKind, lookupRows, lookupStatusTone, lookupText, lookupValues } from '../../lookups'
 import { useRoute } from '../../routing'
 
@@ -57,6 +57,8 @@ function prescriptionStatus(row: DoctorPrescriptionListRecord) {
 
 export function DoctorPrescriptionsScreen() {
   const [rows, setRows] = useState<DoctorPrescriptionListRecord[]>([])
+  const [patients, setPatients] = useState<JsonRecord[]>([])
+  const [appointments, setAppointments] = useState<JsonRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [savingId, setSavingId] = useState<number | null>(null)
@@ -78,8 +80,17 @@ export function DoctorPrescriptionsScreen() {
 
   useEffect(() => {
     let active = true
-    listDoctorPrescriptions()
-      .then((items) => { if (active) setRows(items) })
+    Promise.all([
+      listDoctorPrescriptions(),
+      listRecords('/api/Patients'),
+      listRecords('/api/Appointments'),
+    ])
+      .then(([items, patientRows, appointmentRows]) => {
+        if (!active) return
+        setRows(items)
+        setPatients(patientRows.filter((row) => row.isDeleted !== true))
+        setAppointments(appointmentRows.filter((row) => row.isDeleted !== true))
+      })
       .catch((loadError: unknown) => { if (active) setError(errorMessage(loadError)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -117,6 +128,13 @@ export function DoctorPrescriptionsScreen() {
       return true
     })
   }, [customDay, range, rows])
+
+  const patientPhones = useMemo(() => new Map(
+    patients.map((patient) => [Number(patient.patientId), text(patient.phone, '')] as const),
+  ), [patients])
+  const appointmentsById = useMemo(() => new Map(
+    appointments.map((appointment) => [Number(appointment.appointmentId), appointment] as const),
+  ), [appointments])
 
   async function saveStatus(row: DoctorPrescriptionListRecord, status: string) {
     const appointmentId = Number(row.appointmentId)
@@ -172,10 +190,21 @@ export function DoctorPrescriptionsScreen() {
         <div className="doctor-prescriptions-patient">
           <strong>{row.patientName}</strong>
           {row.patientNumber && <small>PAT No: {row.patientNumber}</small>}
+          {patientPhones.get(row.patientId) && <small>Phone: {patientPhones.get(row.patientId)}</small>}
         </div>
       ),
     },
-    { key: 'date', header: 'Date', value: (row) => row.startAt, render: (row) => formatDay(row.startAt) },
+    {
+      key: 'date',
+      header: 'Date',
+      value: (row) => row.startAt,
+      render: (row) => (
+        <div className="appointment-date-time">
+          <span className="appointment-weekday">{formatWeekdayDate(row.startAt)}</span>
+          <strong>{formatTimeRange(row.startAt, appointmentsById.get(row.appointmentId)?.endAt)}</strong>
+        </div>
+      ),
+    },
     {
       key: 'medications',
       header: 'Medication',
