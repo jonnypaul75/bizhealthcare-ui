@@ -142,7 +142,7 @@ function appendDictationText(current: string, transcript: string) {
   if (!current.trim()) return formatted.trimStart()
 
   const base = current.replace(/[ \t]+$/, '')
-  const separator = formatted.startsWith('\n') || base.endsWith('\n') ? '' : ' '
+  const separator = formatted.startsWith('\n') || base.endsWith('\n') ? '' : '\n'
   return `${base}${separator}${formatted.replace(/^[ \t]+/, '')}`
 }
 
