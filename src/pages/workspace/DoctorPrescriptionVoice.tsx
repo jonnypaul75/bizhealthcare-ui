@@ -1481,7 +1481,7 @@ export function DoctorPrescriptionVoiceScreen({
                   disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
                 />
                 <p className="voice-prescription-demo-field-note">
-                  Say “slash newline” to {key === 'medicine' ? 'start a new medicine entry' : 'start a new line'}.
+                  Say “slash newline” to add a new line.
                 </p>
                 {key === 'medicine' && (
                   <p className="voice-prescription-medicine-assistant-hint">
