@@ -10,6 +10,7 @@ import {
   getRecordById,
   getTenantFeatureAccess,
   listDoctorPrescriptions,
+  searchMedicines,
   saveAppointmentPrescription,
   type AppointmentPrescriptionRecord,
   type DoctorPrescriptionLetterhead,
@@ -23,6 +24,7 @@ import {
 } from '../../api'
 import { generateAndSaveInvoicePdfForAppointment } from '../../components/InvoiceDocument'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Combobox, type ComboboxOption } from '../../components/Combobox'
 import {
   PrescriptionDocument,
   PrescriptionPdfDownloadButton,
@@ -33,13 +35,80 @@ import { Toast, type ToastTone } from '../../components/Toast'
 import type { VitalsValues } from '../../components/VoiceDictationVitals'
 import { PRESCRIPTION_PDF_TRANSLATION_OPTIONS, translatePrescriptionPdf } from '../../components/prescriptionTranslation'
 import { errorMessage, formatDay, formatTimeRange, text, titleCase } from '../../format'
-import { lookupKind, lookupLabel, lookupStatusClass } from '../../lookups'
+import { lookupChoices, lookupKind, lookupLabel, lookupStatusClass } from '../../lookups'
 import { useRoute } from '../../routing'
 import { GeminiSocketDictation } from '../../voice/GeminiSocketDictation'
 import '../../styles/pages/doctor-prescription-voice.css'
 
 type DraftField = 'chiefComplaint' | 'diagnosis' | 'advice' | 'medicine' | 'labTest' | 'followUp'
 type Draft = Record<DraftField, string>
+type MedicinePickerRow = { id: number; medication: string; dosage: string; route: string }
+
+function MedicineSearchCombobox({
+  value,
+  onChange,
+  label,
+}: {
+  value: string
+  onChange: (value: string) => void
+  label: string
+}) {
+  const [query, setQuery] = useState('')
+  const [options, setOptions] = useState<ComboboxOption[]>([])
+  const [loading, setLoading] = useState(false)
+  const [searchError, setSearchError] = useState('')
+
+  useEffect(() => {
+    const term = query.trim()
+    if (term.length < 3) {
+      setOptions([])
+      setLoading(false)
+      setSearchError('')
+      return
+    }
+
+    let active = true
+    setOptions([])
+    setLoading(true)
+    setSearchError('')
+    const timer = window.setTimeout(() => {
+      searchMedicines(term)
+        .then((names) => {
+          if (active) setOptions(names.map((name) => ({ value: name, label: name })))
+        })
+        .catch((cause: unknown) => {
+          if (active) setSearchError(errorMessage(cause))
+        })
+        .finally(() => {
+          if (active) setLoading(false)
+        })
+    }, 250)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [query])
+
+  const displayOptions = value && !options.some((option) => option.value === value)
+    ? [{ value, label: value }, ...options]
+    : options
+
+  return (
+    <Combobox
+      aria-label={label}
+      value={value}
+      options={displayOptions}
+      onChange={onChange}
+      onQueryChange={setQuery}
+      minQueryLength={3}
+      loading={loading}
+      emptyMessage={searchError || 'Type at least 3 characters to search medicines.'}
+      placeholder="Search medicine"
+      autoComplete="off"
+    />
+  )
+}
 
 function formatDraftField(field: DraftField, value: string) {
   if (field !== 'medicine' && field !== 'labTest') return value
@@ -257,6 +326,10 @@ export function DoctorPrescriptionVoiceScreen({
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const draftBaselineRef = useRef<Draft>(emptyDraft())
   const [activeField, setActiveField] = useState<DraftField>('chiefComplaint')
+  const [medicinePickerOpen, setMedicinePickerOpen] = useState(false)
+  const [medicinePickerRows, setMedicinePickerRows] = useState<MedicinePickerRow[]>([])
+  const [nextMedicinePickerRowId, setNextMedicinePickerRowId] = useState(1)
+  const [pickerMedicationDetails, setPickerMedicationDetails] = useState<PrescriptionMedicationData[]>([])
   const [interimTranscript, setInterimTranscript] = useState('')
   const [listening, setListening] = useState(false)
   const [startingField, setStartingField] = useState<DraftField | null>(null)
@@ -325,6 +398,9 @@ export function DoctorPrescriptionVoiceScreen({
     setPreviousPrescriptionsError('')
     setPreviousPrescriptionsOpen(false)
     setVitals(emptyVitals())
+    setMedicinePickerOpen(false)
+    setMedicinePickerRows([])
+    setPickerMedicationDetails([])
     const initialDraft = emptyDraft()
     draftBaselineRef.current = initialDraft
     setDraft(initialDraft)
@@ -430,13 +506,15 @@ export function DoctorPrescriptionVoiceScreen({
   }, [appointment?.patientId, appointment?.startAt, appointmentId])
 
   useEffect(() => {
-    if (!previousPrescriptionsOpen) return
+    if (!previousPrescriptionsOpen && !medicinePickerOpen) return
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPreviousPrescriptionsOpen(false)
+      if (event.key !== 'Escape') return
+      if (medicinePickerOpen) setMedicinePickerOpen(false)
+      else setPreviousPrescriptionsOpen(false)
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [previousPrescriptionsOpen])
+  }, [medicinePickerOpen, previousPrescriptionsOpen])
 
   useEffect(() => {
     let active = true
@@ -583,12 +661,68 @@ export function DoctorPrescriptionVoiceScreen({
     dictationRef.current?.stop()
   }
 
+  function openMedicinePicker() {
+    setActiveField('medicine')
+    setMedicinePickerRows([{ id: 1, medication: '', dosage: '', route: '' }])
+    setNextMedicinePickerRowId(2)
+    setMedicinePickerOpen(true)
+  }
+
+  function updateMedicinePickerRow(id: number, field: keyof Omit<MedicinePickerRow, 'id'>, value: string) {
+    setMedicinePickerRows((current) => current.map((row) => row.id === id ? { ...row, [field]: value } : row))
+  }
+
+  function addMedicinePickerRow() {
+    setMedicinePickerRows((current) => [...current, {
+      id: nextMedicinePickerRowId,
+      medication: '',
+      dosage: '',
+      route: '',
+    }])
+    setNextMedicinePickerRowId((current) => current + 1)
+  }
+
+  function addSelectedMedicines() {
+    const selectedRows = medicinePickerRows.filter((row) => row.medication.trim())
+    if (selectedRows.length === 0) {
+      showToast('Select at least one medicine to add.', 'error')
+      return
+    }
+
+    const existingMedications = [
+      ...(savedPrescription?.data?.medications ?? []),
+      ...pickerMedicationDetails,
+    ]
+    let nextId = Math.max(0, ...existingMedications.map((item) => item.id)) + 1
+    const additions = selectedRows.map((row): PrescriptionMedicationData => ({
+      id: nextId++,
+      medication: titleCase(row.medication.trim()),
+      dosage: row.dosage.trim(),
+      frequency: '',
+      duration: '',
+      route: row.route,
+      instructions: '',
+    }))
+    setPickerMedicationDetails((current) => [...current, ...additions])
+    setDraft((current) => ({
+      ...current,
+      medicine: formatDraftField(
+        'medicine',
+        [current.medicine.trim(), ...additions.map((item) => item.medication)].filter(Boolean).join('\n'),
+      ),
+    }))
+    setMedicinePickerOpen(false)
+    showToast(`${additions.length} ${additions.length === 1 ? 'medicine' : 'medicines'} added.`)
+  }
+
   function clearDraft() {
     dictationRef.current?.cancel()
     transcriptionFieldRef.current = null
     currentTurnTranscriptRef.current = ''
     absorbedTranscriptRef.current = ''
     setDraft(emptyDraft())
+    setPickerMedicationDetails([])
+    setMedicinePickerOpen(false)
     setVitals(emptyVitals())
     setListening(false)
     setStartingField(null)
@@ -612,6 +746,7 @@ export function DoctorPrescriptionVoiceScreen({
       setStoppingField(null)
       setInterimTranscript('')
     }
+    if (field === 'medicine') setPickerMedicationDetails([])
     setDraft((current) => ({ ...current, [field]: '' }))
   }
 
@@ -653,9 +788,7 @@ export function DoctorPrescriptionVoiceScreen({
     const currentData = savedPrescription?.data
     const existingMedications = currentData?.medications ?? []
     const existingLabTests = currentData?.labTests ?? []
-    const medications = draft.medicine === draftBaselineRef.current.medicine
-      ? existingMedications
-      : medicationsFromLines(draft.medicine, existingMedications)
+    const medications = medicationsFromLines(draft.medicine, [...existingMedications, ...pickerMedicationDetails])
     const labTests = draft.labTest === draftBaselineRef.current.labTest
       ? existingLabTests
       : labTestsFromLines(draft.labTest, existingLabTests)
@@ -751,8 +884,8 @@ export function DoctorPrescriptionVoiceScreen({
   ].filter(Boolean).join(' · ')
   liveDraft.medicine = formatDraftField('medicine', liveDraft.medicine)
   liveDraft.labTest = formatDraftField('labTest', liveDraft.labTest)
-  const medicineLines = liveDraft.medicine.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
   const labTestLines = liveDraft.labTest.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  const routeOptions = lookupChoices('prescription.route')
   const prescriptionDocumentData: PrescriptionDocumentData = {
     template,
     accentColor,
@@ -781,7 +914,18 @@ export function DoctorPrescriptionVoiceScreen({
     chiefComplaint: liveDraft.chiefComplaint,
     diagnosis: liveDraft.diagnosis,
     advice: liveDraft.advice,
-    medications: medicineLines.map((medication, index) => ({ id: index, medication })),
+    medications: medicationsFromLines(liveDraft.medicine, [
+      ...(savedPrescription?.data?.medications ?? []),
+      ...pickerMedicationDetails,
+    ]).map((item) => ({
+      id: item.id,
+      medication: item.medication,
+      dosage: item.dosage,
+      frequency: item.frequency,
+      duration: item.duration,
+      route: item.route,
+      instructions: item.instructions,
+    })),
     labTests: labTestLines.map((name, index) => ({ id: index, name })),
     followUpNotes: liveDraft.followUp,
     signatureDataUrl: signature,
@@ -955,6 +1099,101 @@ export function DoctorPrescriptionVoiceScreen({
         document.body,
       )}
 
+      {medicinePickerOpen && createPortal(
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setMedicinePickerOpen(false)
+          }}
+        >
+          <section
+            className="modal form-modal voice-prescription-medicine-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="voice-prescription-medicine-title"
+          >
+            <div className="modal-heading voice-prescription-history-heading">
+              <div>
+                <p className="eyebrow">MEDICINE MASTER</p>
+                <h2 id="voice-prescription-medicine-title">Add medicines</h2>
+                <span>Search and add several medicines, with dosage and route for each.</span>
+              </div>
+              <button
+                type="button"
+                className="close-button"
+                onClick={() => setMedicinePickerOpen(false)}
+                aria-label="Close medicine picker"
+              >
+                ×
+              </button>
+            </div>
+            <div className="modal-body voice-prescription-medicine-body">
+              {medicinePickerRows.map((row, index) => (
+                <section className="voice-prescription-medicine-row" key={row.id} aria-label={`Medicine row ${index + 1}`}>
+                  <div className="voice-prescription-medicine-row-heading">
+                    <strong>Medicine {index + 1}</strong>
+                    <button
+                      type="button"
+                      className="voice-prescription-medicine-row-remove"
+                      onClick={() => setMedicinePickerRows((current) => current.filter((item) => item.id !== row.id))}
+                      aria-label={`Remove medicine row ${index + 1}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <label className="voice-prescription-medicine-search">
+                    <span>Medicine</span>
+                    <MedicineSearchCombobox
+                      value={row.medication}
+                      label={`Medicine ${index + 1}`}
+                      onChange={(value) => updateMedicinePickerRow(row.id, 'medication', value)}
+                    />
+                  </label>
+                  <div className="voice-prescription-medicine-row-details">
+                    <label>
+                      <span>Dosage</span>
+                      <input
+                        value={row.dosage}
+                        placeholder="e.g. 500 mg"
+                        onChange={(event) => updateMedicinePickerRow(row.id, 'dosage', event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      <span>Route</span>
+                      <select
+                        value={row.route}
+                        onChange={(event) => updateMedicinePickerRow(row.id, 'route', event.target.value)}
+                      >
+                        <option value="">{routeOptions.length ? 'Select route' : 'No routes configured'}</option>
+                        {routeOptions.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </section>
+              ))}
+              <button
+                type="button"
+                className="secondary-button voice-prescription-medicine-add-row"
+                onClick={addMedicinePickerRow}
+              >
+                <span aria-hidden="true">+</span> Add another medicine
+              </button>
+            </div>
+            <div className="modal-actions voice-prescription-medicine-actions">
+              <button type="button" className="secondary-button" onClick={() => setMedicinePickerOpen(false)}>Close</button>
+              <button type="button" className="primary-button" onClick={addSelectedMedicines}>
+                {medicinePickerRows.filter((row) => row.medication.trim()).length > 0
+                  ? `Add ${medicinePickerRows.filter((row) => row.medication.trim()).length} selected`
+                  : 'Add selected'}
+              </button>
+            </div>
+          </section>
+        </div>,
+        document.body,
+      )}
+
       {loadError && <div className="alert error page-alert" role="alert">{loadError}</div>}
       {toast && <Toast key={toast.id} message={toast.message} tone={toast.tone} onClose={() => setToast((current) => current?.id === toast.id ? null : current)} />}
       {clearDraftConfirmationOpen && (
@@ -1120,6 +1359,22 @@ export function DoctorPrescriptionVoiceScreen({
                         <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
                       </svg>
                     </button>
+                    {key === 'medicine' && (
+                      <button
+                        type="button"
+                        className="voice-prescription-demo-clear voice-prescription-medicine-picker-trigger"
+                        onClick={openMedicinePicker}
+                        title="Add medicines from Medicine Master"
+                        aria-label="Search and add medicines"
+                        aria-haspopup="dialog"
+                        aria-expanded={medicinePickerOpen}
+                        disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
                 </div>
                 {renderFieldStatus(key)}
@@ -1135,6 +1390,12 @@ export function DoctorPrescriptionVoiceScreen({
                 <p className="voice-prescription-demo-field-note">
                   Say “slash newline” to {key === 'medicine' ? 'start a new medicine entry' : 'start a new line'}.
                 </p>
+                {key === 'medicine' && (
+                  <p className="voice-prescription-medicine-assistant-hint">
+                    <span aria-hidden="true">✦</span>
+                    Unsure about a medicine name? Ask the BIZSUITE AI assistant for help.
+                  </p>
+                )}
               </div>
             ))}
           </div>

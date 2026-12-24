@@ -26,13 +26,14 @@
   );
 }
 .voice-prescription-demo-toolbar-actions .doctor-rx-download-button {
-  border-color: #2563eb;
+  border-color: #7c3aed;
   color: #fff;
-  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  background: linear-gradient(135deg, #a855f7, #6d28d9);
 }
 .voice-prescription-demo-toolbar-actions .doctor-rx-download-button:hover:not(:disabled) {
   filter: brightness(1.08);
 }
+.voice-prescription-demo-toolbar-actions .doctor-rx-download-button svg { color: #fff; }
 .voice-prescription-demo-toolbar-actions .doctor-prescription-save-action {
   border: 1px solid #d97706;
   color: #422006;
@@ -146,6 +147,96 @@
   text-align: center;
 }
 .voice-prescription-history-list { display: grid; gap: 12px; }
+.voice-prescription-medicine-modal {
+  width: min(680px, 100%);
+  max-height: min(780px, calc(100dvh - 40px));
+}
+.voice-prescription-medicine-modal .modal-heading > div { display: grid; gap: 3px; }
+.voice-prescription-medicine-modal .modal-heading .eyebrow {
+  margin: 0;
+  color: rgb(255 255 255 / 75%);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+.voice-prescription-medicine-modal .modal-heading span {
+  color: rgb(255 255 255 / 84%);
+  font-size: 11px;
+}
+.voice-prescription-medicine-modal .close-button {
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.voice-prescription-medicine-body {
+  display: grid;
+  gap: 10px;
+  max-height: min(540px, calc(100dvh - 250px));
+  overflow-y: auto;
+}
+.voice-prescription-medicine-row {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px;
+  background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+}
+.voice-prescription-medicine-row-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  font-size: 11px;
+}
+.voice-prescription-medicine-row-remove {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, var(--line));
+  border-radius: 7px;
+  color: var(--danger);
+  background: var(--surface);
+  font-size: 17px;
+  cursor: pointer;
+}
+.voice-prescription-medicine-row label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+.voice-prescription-medicine-row-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.voice-prescription-medicine-row input,
+.voice-prescription-medicine-row select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 9px;
+  color: var(--ink);
+  background: var(--field);
+  font: inherit;
+  font-size: 12px;
+}
+.voice-prescription-medicine-add-row {
+  justify-self: start;
+  min-height: 34px;
+  padding: 0 10px;
+  color: var(--accent);
+}
+.voice-prescription-medicine-add-row > span { margin-right: 4px; font-size: 16px; }
+.voice-prescription-medicine-actions {
+  justify-content: flex-end;
+  gap: 8px;
+}
 .voice-prescription-history-card {
   display: grid;
   border: 1px solid var(--line);
@@ -320,6 +411,19 @@
   font-size: 10px;
   line-height: 1.4;
 }
+.voice-prescription-medicine-assistant-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+  font-size: 10px;
+  line-height: 1.4;
+}
+.voice-prescription-medicine-assistant-hint > span {
+  color: var(--accent);
+  font-size: 12px;
+}
 @media (prefers-reduced-motion: reduce) {
   .doctor-prescription-save-spinner { animation-duration: 1.5s; }
 }
@@ -397,6 +501,16 @@
   transform: translateY(-1px);
 }
 .voice-prescription-demo-clear svg { width: 14px; height: 14px; }
+.voice-prescription-medicine-picker-trigger {
+  border-color: color-mix(in srgb, #7c3aed 30%, var(--line));
+  color: #7c3aed;
+  background: color-mix(in srgb, #7c3aed 9%, var(--surface));
+}
+.voice-prescription-medicine-picker-trigger:hover:not(:disabled) {
+  border-color: #7c3aed;
+  color: #6d28d9;
+  background: color-mix(in srgb, #7c3aed 16%, var(--surface));
+}
 .voice-prescription-demo-clear:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
   outline-offset: 2px;
