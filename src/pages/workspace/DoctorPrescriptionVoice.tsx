@@ -139,7 +139,6 @@ function appendDictationText(current: string, transcript: string) {
     .replace(/\\+[nN]\b/gi, '\n')
     .replace(/\badd\s+(?:a\s+)?(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
     .replace(/(?:\/|slash)[\s,;:.]*(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
-    .replace(/\b(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
     .replace(/[ \t]*\n[ \t]*/g, '\n')
     .replace(/^[ \t]+|[ \t]+$/g, '')
   if (!formatted.trim() && !formatted.includes('\n')) return current
