@@ -136,7 +136,8 @@ function appendText(current: string, next: string) {
 
 function appendDictationText(current: string, transcript: string) {
   const formatted = transcript
-    .replace(/\s*(?:\/|slash)?\s*\b(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
+    .replace(/(?:\/|slash)[\s,;:.]*(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
+    .replace(/\b(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
     .replace(/^[ \t]+|[ \t]+$/g, '')
   if (!formatted.trim() && !formatted.includes('\n')) return current
   if (!current.trim()) return formatted.trimStart()
@@ -378,6 +379,7 @@ export function DoctorPrescriptionVoiceScreen({
   const [stoppingField, setStoppingField] = useState<DraftField | null>(null)
   const [speechError, setSpeechError] = useState('')
   const pdfDocumentRef = useRef<HTMLElement>(null)
+  const textareaRefs = useRef<Partial<Record<DraftField, HTMLTextAreaElement>>>({})
   const dictationRef = useRef<GeminiSocketDictation | null>(null)
   const transcriptionFieldRef = useRef<DraftField | null>(null)
   const currentTurnTranscriptRef = useRef('')
@@ -653,6 +655,12 @@ export function DoctorPrescriptionVoiceScreen({
       setInterimTranscript('')
     }
     selectField(targetField)
+    const textarea = textareaRefs.current[targetField]
+    if (textarea) {
+      textarea.focus()
+      const end = textarea.value.length
+      textarea.setSelectionRange(end, end)
+    }
     setSpeechError('')
     setStartingField(targetField)
     transcriptionFieldRef.current = targetField
@@ -906,6 +914,14 @@ export function DoctorPrescriptionVoiceScreen({
     )
     liveDraft[field] = appendDictationText(draft[field], pendingTranscript)
   }
+  useEffect(() => {
+    if (!interimTranscript) return
+    const field = transcriptionFieldRef.current
+    const textarea = field ? textareaRefs.current[field] : undefined
+    if (!textarea || document.activeElement !== textarea) return
+    const end = textarea.value.length
+    textarea.setSelectionRange(end, end)
+  }, [interimTranscript])
   const patientNumber = text(patient?.patientNumber, '')
   const patientPhone = text(patient?.phone, '')
   const sex = lookupLabel('patient.sex', patient?.sex) || text(patient?.sex, '')
@@ -1451,6 +1467,10 @@ export function DoctorPrescriptionVoiceScreen({
                 {renderFieldStatus(key)}
                 <textarea
                   id={`voice-prescription-demo-${key}`}
+                  ref={(element) => {
+                    if (element) textareaRefs.current[key] = element
+                    else delete textareaRefs.current[key]
+                  }}
                   rows={rows}
                   value={liveDraft[key]}
                   onFocus={() => selectField(key)}
