@@ -137,6 +137,7 @@ function appendText(current: string, next: string) {
 function appendDictationText(current: string, transcript: string) {
   const formatted = transcript
     .replace(/\\+[nN]\b/gi, '\n')
+    .replace(/\badd\s+(?:a\s+)?(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
     .replace(/(?:\/|slash)[\s,;:.]*(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
     .replace(/\b(?:new\s+line|newline)\b[,.!?;:]?\s*/gi, '\n')
     .replace(/[ \t]*\n[ \t]*/g, '\n')
@@ -1481,7 +1482,7 @@ export function DoctorPrescriptionVoiceScreen({
                   disabled={loading || savingAction !== null || paymentLocked || appointmentCompleted}
                 />
                 <p className="voice-prescription-demo-field-note">
-                  Say “slash newline” to add a new line.
+                  Say “add new line” to insert a line break.
                 </p>
                 {key === 'medicine' && (
                   <p className="voice-prescription-medicine-assistant-hint">
