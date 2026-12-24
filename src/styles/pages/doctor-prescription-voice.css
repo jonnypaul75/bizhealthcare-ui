@@ -210,7 +210,7 @@
 }
 .voice-prescription-medicine-row-details {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 .voice-prescription-medicine-row input,
@@ -615,4 +615,5 @@
   .voice-prescription-history-cell { grid-column: 1 / -1; grid-row: auto; transform: none; }
   .voice-prescription-history-button { width: 100%; }
   .voice-prescription-demo-editor { padding: 12px; }
+  .voice-prescription-medicine-row-details { grid-template-columns: minmax(0, 1fr); }
 }

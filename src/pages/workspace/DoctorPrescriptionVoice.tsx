@@ -10,6 +10,7 @@ import {
   getRecordById,
   getTenantFeatureAccess,
   listDoctorPrescriptions,
+  createRecord,
   searchMedicines,
   saveAppointmentPrescription,
   type AppointmentPrescriptionRecord,
@@ -42,7 +43,7 @@ import '../../styles/pages/doctor-prescription-voice.css'
 
 type DraftField = 'chiefComplaint' | 'diagnosis' | 'advice' | 'medicine' | 'labTest' | 'followUp'
 type Draft = Record<DraftField, string>
-type MedicinePickerRow = { id: number; medication: string; dosage: string; route: string }
+type MedicinePickerRow = { id: number; medication: string; dosage: string; frequency: string; duration: string; route: string }
 
 function MedicineSearchCombobox({
   value,
@@ -53,14 +54,16 @@ function MedicineSearchCombobox({
   onChange: (value: string) => void
   label: string
 }) {
+  const createMedicineOptionValue = '__create_medicine_master_item__'
   const [query, setQuery] = useState('')
   const [options, setOptions] = useState<ComboboxOption[]>([])
   const [loading, setLoading] = useState(false)
   const [searchError, setSearchError] = useState('')
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     const term = query.trim()
-    if (term.length < 3) {
+    if (term.length < 2) {
       setOptions([])
       setLoading(false)
       setSearchError('')
@@ -90,20 +93,56 @@ function MedicineSearchCombobox({
     }
   }, [query])
 
+  const term = query.trim()
+  const medicineExists = options.some((option) => option.value.trim().toLocaleLowerCase() === term.toLocaleLowerCase())
+  const addMedicineOption = term.length >= 2 && !loading && !searchError && !medicineExists
+    ? [{ value: createMedicineOptionValue, label: `Add "${term}" to Medicine Master` }]
+    : []
   const displayOptions = value && !options.some((option) => option.value === value)
     ? [{ value, label: value }, ...options]
     : options
+  const pickerOptions = [...displayOptions, ...addMedicineOption]
+
+  async function handleChange(nextValue: string) {
+    if (nextValue !== createMedicineOptionValue) {
+      onChange(nextValue)
+      return
+    }
+
+    const name = term
+    if (name.length < 2) return
+    setCreating(true)
+    setSearchError('')
+    try {
+      await createRecord('/api/InventoryItems', {
+        name,
+        sku: null,
+        category: null,
+        unit: null,
+        quantityOnHand: 0,
+        minimumStock: 0,
+        unitPrice: 0,
+        isActive: true,
+      })
+      onChange(name)
+      setQuery('')
+    } catch (cause: unknown) {
+      setSearchError(errorMessage(cause))
+    } finally {
+      setCreating(false)
+    }
+  }
 
   return (
     <Combobox
       aria-label={label}
       value={value}
-      options={displayOptions}
-      onChange={onChange}
+      options={pickerOptions}
+      onChange={(nextValue) => void handleChange(nextValue)}
       onQueryChange={setQuery}
-      minQueryLength={3}
-      loading={loading}
-      emptyMessage={searchError || 'Type at least 3 characters to search medicines.'}
+      minQueryLength={2}
+      loading={loading || creating}
+      emptyMessage={searchError || 'Type at least 2 characters to search medicines.'}
       placeholder="Search medicine"
       autoComplete="off"
     />
@@ -249,8 +288,37 @@ function emptyVitals(): VitalsValues {
   }
 }
 
+function formatMedicineLine(item: PrescriptionMedicationData) {
+  const frequency = lookupChoices('prescription.frequency').find((choice) => choice.value === item.frequency)?.label
+    || lookupLabel('prescription.frequency', item.frequency)
+    || item.frequency
+  const route = lookupChoices('prescription.route').find((choice) => choice.value === item.route)?.label
+    || lookupLabel('prescription.route', item.route)
+    || item.route
+  return [
+    item.medication.trim(),
+    item.dosage.trim(),
+    frequency.trim(),
+    item.duration.trim(),
+    route.trim(),
+    item.instructions.trim(),
+  ].filter(Boolean).join(' · ')
+}
+
+function medicationForSingleLinePreview(item: PrescriptionMedicationData) {
+  return {
+    id: item.id,
+    medication: formatMedicineLine(item),
+    dosage: '',
+    frequency: '',
+    duration: '',
+    route: '',
+    instructions: '',
+  }
+}
+
 function serializeMedicineLines(medications: PrescriptionMedicationData[]) {
-  return medications.map((item) => item.medication.trim()).filter(Boolean).join('\n')
+  return medications.map(formatMedicineLine).filter(Boolean).join('\n')
 }
 
 function serializeLabTestLines(labTests: PrescriptionLabTestData[]) {
@@ -261,7 +329,11 @@ function medicationsFromLines(value: string, existing: PrescriptionMedicationDat
   const unused = [...existing]
   let nextId = Math.max(0, ...existing.map((item) => item.id)) + 1
   return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
-    const matchIndex = unused.findIndex((item) => item.medication.trim().toLocaleLowerCase() === line.toLocaleLowerCase())
+    const normalizedLine = line.toLocaleLowerCase()
+    const matchIndex = unused.findIndex((item) =>
+      item.medication.trim().toLocaleLowerCase() === normalizedLine
+      || formatMedicineLine(item).toLocaleLowerCase() === normalizedLine,
+    )
     if (matchIndex >= 0) return unused.splice(matchIndex, 1)[0]
     return {
       id: nextId++,
@@ -663,7 +735,14 @@ export function DoctorPrescriptionVoiceScreen({
 
   function openMedicinePicker() {
     setActiveField('medicine')
-    setMedicinePickerRows([{ id: 1, medication: '', dosage: '', route: '' }])
+    setMedicinePickerRows([{
+      id: 1,
+      medication: '',
+      dosage: '',
+      frequency: 'Once daily',
+      duration: '',
+      route: defaultRoute,
+    }])
     setNextMedicinePickerRowId(2)
     setMedicinePickerOpen(true)
   }
@@ -677,7 +756,9 @@ export function DoctorPrescriptionVoiceScreen({
       id: nextMedicinePickerRowId,
       medication: '',
       dosage: '',
-      route: '',
+      frequency: 'Once daily',
+      duration: '',
+      route: defaultRoute,
     }])
     setNextMedicinePickerRowId((current) => current + 1)
   }
@@ -698,8 +779,8 @@ export function DoctorPrescriptionVoiceScreen({
       id: nextId++,
       medication: titleCase(row.medication.trim()),
       dosage: row.dosage.trim(),
-      frequency: '',
-      duration: '',
+      frequency: row.frequency,
+      duration: row.duration.trim(),
       route: row.route,
       instructions: '',
     }))
@@ -708,7 +789,7 @@ export function DoctorPrescriptionVoiceScreen({
       ...current,
       medicine: formatDraftField(
         'medicine',
-        [current.medicine.trim(), ...additions.map((item) => item.medication)].filter(Boolean).join('\n'),
+        [current.medicine.trim(), ...additions.map(formatMedicineLine)].filter(Boolean).join('\n'),
       ),
     }))
     setMedicinePickerOpen(false)
@@ -886,6 +967,8 @@ export function DoctorPrescriptionVoiceScreen({
   liveDraft.labTest = formatDraftField('labTest', liveDraft.labTest)
   const labTestLines = liveDraft.labTest.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
   const routeOptions = lookupChoices('prescription.route')
+  const oralRoute = routeOptions.find((option) => option.label.trim().toLocaleLowerCase() === 'oral')
+  const defaultRoute = oralRoute?.value ?? 'Oral'
   const prescriptionDocumentData: PrescriptionDocumentData = {
     template,
     accentColor,
@@ -917,15 +1000,7 @@ export function DoctorPrescriptionVoiceScreen({
     medications: medicationsFromLines(liveDraft.medicine, [
       ...(savedPrescription?.data?.medications ?? []),
       ...pickerMedicationDetails,
-    ]).map((item) => ({
-      id: item.id,
-      medication: item.medication,
-      dosage: item.dosage,
-      frequency: item.frequency,
-      duration: item.duration,
-      route: item.route,
-      instructions: item.instructions,
-    })),
+    ]).map(medicationForSingleLinePreview),
     labTests: labTestLines.map((name, index) => ({ id: index, name })),
     followUpNotes: liveDraft.followUp,
     signatureDataUrl: signature,
@@ -1066,15 +1141,7 @@ export function DoctorPrescriptionVoiceScreen({
                             prescriptionNotes: data?.prescriptionNotes || '',
                             medications: (data?.medications ?? [])
                               .filter((item) => item.medication.trim())
-                              .map((item) => ({
-                                id: item.id,
-                                medication: item.medication,
-                                dosage: item.dosage,
-                                frequency: item.frequency,
-                                duration: item.duration,
-                                route: item.route,
-                                instructions: item.instructions,
-                              })),
+                              .map(medicationForSingleLinePreview),
                             labTests: (data?.labTests ?? [])
                               .filter((item) => item.testId.trim())
                               .map((item) => ({
@@ -1159,12 +1226,31 @@ export function DoctorPrescriptionVoiceScreen({
                       />
                     </label>
                     <label>
+                      <span>Frequency</span>
+                      <select
+                        value={row.frequency}
+                        onChange={(event) => updateMedicinePickerRow(row.id, 'frequency', event.target.value)}
+                      >
+                        <option value="Once daily">Once daily</option>
+                        <option value="Once a week">Once a week</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Duration</span>
+                      <input
+                        value={row.duration}
+                        placeholder="e.g. 5 days"
+                        onChange={(event) => updateMedicinePickerRow(row.id, 'duration', event.target.value)}
+                      />
+                    </label>
+                    <label>
                       <span>Route</span>
                       <select
                         value={row.route}
                         onChange={(event) => updateMedicinePickerRow(row.id, 'route', event.target.value)}
                       >
-                        <option value="">{routeOptions.length ? 'Select route' : 'No routes configured'}</option>
+                        {!oralRoute && <option value="Oral">Oral</option>}
+                        {!row.route && <option value="">Select route</option>}
                         {routeOptions.map((option) => (
                           <option key={option.value} value={option.value}>{option.label}</option>
                         ))}
